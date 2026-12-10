@@ -7,10 +7,12 @@ permissions:
   contents: read
 jobs:
   browser-audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -57,7 +59,7 @@ jobs:
                           check(label+' horizontal document overflow',lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
                           check(label+' visible body',lambda:page.locator('body').is_visible())
                           if file=='auth.html':
-                              check(label+' signup navigation',lambda:(page.get_by_role('button',name='Create my page, free',exact=False).first.click(timeout=5000),page.get_by_role('heading',name='Make it yours.',exact=False).count()>0)[1])
+                              check(label+' signup navigation',lambda:(page.get_by_role('button',name='Create my page, free',exact=False).first.click(timeout=5000),page.locator('h1').inner_text().replace('\n',' ').strip()=='Make it yours.')[1])
                               if page.get_by_role('button',name='Continue with Google').count():
                                   check(label+' Google login connected',lambda:(page.get_by_role('button',name='Continue with Google').click(timeout=5000),'not connected' not in page.locator('body').inner_text().lower())[1])
                           elif file=='index.html':
