@@ -15,12 +15,28 @@ Open http://127.0.0.1:8000/ for the dashboard, /auth.html for the welcome/authen
 
 `npm run dev` builds and starts a local server (restart after source changes). `PORT` and `HOST` configure the development server. `npm run build` creates a clean `dist/` directory suitable for static hosting, including a GitHub Pages project subdirectory.
 
+## Automated tests
+
+Run `npm test` from a fresh checkout for build integrity and profile storage tests. It builds the site first. `npm run verify` is an alias.
+
+For the browser suite, install Python 3.12 and run the following inside a Python virtual environment.
+
+```sh
+python3 -m pip install -r tests/requirements.txt
+python3 -m playwright install chromium firefox webkit
+npm run test:browser -- --browser chromium
+```
+
+Use `firefox` or `webkit` for the other engines. Linux CI installs browser system dependencies with Playwright’s `--with-deps` flag. Each run builds the site, serves it on a temporary loopback port under `/Paperxlink/`, and writes its JSON report, screenshots and offline exports to `audit-results/<browser>/`. The suite checks four viewport sizes and exercises the dashboard and editor, including concurrent edits in two tabs.
+
+GitHub Actions runs these checks on pushes to `develop`, pull requests targeting `develop` or `main`, and manual runs. The frontend regression jobs check the current app, including its disconnected sign-in feedback. The **Google sign-in release readiness** job requires evidence of a real authenticated session across all engines and sizes. It stays red while authentication is unimplemented. When a provider is connected, replace the preview assertion with an end-to-end session assertion before reporting a pass. Run `python3 tests/release_readiness.py` after all three browser runs to reproduce the release check locally.
+
 ## Structure
 
 - Root HTML: application entry points.
 - `assets/css/`, `assets/js/`, `assets/images/`: frontend resources.
 - `scripts/`: build and local server.
-- `tests/`: static build integrity checks.
+- `tests/`: build, storage, browser and release checks.
 - `.github/workflows/`: browser audit of the built output.
 - `docs/`: architecture and audit evidence.
 
@@ -28,6 +44,6 @@ Work on `develop`; preserve `main` and `backup/pre-production`.
 
 ## Release blockers
 
-Real authentication, synchronized account data, storage, public publishing, analytics, payment integration and server-side security are not implemented. The browser suite intentionally retains the failing authentication checks. Do not treat a successful static build as full SaaS readiness.
+Real authentication, synchronized account data, storage, public publishing, analytics, payment integration and server-side security are not implemented. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
 
 No secrets belong in the browser bundle. A backend and its environment configuration will be introduced as separately verified work.
