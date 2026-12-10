@@ -77,6 +77,14 @@ jobs:
                           elif file=='index.html':
                               check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
                               check(label+' My Page navigation',lambda:(page.locator('[data-nav="My Page"]:visible').first.click(timeout=5000),page.locator('#myPageView').is_visible())[1])
+                              def export_html():
+                                  with page.expect_download(timeout=15000) as info:
+                                      page.locator('[data-action="publish"]:visible').first.click(timeout=5000)
+                                  target=out/(label+'-export.html')
+                                  info.value.save_as(str(target))
+                                  contents=target.read_text()
+                                  return 'data:image/' in contents and 'class="public"' in contents and 'assets/images/' not in contents and '../images/' not in contents
+                              check(label+' self-contained HTML export',export_html)
                           else:
                               check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
                               check(label+' preview opens',lambda:(page.get_by_role('button',name='Preview as a visitor').click(timeout=5000),page.locator('#pvback').is_visible())[1])

@@ -1,0 +1,10 @@
+
+@media (prefers-reduced-motion:no-preference){
+button:not(:disabled){transition:scale 360ms cubic-bezier(.2,1.45,.4,1),background-color 180ms ease-out;touch-action:manipulation}
+button:not(:disabled):active{scale:.965;transition-duration:95ms;transition-timing-function:ease-out}
+button.dark:active,.hero-button.primary:active,.pf-save:active{scale:.96 .92}
+@media(hover:hover) and (pointer:fine){.home-shortcut:hover,.recent-tile:hover{scale:1.025}}
+nav button.active svg{animation:ps-nav-settle 330ms cubic-bezier(.2,.8,.3,1) both}
+@keyframes ps-nav-settle{0%{scale:.88}65%{scale:1.08}100%{scale:1}}
+}
+@media(prefers-reduced-motion:reduce){button{scale:1!important}}
