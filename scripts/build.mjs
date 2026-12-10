@@ -1,0 +1,30 @@
+import { cp, mkdir, rm, stat, writeFile, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const output = path.join(root, 'dist');
+const pages = ['index.html','auth.html','profile-editor.html'];
+const dirs = ['assets/css','assets/js','assets/images'];
+for (const p of [...pages,...dirs]) await stat(path.join(root,p));
+await rm(output,{recursive:true,force:true});
+await mkdir(output,{recursive:true});
+for (const p of [...pages,'assets']) await cp(path.join(root,p),path.join(output,p),{recursive:true});
+async function walk(dir) {
+ const result=[];
+ for(const e of await readdir(dir,{withFileTypes:true})){
+  const p=path.join(dir,e.name);
+  if(e.isDirectory()) result.push(...await walk(p));
+  else if(e.isFile()) result.push(p);
+  else throw new Error('Unexpected build entry: '+p);
+ }
+ return result;
+}
+const manifest={};
+for(const p of (await walk(output)).sort()){
+ const b=await readFile(p);
+ manifest[path.relative(output,p).split(path.sep).join('/')]={bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')};
+}
+await writeFile(path.join(output,'build-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+console.log('Built '+Object.keys(manifest).length+' files in dist/ ('+Object.values(manifest).reduce((n,f)=>n+f.bytes,0)+' bytes).');

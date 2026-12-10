@@ -1,0 +1,17 @@
+{
+  "name": "paperstish",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PaperStish static frontend build and local development tools",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "dev": "npm run build && npm start",
+    "test": "node --test tests/build.test.mjs",
+    "verify": "npm run build && npm test"
+  }
+}

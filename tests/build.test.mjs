@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile,stat,readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { Script } from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const dist=path.join(root,'dist');
+const pages=['index.html','auth.html','profile-editor.html'];
+const read=p=>readFile(path.join(dist,p),'utf8');
+const local=p=>!(/^(?:[a-z]+:|\/\/|#)/i.test(p));
+async function exists(p){assert.ok((await stat(p)).isFile(),p)}
+test('all three entry points have valid local stylesheet and script references',async()=>{
+ for(const page of pages){
+  const html=await read(page);
+  const refs=[...html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)].map(m=>m[1]);
+  assert.ok(refs.some(x=>x.endsWith('.js')));
+  assert.ok(refs.some(x=>x.endsWith('.css')));
+  for(const ref of refs.filter(local))await exists(path.resolve(dist,path.dirname(page),ref));
+ }
+});
+test('CSS image resources resolve relative to stylesheets',async()=>{
+ for(const name of await readdir(path.join(dist,'assets/css'))){
+  const rel='assets/css/'+name;
+  const css=await read(rel);
+  for(const m of css.matchAll(/url\(\s*["']?([^"'\s)]+)["']?\s*\)/gi)){
+   if(local(m[1])&&!m[1].startsWith('var('))await exists(path.resolve(dist,path.dirname(rel),m[1]));
+  }
+ }
+});
+test('all first-party scripts parse and their static image references exist',async()=>{
+ for(const name of await readdir(path.join(dist,'assets/js'))){
+  const rel='assets/js/'+name;
+  const js=await read(rel);
+  assert.doesNotThrow(()=>new Script(js,{filename:rel}));
+  for(const m of js.matchAll(/assets\/images\/[a-z0-9-]+\.(?:jpg|png|webp|gif)/g))await exists(path.join(dist,m[0]));
+ }
+});
+test('manifest matches actual source and distribution bytes',async()=>{
+ const manifest=JSON.parse(await read('build-manifest.json'));
+ for(const page of pages)assert.ok(manifest[page]);
+ for(const [p,expected] of Object.entries(manifest)){
+  const a=await readFile(path.join(root,p)),b=await readFile(path.join(dist,p));
+  assert.deepEqual(a,b,p);
+  assert.equal(b.length,expected.bytes);
+  assert.equal(createHash('sha256').update(b).digest('hex'),expected.sha256);
+ }
+});
