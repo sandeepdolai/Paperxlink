@@ -37,7 +37,7 @@ jobs:
           python - <<'PY'
           import json, time, urllib.request, os
           from pathlib import Path
-          from playwright.sync_api import sync_playwright
+          from playwright.sync_api import expect, sync_playwright
           base = 'http://127.0.0.1:8765/dist'
           for _ in range(30):
               try:
@@ -101,7 +101,9 @@ jobs:
                                   page.locator('.home-stat').click(timeout=5000)
                                   page.locator('#analyticsRange').select_option('30')
                                   page.get_by_role('button',name='Clicks',exact=True).click(timeout=5000)
-                                  return page.locator('#analyticsPlot').inner_text()=='No clicks data yet' and page.locator('#analyticsLinks').inner_text()=='No links yet'
+                                  expect(page.locator('#analyticsPlot')).to_have_text('No clicks data yet')
+                                  expect(page.locator('#analyticsLinks')).to_have_text('No links yet')
+                                  return True
                               check(label+' empty analytics',analytics_empty)
                               check(label+' My Page navigation',lambda:(page.locator('[data-nav="My Page"]:visible').first.click(timeout=5000),page.locator('#myPageView').is_visible())[1])
                               def export_html():
