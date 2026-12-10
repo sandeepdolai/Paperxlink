@@ -1,0 +1,87 @@
+name: PaperStish browser audit
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Run browser audit
+        run: |
+          mkdir -p audit-results
+          python -m http.server 8765 > /tmp/paperstish-http.log 2>&1 &
+          python - <<'PY'
+          import json, time, urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          base = 'http://127.0.0.1:8765'
+          for _ in range(30):
+              try:
+                  urllib.request.urlopen(base, timeout=1)
+                  break
+              except Exception:
+                  time.sleep(1)
+          out = Path('audit-results')
+          results = []
+          def check(name, fn):
+              try:
+                  value = fn()
+                  results.append({'test':name,'status':'PASS' if value is True else 'FAIL','detail':str(value)})
+              except Exception as e:
+                  results.append({'test':name,'status':'ERROR','detail':str(e)})
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for w,h in [(320,720),(390,844),(768,1024),(1440,900)]:
+                  ctx = browser.new_context(viewport={'width':w,'height':h})
+                  for file in ['index.html','auth.html','profile-editor.html']:
+                      page = ctx.new_page()
+                      errors, failed = [], []
+                      page.on('pageerror', lambda err: errors.append(str(err)))
+                      page.on('requestfailed', lambda req: failed.append(req.url))
+                      label = f'{file}-{w}x{h}'
+                      try:
+                          response = page.goto(base+'/'+file, wait_until='domcontentloaded',timeout=30000)
+                          page.wait_for_timeout(500)
+                          check(label+' HTTP 200',lambda:response.status==200)
+                          check(label+' horizontal document overflow',lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                          check(label+' visible body',lambda:page.locator('body').is_visible())
+                          if file=='auth.html':
+                              check(label+' signup navigation',lambda:(page.get_by_role('button',name='Create my page, free',exact=False).first.click(timeout=5000),page.get_by_role('heading',name='Make it yours.',exact=False).count()>0)[1])
+                              if page.get_by_role('button',name='Continue with Google').count():
+                                  check(label+' Google login connected',lambda:(page.get_by_role('button',name='Continue with Google').click(timeout=5000),'not connected' not in page.locator('body').inner_text().lower())[1])
+                          elif file=='index.html':
+                              check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
+                              check(label+' My Page navigation',lambda:(page.locator('[data-nav="My Page"]:visible').first.click(timeout=5000),page.locator('#myPageView').is_visible())[1])
+                          else:
+                              check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+                              check(label+' preview opens',lambda:(page.get_by_role('button',name='Preview as a visitor').click(timeout=5000),page.locator('#pvback').is_visible())[1])
+                          page.screenshot(path=str(out/(label+'.png')),animations='disabled')
+                      except Exception as e:
+                          results.append({'test':label,'status':'ERROR','detail':str(e)})
+                      finally:
+                          results.append({'test':label+' JS runtime errors','status':'FAIL' if errors else 'PASS','detail':errors})
+                          results.append({'test':label+' failed resource requests','status':'FAIL' if failed else 'PASS','detail':[x[:250] for x in failed]})
+                          page.close()
+                  ctx.close()
+              browser.close()
+          (out/'report.json').write_text(json.dumps(results,indent=2))
+          print(json.dumps(results,indent=2))
+          if any(x['status']!='PASS' for x in results):
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paperstish-browser-audit
+          path: audit-results/
