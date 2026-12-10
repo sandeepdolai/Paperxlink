@@ -96,6 +96,13 @@ jobs:
                               check(label+' responsive onboarding images',onboarding_art)
                           elif file=='index.html':
                               check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
+                              check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
+                              def analytics_empty():
+                                  page.locator('.home-stat').click(timeout=5000)
+                                  page.locator('#analyticsRange').select_option('30')
+                                  page.get_by_role('button',name='Clicks',exact=True).click(timeout=5000)
+                                  return page.locator('#analyticsPlot').inner_text()=='No clicks data yet' and page.locator('#analyticsLinks').inner_text()=='No links yet'
+                              check(label+' empty analytics',analytics_empty)
                               check(label+' My Page navigation',lambda:(page.locator('[data-nav="My Page"]:visible').first.click(timeout=5000),page.locator('#myPageView').is_visible())[1])
                               def export_html():
                                   with page.expect_download(timeout=15000) as info:
@@ -117,11 +124,22 @@ jobs:
                           else:
                               check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
                               check(label+' preview opens',lambda:(page.get_by_role('button',name='Preview as a visitor').click(timeout=5000),page.locator('#pvback').is_visible())[1])
+                              def share_status():
+                                  page.locator('.chip.r').click(timeout=5000)
+                                  valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+                                  page.locator('#vx').click(timeout=5000)
+                                  return valid
+                              check(label+' unpublished share status',share_status)
                               def edit_links():
                                   page.locator('#pvback').click(timeout=5000)
                                   coach=page.locator('#coachx')
                                   if coach.is_visible():
                                       coach.click(timeout=3000)
+                                  page.locator('#tb [data-tab="links"]').click(timeout=5000)
+                                  page.locator('[data-act="ladd"]').click(timeout=5000)
+                                  page.locator('#icx').click(timeout=5000)
+                                  page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+                                  page.locator('#save').click(timeout=5000)
                                   page.locator('#tb [data-tab="links"]').click(timeout=5000)
                                   field=page.locator('#sb [data-f="label"]').first
                                   original=field.input_value(timeout=5000)

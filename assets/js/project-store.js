@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 const KEY='paperstish-project-v1', LEGACY_D='paperstish-v1', LEGACY_E='profile-editor-v2';
-const D={"name":"Sa1vtore","username":"sa1vtore","bio":"A quiet mind in a loud world. | ☾","avatar":"assets/images/dashboard-7.jpg","background":"sky","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[{"title":"YouTube","url":"https://youtube.com/@sa1vtore","icon":"youtube","on":true},{"title":"Spotify","url":"https://open.spotify.com/sa1vtore","icon":"spotify","on":true},{"title":"Instagram","url":"https://instagram.com/sa1vtore","icon":"instagram","on":true},{"title":"Website","url":"https://sa1vtore.com","icon":"link","on":true}],"content":[],"socials":{"instagram":"https://instagram.com/","youtube":"https://youtube.com/","spotify":"https://open.spotify.com/","twitter":"https://x.com/"},"domain":"","domainMethod":"automatic"};
-const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"gradient","a":"#2a2a2e","b":"#000000"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"sa1vtore","bio":"A quiet mind in a loud world.","ns":"40px","anim":"fade","fx":"none","links":[{"id":1,"type":"instagram","label":"Instagram","url":"https://instagram.com/"},{"id":2,"type":"spotify","label":"Spotify","url":"https://spotify.com/"},{"id":3,"type":"youtube","label":"YouTube","url":"https://youtube.com/"}]};
+const D={"name":"","username":"","bio":"","avatar":"","background":"sky","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
+const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"gradient","a":"#2a2a2e","b":"#000000"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -67,7 +67,7 @@ function applyE(rec,old,force){
  if(changed('name'))d.name=e.name;
  if(changed('bio'))d.bio=e.bio;
  if(changed('image'))d.avatar=safeImage(e.image);
- if(changed('set')){d.username=e.set?.slug||d.username;d.domain=e.set?.domain||'';}
+ if(changed('set')){d.username=e.set?.slug??d.username;d.domain=e.set?.domain||'';}
  if(changed('links')){
   e.links=normalizeIds(list(e.links),'id');
   const prev=new Map(list(d.links).map(x=>[x._psId,x]));
@@ -125,5 +125,5 @@ function save(view,state,revision){
  root.localStorage.setItem(KEY,JSON.stringify(r));
  return {revision:r.revision,state:copy(r[view])};
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save});
+root.PaperStishProject=Object.freeze({key:KEY,open,save,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

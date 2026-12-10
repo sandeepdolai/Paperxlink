@@ -14,20 +14,22 @@ test('fresh dashboard and editor expose the same identity, links and social addr
  const {api}=make(),d=api.open('dashboard').state,e=api.open('editor').state;
  assert.equal(d.name,e.name);assert.equal(d.bio,e.bio);assert.equal(d.username,e.set.slug);
  eq(d.links.map(x=>x.title),e.links.map(x=>x.label));
- assert.equal(e.socials.find(x=>x.key==='x').url,d.socials.twitter);
+ assert.equal(d.name,'');assert.equal(d.bio,'');assert.equal(d.username,'');assert.equal(d.avatar,'');
+ eq(d.links,[]);eq(d.socials,{});eq(e.socials,[]);
 });
 test('editor changes reach dashboard; dashboard edits preserve rich editor properties',()=>{
- const {api}=make();let p=api.open('editor');p.state.name='QA';p.state.links[0].label='First';p.state.links[0].badge='New';p.state.links[0].hide=true;p.state.set.slug='qa-name';
+ const {api}=make();let p=api.open('editor');p.state.name='QA';p.state.links.push({id:1,type:'custom',label:'First',url:'https://example.org',badge:'New',hide:true});p.state.set.slug='qa-name';
  api.save('editor',p.state,p.revision);let d=api.open('dashboard');
  assert.equal(d.state.name,'QA');assert.equal(d.state.username,'qa-name');assert.equal(d.state.links[0].title,'First');assert.equal(d.state.links[0].on,false);
  d.state.links[0].title='Second';d.state.links[0].on=true;api.save('dashboard',d.state,d.revision);
  const e=api.open('editor').state;assert.equal(e.links[0].label,'Second');assert.equal(e.links[0].badge,'New');assert.equal(e.links[0].hide,false);
 });
 test('link IDs survive reorder, deletion and addition',()=>{
- const {api}=make();let p=api.open('dashboard');const id=p.state.links[0]._psId;
+ const {api}=make();let p=api.open('dashboard');p.state.links=['One','Two','Three'].map(title=>({title,url:'https://example.org',icon:'link',on:true}));
+ p=api.save('dashboard',p.state,p.revision);const id=p.state.links[0]._psId;
  p.state.links.reverse();p.state.links.splice(1,1);p.state.links.push({title:'Added',url:'https://example.com',icon:'link',on:true});
  api.save('dashboard',p.state,p.revision);const e=api.open('editor').state;
- assert.equal(e.links.find(x=>x.id===id).label,'YouTube');assert.equal(e.links.at(-1).label,'Added');assert.equal(new Set(e.links.map(x=>x.id)).size,e.links.length);
+ assert.equal(e.links.find(x=>x.id===id).label,'One');assert.equal(e.links.at(-1).label,'Added');assert.equal(new Set(e.links.map(x=>x.id)).size,e.links.length);
 });
 test('shared content and appearance roundtrip without discarding editor-only blocks',()=>{
  const {api}=make();let p=api.open('editor');p.state.blocks=[{id:101,kind:'divider',style:'line'},{id:102,kind:'text',title:'Note',body:'Hello'}];p.state.btnStyle='outline';p.state.shape='8px';p.state.btn='#123456';
