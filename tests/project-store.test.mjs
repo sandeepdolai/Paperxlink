@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const source=await readFile(new URL('../assets/js/project-store.js',import.meta.url),'utf8');
+const make=(initial={},fail=false)=>{
+ const values=new Map(Object.entries(initial));
+ const localStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>{if(fail)throw new Error('Quota exceeded');values.set(k,String(v))}};
+ const ctx=vm.createContext({localStorage});vm.runInContext(source,ctx);
+ return {api:ctx.PaperStishProject,values};
+};
+const eq=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
+test('fresh dashboard and editor expose the same identity, links and social addresses',()=>{
+ const {api}=make(),d=api.open('dashboard').state,e=api.open('editor').state;
+ assert.equal(d.name,e.name);assert.equal(d.bio,e.bio);assert.equal(d.username,e.set.slug);
+ eq(d.links.map(x=>x.title),e.links.map(x=>x.label));
+ assert.equal(e.socials.find(x=>x.key==='x').url,d.socials.twitter);
+});
+test('editor changes reach dashboard; dashboard edits preserve rich editor properties',()=>{
+ const {api}=make();let p=api.open('editor');p.state.name='QA';p.state.links[0].label='First';p.state.links[0].badge='New';p.state.links[0].hide=true;p.state.set.slug='qa-name';
+ api.save('editor',p.state,p.revision);let d=api.open('dashboard');
+ assert.equal(d.state.name,'QA');assert.equal(d.state.username,'qa-name');assert.equal(d.state.links[0].title,'First');assert.equal(d.state.links[0].on,false);
+ d.state.links[0].title='Second';d.state.links[0].on=true;api.save('dashboard',d.state,d.revision);
+ const e=api.open('editor').state;assert.equal(e.links[0].label,'Second');assert.equal(e.links[0].badge,'New');assert.equal(e.links[0].hide,false);
+});
+test('link IDs survive reorder, deletion and addition',()=>{
+ const {api}=make();let p=api.open('dashboard');const id=p.state.links[0]._psId;
+ p.state.links.reverse();p.state.links.splice(1,1);p.state.links.push({title:'Added',url:'https://example.com',icon:'link',on:true});
+ api.save('dashboard',p.state,p.revision);const e=api.open('editor').state;
+ assert.equal(e.links.find(x=>x.id===id).label,'YouTube');assert.equal(e.links.at(-1).label,'Added');assert.equal(new Set(e.links.map(x=>x.id)).size,e.links.length);
+});
+test('shared content and appearance roundtrip without discarding editor-only blocks',()=>{
+ const {api}=make();let p=api.open('editor');p.state.blocks=[{id:101,kind:'divider',style:'line'},{id:102,kind:'text',title:'Note',body:'Hello'}];p.state.btnStyle='outline';p.state.shape='8px';p.state.btn='#123456';
+ api.save('editor',p.state,p.revision);let d=api.open('dashboard');assert.equal(d.state.content[0].value,'Hello');assert.equal(d.state.style,'outline');assert.equal(d.state.shape,'square');
+ d.state.content[0].value='Updated';d.state.color='#abcdef';api.save('dashboard',d.state,d.revision);
+ const e=api.open('editor').state;assert.ok(e.blocks.some(x=>x.kind==='divider'));assert.equal(e.blocks.find(x=>x.kind==='text').body,'Updated');assert.equal(e.btn,'#abcdef');
+});
+test('legacy migration leaves both old records untouched and preserves editor-specific properties',()=>{
+ const oldD=JSON.stringify({name:'Old dashboard',domainMethod:'manual'}),oldE=JSON.stringify({name:'Old editor',bio:'legacy',css:'body{}',links:[{id:41,type:'custom',label:'Old',url:'https://example.com',badge:'New'}]});
+ const {api,values}=make({'paperstish-v1':oldD,'profile-editor-v2':oldE});let d=api.open('dashboard');
+ assert.equal(d.state.name,'Old editor');assert.equal(d.state.domainMethod,'manual');assert.equal(d.state.links[0].title,'Old');api.save('dashboard',d.state,d.revision);
+ assert.equal(values.get('paperstish-v1'),oldD);assert.equal(values.get('profile-editor-v2'),oldE);assert.equal(api.open('editor').state.css,'body{}');
+});
+test('stale revisions and storage failures cannot silently overwrite data',()=>{
+ const {api}=make();const a=api.open('dashboard'),b=api.open('editor');a.state.name='First';api.save('dashboard',a.state,a.revision);
+ b.state.name='Stale';assert.throws(()=>api.save('editor',b.state,b.revision),/another tab/);assert.equal(api.open('dashboard').state.name,'First');
+ const failed=make({},true).api;const p=failed.open('dashboard');assert.throws(()=>failed.save('dashboard',p.state,p.revision),/Quota/);
+});
+test('unsupported or corrupt canonical records are not overwritten',()=>{
+ const {api,values}=make({'paperstish-project-v1':'{"schema":99}'});assert.throws(()=>api.open('dashboard'),/Unsupported/);assert.equal(values.get('paperstish-project-v1'),'{"schema":99}');
+});

@@ -117,8 +117,20 @@ jobs:
                                   check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
                                   check(label+' undo restores link',lambda:(page.locator('#undo').click(timeout=5000),page.locator('#sb [data-f="label"]').first.input_value()==original)[1])
                                   check(label+' redo restores edited link',lambda:(page.locator('#redo').click(timeout=5000),page.locator('#sb [data-f="label"]').first.input_value()=='QA test link')[1])
-                                  check(label+' save persists editor data',lambda:(page.locator('#save').click(timeout=5000),page.evaluate("JSON.parse(localStorage.getItem('profile-editor-v2')).links[0].label")=='QA test link')[1])
+                                  check(label+' save persists editor data',lambda:(page.locator('#save').click(timeout=5000),page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label")=='QA test link')[1])
                                   check(label+' reload restores saved edit',lambda:(page.reload(wait_until='domcontentloaded'), 'QA test link' in page.locator('#scroll').inner_text())[1])
+                                  def shared_roundtrip():
+                                      page.goto(base+'/index.html',wait_until='domcontentloaded')
+                                      if 'QA test link' not in page.locator('#livePreview').inner_text():
+                                          return False
+                                      page.evaluate("""() => {
+                                          const p=PaperStishProject.open('dashboard');
+                                          p.state.links[0].title='QA dashboard roundtrip';
+                                          PaperStishProject.save('dashboard',p.state,p.revision);
+                                      }""")
+                                      page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+                                      return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+                                  check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
                               except Exception as e:
                                   results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
                           page.screenshot(path=str(out/(label+'.png')),animations='disabled')
