@@ -66,9 +66,10 @@ jobs:
                           check(label+' horizontal document overflow',lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
                           check(label+' visible body',lambda:page.locator('body').is_visible())
                           if file=='auth.html':
+                              check(label+' character removed',lambda:page.locator('img.portrait, img[alt="Creator wearing headphones"]').count()==0)
                               page.screenshot(path=str(out/(label+'-welcome.png')),animations='disabled',full_page=True)
                               if w <= 1000 and h >= w:
-                                  check(label+' welcome artwork separated from CTA and footer',lambda:page.evaluate('''() => {const art=document.querySelector('.welcome .art').getBoundingClientRect();const actions=document.querySelector('.welcome .actions').getBoundingClientRect();const foot=document.querySelector('.welcome .small').getBoundingClientRect();return art.bottom <= actions.top + 1 && actions.bottom <= foot.top + 1;}'''))
+                                  check(label+' character-free welcome layout',lambda:page.evaluate('''() => {const art=document.querySelector('.welcome .art').getBoundingClientRect();const actions=document.querySelector('.welcome .actions').getBoundingClientRect();const foot=document.querySelector('.welcome .small').getBoundingClientRect();const desc=document.querySelector('.welcome .panel>p:not(.small):not(.lead)').getBoundingClientRect();return art.height===0 && actions.top >= desc.bottom+20 && actions.bottom <= foot.top + 1 && actions.width > 0 && foot.bottom <= document.documentElement.scrollHeight+1;}'''))
                               check(label+' welcome artwork loaded',lambda:page.evaluate('''() => Array.from(document.querySelectorAll('.welcome img')).filter(i=>i.getClientRects().length).every(i=>i.complete && i.naturalWidth>0)'''))
                               check(label+' signup navigation',lambda:(page.get_by_role('button',name='Create my page, free',exact=False).first.click(timeout=5000),page.locator('h1').inner_text().replace('\n',' ').strip()=='Make it yours.')[1])
                               if page.get_by_role('button',name='Continue with Google').count():
