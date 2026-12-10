@@ -76,9 +76,24 @@ jobs:
                               if w <= 1000 and h >= w:
                                   check(label+' character-free welcome layout',lambda:page.evaluate('''() => {const art=document.querySelector('.welcome .art').getBoundingClientRect();const actions=document.querySelector('.welcome .actions').getBoundingClientRect();const foot=document.querySelector('.welcome .small').getBoundingClientRect();const desc=document.querySelector('.welcome .panel>p:not(.small):not(.lead)').getBoundingClientRect();return art.height===0 && actions.top >= desc.bottom+20 && actions.bottom <= foot.top + 1 && actions.width > 0 && foot.bottom <= document.documentElement.scrollHeight+1;}'''))
                               check(label+' welcome artwork loaded',lambda:page.evaluate('''() => Array.from(document.querySelectorAll('.welcome img')).filter(i=>i.getClientRects().length).every(i=>i.complete && i.naturalWidth>0)'''))
+                              check(label+' bundled Manrope loaded',lambda:page.evaluate("""async () => {
+                                  const faces = await document.fonts.load('700 16px Manrope');
+                                  return faces.length > 0 && faces.every(face => face.status === 'loaded');
+                              }"""))
+                              if w <= 1000 and h >= w:
+                                  check(label+' hidden mobile artwork skipped',lambda:page.evaluate("""() =>
+                                      !performance.getEntriesByType('resource').some(r => r.name.endsWith('/auth-4.webp'))"""))
                               check(label+' signup navigation',lambda:(page.get_by_role('button',name='Create my page, free',exact=False).first.click(timeout=5000),page.locator('h1').inner_text().replace('\n',' ').strip()=='Make it yours.')[1])
                               if page.get_by_role('button',name='Continue with Google').count():
                                   check(label+' Google login connected',lambda:(page.get_by_role('button',name='Continue with Google').click(timeout=5000),'not connected' not in page.locator('body').inner_text().lower())[1])
+                              def onboarding_art():
+                                  page.get_by_role('button',name='Preview onboarding').click(timeout=5000)
+                                  return page.locator('.category img').evaluate_all("""async imgs => {
+                                      await Promise.all(imgs.map(img => img.decode()));
+                                      return imgs.length === 4 && imgs.every(img =>
+                                          img.clientWidth > 0 && img.currentSrc.endsWith('-320.webp'));
+                                  }""")
+                              check(label+' responsive onboarding images',onboarding_art)
                           elif file=='index.html':
                               check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
                               check(label+' My Page navigation',lambda:(page.locator('[data-nav="My Page"]:visible').first.click(timeout=5000),page.locator('#myPageView').is_visible())[1])
