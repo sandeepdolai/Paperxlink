@@ -42,7 +42,7 @@ const THEMES=[
 const DEF=Object.assign({},JSON.parse(JSON.stringify(THEMES.find(t=>t.id==='midnight'))),{theme:'midnight',image:'',name:'sa1vtore',bio:'A quiet mind in a loud world.',ns:'40px',anim:'fade',fx:'none',links:[
  {id:1,type:'instagram',label:'Instagram',url:'https://instagram.com/'},{id:2,type:'spotify',label:'Spotify',url:'https://spotify.com/'},{id:3,type:'youtube',label:'YouTube',url:'https://youtube.com/'}]});
 let S=JSON.parse(JSON.stringify(DEF));
-try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&p.links&&p.wall)S=p}}catch(e){}
+let projectRevision=0;try{const p=PaperStishProject.open('editor');S=p.state;projectRevision=p.revision}catch(error){console.error(error)}
 S=Object.assign({tc:'',altFont:false,tfont:1,titleStyle:'text',logo:'',hideFooter:false,fine:{},listLayout:'list',cfont:'',soc:{},socOn:true,socStyle:'both',el:{},blocks:[],css:'',cssOn:true,tr:{},canvas:{on:false},banner:{on:false,text:'',bg:'#ffd9b0',fg:'#2d1106'},set:{slug:'',title:'',desc:'',domain:'',noindex:false}},S);
 S.anim=S.anim||'fade';S.fx=S.fx||'none';let playIn=true;
 const save=()=>queue();
@@ -549,7 +549,7 @@ function restore(j){S=JSON.parse(j);playIn=false;renderPage();if(tab)openSheet(t
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
 $('cancel').onclick=()=>{clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
-$('save').onclick=()=>{clearTimeout(ht);pushHist();addVersion('Saved');savedSnap=snap();try{localStorage.setItem(KEY,savedSnap)}catch(e){}btns();closeSheet();toast('Saved')};
+$('save').onclick=()=>{clearTimeout(ht);pushHist();try{const p=PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;pushHist();savedSnap=snap();addVersion('Saved');btns();closeSheet();renderPage();toast('Saved')}catch(error){toast(error.message||'Could not save profile.');btns()}};
 $('enh').onclick=shuffle;
 $('share').onclick=()=>{const d={title:'My profile',url:location.href};if(navigator.share)navigator.share(d).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(d.url).then(()=>toast('Link copied'),()=>toast('Copy the link from the address bar'));else toast('Copy the link from the address bar')};
 function syncBar(){const b=$('sbar');if(!b)return;const on=preview&&!S.hideBar;b.hidden=!on;if(on){b.href=BRAND.signup;$('sbname').textContent=BRAND.name;$('sblogo').src=document.querySelector('.chip.l img').src}}
@@ -586,4 +586,5 @@ if(DESK())openSheet('design');
 try{if(!localStorage.getItem('pe-coach'))setTimeout(()=>{if(!tab)$('coach').hidden=false},700)}catch(e){}
 $('coachx').onclick=()=>{$('coach').hidden=true;try{localStorage.setItem('pe-coach','1')}catch(e){}};if(S.cfont)regFont();
 const tbh=()=>document.documentElement.style.setProperty('--tbh',($('tb').offsetHeight+12)+'px');tbh();addEventListener('resize',tbh);
+window.addEventListener('pageshow',event=>{if(event.persisted&&snap()===savedSnap)location.reload()});window.addEventListener('storage',event=>{if(event.key===PaperStishProject.key){if(snap()===savedSnap)location.reload();else toast('Profile changed in another tab. Reload before saving.')}});
 })();
