@@ -83,7 +83,16 @@ jobs:
                                   target=out/(label+'-export.html')
                                   info.value.save_as(str(target))
                                   contents=target.read_text()
-                                  return 'data:image/' in contents and 'class="public"' in contents and 'assets/images/' not in contents and '../images/' not in contents
+                                  if not ('data:image/' in contents and '<article class="public' in contents and 'assets/images/' not in contents and '../images/' not in contents):
+                                      return False
+                                  offline=ctx.new_page()
+                                  try:
+                                      offline.route('http://**/*',lambda route:route.abort())
+                                      offline.route('https://**/*',lambda route:route.abort())
+                                      offline.goto(target.resolve().as_uri(),wait_until='load',timeout=10000)
+                                      return offline.locator('article.public').is_visible() and offline.locator('.p-avatar').evaluate('(img) => img.complete && img.naturalWidth > 0')
+                                  finally:
+                                      offline.close()
                               check(label+' self-contained HTML export',export_html)
                           else:
                               check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
