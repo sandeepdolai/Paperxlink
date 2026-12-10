@@ -8,7 +8,13 @@ permissions:
 jobs:
   browser-audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      AUDIT_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,13 +24,13 @@ jobs:
           python-version: '3.12'
       - run: |
           pip install playwright==1.51.0
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps $AUDIT_BROWSER
       - name: Run browser audit
         run: |
           mkdir -p audit-results
           python -m http.server 8765 > /tmp/paperstish-http.log 2>&1 &
           python - <<'PY'
-          import json, time, urllib.request
+          import json, time, urllib.request, os
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           base = 'http://127.0.0.1:8765'
@@ -43,14 +49,15 @@ jobs:
               except Exception as e:
                   results.append({'test':name,'status':'ERROR','detail':str(e)})
           with sync_playwright() as p:
-              browser = p.chromium.launch()
+              browser = getattr(p, os.environ['AUDIT_BROWSER']).launch()
               for w,h in [(320,720),(390,844),(768,1024),(1440,900)]:
-                  ctx = browser.new_context(viewport={'width':w,'height':h})
+                  ctx = browser.new_context(viewport={'width':w,'height':h}, reduced_motion='reduce')
                   for file in ['index.html','auth.html','profile-editor.html']:
                       page = ctx.new_page()
                       errors, failed = [], []
                       page.on('pageerror', lambda err: errors.append(str(err)))
                       page.on('requestfailed', lambda req: failed.append(req.url))
+                      page.on('response', lambda res: failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
                       label = f'{file}-{w}x{h}'
                       try:
                           response = page.goto(base+'/'+file, wait_until='domcontentloaded',timeout=30000)
@@ -59,6 +66,10 @@ jobs:
                           check(label+' horizontal document overflow',lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
                           check(label+' visible body',lambda:page.locator('body').is_visible())
                           if file=='auth.html':
+                              page.screenshot(path=str(out/(label+'-welcome.png')),animations='disabled',full_page=True)
+                              if w <= 1000 and h >= w:
+                                  check(label+' welcome artwork separated from CTA and footer',lambda:page.evaluate('''() => {const art=document.querySelector('.welcome .art').getBoundingClientRect();const actions=document.querySelector('.welcome .actions').getBoundingClientRect();const foot=document.querySelector('.welcome .small').getBoundingClientRect();return art.bottom <= actions.top + 1 && actions.bottom <= foot.top + 1;}'''))
+                              check(label+' welcome artwork loaded',lambda:page.evaluate('''() => Array.from(document.querySelectorAll('.welcome img')).filter(i=>i.getClientRects().length).every(i=>i.complete && i.naturalWidth>0)'''))
                               check(label+' signup navigation',lambda:(page.get_by_role('button',name='Create my page, free',exact=False).first.click(timeout=5000),page.locator('h1').inner_text().replace('\n',' ').strip()=='Make it yours.')[1])
                               if page.get_by_role('button',name='Continue with Google').count():
                                   check(label+' Google login connected',lambda:(page.get_by_role('button',name='Continue with Google').click(timeout=5000),'not connected' not in page.locator('body').inner_text().lower())[1])
@@ -68,6 +79,25 @@ jobs:
                           else:
                               check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
                               check(label+' preview opens',lambda:(page.get_by_role('button',name='Preview as a visitor').click(timeout=5000),page.locator('#pvback').is_visible())[1])
+                              def edit_links():
+                                  page.locator('#pvback').click(timeout=5000)
+                                  coach=page.locator('#coachx')
+                                  if coach.is_visible():
+                                      coach.click(timeout=3000)
+                                  page.locator('#tb [data-tab="links"]').click(timeout=5000)
+                                  field=page.locator('#sb [data-f="label"]').first
+                                  original=field.input_value(timeout=5000)
+                                  field.fill('QA test link',timeout=5000)
+                                  return original
+                              try:
+                                  original=edit_links()
+                                  check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+                                  check(label+' undo restores link',lambda:(page.locator('#undo').click(timeout=5000),page.locator('#sb [data-f="label"]').first.input_value()==original)[1])
+                                  check(label+' redo restores edited link',lambda:(page.locator('#redo').click(timeout=5000),page.locator('#sb [data-f="label"]').first.input_value()=='QA test link')[1])
+                                  check(label+' save persists editor data',lambda:(page.locator('#save').click(timeout=5000),page.evaluate("JSON.parse(localStorage.getItem('profile-editor-v2')).links[0].label")=='QA test link')[1])
+                                  check(label+' reload restores saved edit',lambda:(page.reload(wait_until='domcontentloaded'), 'QA test link' in page.locator('#scroll').inner_text())[1])
+                              except Exception as e:
+                                  results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
                           page.screenshot(path=str(out/(label+'.png')),animations='disabled')
                       except Exception as e:
                           results.append({'test':label,'status':'ERROR','detail':str(e)})
@@ -85,5 +115,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: paperstish-browser-audit
+          name: paperstish-browser-audit-${{ matrix.browser }}
           path: audit-results/
