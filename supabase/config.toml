@@ -5,3 +5,15 @@ major_version = 17
 
 [db.seed]
 enabled = false
+
+[auth.email]
+enable_confirmations = true
+otp_length = 6
+
+[auth.email.template.magic_link]
+subject = "Your PaperStish sign-in code"
+content_path = "./supabase/templates/email-code.html"
+
+[auth.email.template.confirmation]
+subject = "Your PaperStish confirmation code"
+content_path = "./supabase/templates/email-code.html"

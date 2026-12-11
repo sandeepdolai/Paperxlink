@@ -51,3 +51,24 @@ test('stale revisions and storage failures cannot silently overwrite data',()=>{
 test('unsupported or corrupt canonical records are not overwritten',()=>{
  const {api,values}=make({'paperstish-project-v1':'{"schema":99}'});assert.throws(()=>api.open('dashboard'),/Unsupported/);assert.equal(values.get('paperstish-project-v1'),'{"schema":99}');
 });
+
+test('cloud mode keeps local records separate and advances only after a confirmed save',async()=>{
+ const {api,values}=make({'paperstish-v1':JSON.stringify({name:'Device-only profile'})});
+ const calls=[];
+ api.connect(null,async(revision,document)=>{
+  calls.push({revision,document});
+  if(calls.length===1)throw new Error('Connection lost');
+  return revision+1;
+ });
+ const project=api.open('editor');
+ assert.equal(project.state.name,'');
+ project.state.name='Private profile';
+ await assert.rejects(api.save('editor',project.state,0),/Connection lost/);
+ assert.equal(api.open('editor').revision,0);
+ const saved=await api.save('editor',project.state,0);
+ assert.equal(saved.revision,1);
+ assert.equal(api.open('dashboard').state.name,'Private profile');
+ eq(calls[0],calls[1]);
+ assert.equal(calls[1].document.revision,undefined);
+ assert.equal(values.has(api.key),false);
+});

@@ -94,8 +94,7 @@ function applyE(rec,old,force){
  if(changed('listLayout'))d.layout=e.listLayout==='grid'?'grid':'list';
  if(changed('wall')){d.editorWall=copy(e.wall);d.background=Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
 }
-function initial(){
- const a=legacy(LEGACY_D),b=legacy(LEGACY_E);
+function initial(a=legacy(LEGACY_D),b=legacy(LEGACY_E)){
  const rec={schema:1,revision:0,dashboard:{...copy(D),...(a||{})},editor:{...copy(E),...(b||{})}};
  rec.editor.set={...copy(E.set),...(rec.editor.set||{})};
  rec.dashboard.links=normalizeIds(list(rec.dashboard.links),'_psId');
@@ -107,7 +106,16 @@ function initial(){
  }else applyD(rec,{},true);
  return rec;
 }
+let cloudRecord, cloudWrite, saving=false;
+function connect(row, writer){
+ if(typeof writer!=='function')throw new Error('Missing cloud writer');
+ if(row && (!Number.isSafeInteger(row.revision)||row.revision<1||row.document?.schema!==1||
+    !obj(row.document.dashboard)||!obj(row.document.editor)))throw new Error('Unsupported cloud draft');
+ cloudRecord=row?{...copy(row.document),revision:row.revision}:initial(null,null);
+ cloudWrite=writer;
+}
 function load(){
+ if(cloudWrite)return copy(cloudRecord);
  const rec=read(KEY);
  if(!rec)return initial();
  if(rec.schema!==1||!Number.isInteger(rec.revision)||!obj(rec.dashboard)||!obj(rec.editor))throw new Error('Unsupported project data; existing data has not been overwritten.');
@@ -120,10 +128,20 @@ function save(view,state,revision){
  if(r.revision!==revision)throw new Error('This profile changed in another tab. Reload before saving; your changes have not been saved.');
  const old=copy(r[view]);r[view]=copy(state);
  if(view==='dashboard')applyD(r,old,false);else applyE(r,old,false);
+ if(cloudWrite){
+  if(saving)throw new Error('A save is already in progress.');
+  saving=true;
+  const document={schema:1,dashboard:r.dashboard,editor:r.editor};
+  return Promise.resolve().then(()=>cloudWrite(revision,document)).then(next=>{
+   if(!Number.isSafeInteger(next)||next!==revision+1)throw new Error('Unexpected cloud revision');
+   r.revision=next;cloudRecord=r;
+   return {revision:next,state:copy(r[view])};
+  }).finally(()=>{saving=false});
+ }
  if(same(old,r[view])&&root.localStorage.getItem(KEY)!==null)return {revision:r.revision,state:copy(r[view])};
  r.revision++;
  root.localStorage.setItem(KEY,JSON.stringify(r));
  return {revision:r.revision,state:copy(r[view])};
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,defaults:view=>copy(view==='dashboard'?D:E)});
+root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

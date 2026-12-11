@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { configureCloud } from './cloud-build.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, 'dist');
 const pages = ['index.html','auth.html','profile-editor.html'];
@@ -11,6 +12,7 @@ for (const p of [...pages,...dirs]) await stat(path.join(root,p));
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 for (const p of [...pages,'assets']) await cp(path.join(root,p),path.join(output,p),{recursive:true});
+await configureCloud(output, pages);
 async function walk(dir) {
  const result=[];
  for(const e of await readdir(dir,{withFileTypes:true})){

@@ -1,0 +1,118 @@
+"""Browser integration checks against a disposable local Supabase stack."""
+
+import json
+import os
+import re
+import secrets
+import subprocess
+import time
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+from uuid import uuid4
+
+from playwright.sync_api import expect, sync_playwright
+from browser_audit import ROOT, serve_build
+
+
+def api(url, payload=None, headers=None):
+    data = None if payload is None else json.dumps(payload).encode()
+    request = Request(url, data=data, headers={'Content-Type':'application/json', **(headers or {})})
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+
+def mail_code(mail, address):
+    for _ in range(30):
+        for item in api(mail + '/api/v1/messages')['messages']:
+            if any(to['Address'] == address for to in item['To']):
+                message = api(mail + '/api/v1/message/' + item['ID'])
+                match = re.search(r'\b[0-9]{6}\b', message['Text'] or message['HTML'])
+                if match:
+                    return match.group()
+        time.sleep(1)
+    raise RuntimeError('No matching email code arrived in the local test inbox')
+
+
+def login(page, base, email, password):
+    page.goto(base + '/auth.html')
+    page.get_by_role('button', name='Log in', exact=True).click()
+    page.get_by_role('textbox', name='Email address').fill(email)
+    page.get_by_label('Password', exact=True).fill(password)
+    page.get_by_role('button', name='Log in →').click()
+    expect(page.locator('#homeAddress')).to_have_text('Private cloud draft')
+
+
+def edit_name(page, base, name):
+    page.goto(base + '/profile-editor.html')
+    coach = page.locator('#coachx')
+    if coach.is_visible():
+        coach.click()
+    page.locator('#scroll .nm').click()
+    page.locator('#inm').fill(name)
+
+
+def main():
+    config = json.loads(subprocess.check_output(['supabase','status','-o','json'], text=True))
+    endpoint = config['API_URL'].rstrip('/')
+    mail = (config.get('MAILPIT_URL') or config.get('INBUCKET_URL') or 'http://127.0.0.1:54324').rstrip('/')
+    if any(urlparse(url).hostname not in {'localhost','127.0.0.1'} for url in [endpoint,mail]):
+        raise RuntimeError('Cloud integration tests require a disposable local Supabase stack')
+    public_key = config.get('ANON_KEY') or config['PUBLISHABLE_KEY']
+    secret = config.get('SERVICE_ROLE_KEY') or config['SECRET_KEY']
+    env = {**os.environ, 'PAPERSTISH_SUPABASE_URL': endpoint, 'PAPERSTISH_SUPABASE_PUBLIC_KEY': public_key}
+    subprocess.run(['npm','run','build'], cwd=ROOT, env=env, check=True)
+    password = secrets.token_urlsafe(20)
+    owner, other, signup = [f'qa-{uuid4().hex}@example.com' for _ in range(3)]
+    for email in [owner, other]:
+        api(endpoint + '/auth/v1/admin/users', {'email':email,'password':password,'email_confirm':True},
+            {'apikey': secret, 'Authorization':'Bearer '+secret})
+
+    with serve_build() as base, sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        first, second, third = [browser.new_context() for _ in range(3)]
+        a, b, c = [ctx.new_page() for ctx in (first, second, third)]
+        a.goto(base + '/index.html')
+        expect(a).to_have_url(base + '/auth.html')
+        login(a, base, owner, password)
+        edit_name(a, base, 'First cloud save')
+        a.locator('#save').click()
+        expect(a.locator('#toast')).to_have_text('Saved')
+        login(b, base, owner, password)
+        expect(b.locator('#homeName')).to_have_text('First cloud save')
+        edit_name(b, base, 'Older unsaved edit')
+        edit_name(a, base, 'Saved on device one')
+        a.locator('#save').click()
+        expect(a.locator('#toast')).to_have_text('Saved')
+        b.locator('#save').click()
+        expect(b.locator('#toast')).to_contain_text('Another session')
+        expect(b.locator('#inm')).to_have_value('Older unsaved edit')
+        b.reload()
+        expect(b.locator('#scroll .nm')).to_have_text('Saved on device one')
+        login(c, base, other, password)
+        expect(c.locator('#homeName')).to_have_text('My page')
+        # Test the dashboard write path in the second account, then sign out.
+        c.locator('[data-nav="My Page"]:visible').first.click()
+        c.locator('#idName').click()
+        c.locator('[data-field="name"]').fill('Separate account')
+        c.locator('.pf-save').click()
+        expect(c.locator('#idName')).to_have_text('Separate account')
+        c.reload()
+        expect(c.locator('#homeName')).to_have_text('Separate account')
+        a.goto(base + '/index.html')
+        expect(a.locator('#homeName')).to_have_text('Saved on device one')
+        c.locator('[data-open="account"]:visible').first.click()
+        c.locator('[data-ps-page="signout"]').click()
+        expect(c).to_have_url(base + '/auth.html')
+        c.goto(base + '/profile-editor.html')
+        expect(c).to_have_url(base + '/auth.html')
+        c.get_by_label('Your email').fill(signup)
+        c.get_by_role('button', name='Continue →', exact=True).click()
+        c.get_by_label('Email code').fill(mail_code(mail, signup))
+        c.get_by_role('button', name='Continue', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('My page')
+        browser.close()
+    print('PASS: password sessions, email signup code, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,3 +1,4 @@
+function accountKey(key){return window.PaperStishCloud ? window.paperStishConfig.url+':'+PaperStishCloud.owner+':'+key : key}
 
 (()=>{
 const KEY='profile-editor-v2',$=id=>document.getElementById(id);
@@ -71,12 +72,12 @@ const NOISE="url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/sv
 const wallFull=w=>w.noise&&w.type!=='image'?NOISE+','+wallCss(w):wallCss(w);
 const fontCss=i=>i===5?"'UserFont',sans-serif":FONTS[i][1];
 let clicks={},versions=[],countMode=false,openL=null,pendingThumb=null;
-try{clicks=JSON.parse(localStorage.getItem('pe-clicks')||'{}')}catch(e){}
-try{versions=JSON.parse(localStorage.getItem('pe-versions')||'[]')}catch(e){}
-const saveClicks=()=>{try{localStorage.setItem('pe-clicks',JSON.stringify(clicks))}catch(e){}};
+try{clicks=JSON.parse(localStorage.getItem(accountKey('pe-clicks'))||'{}')}catch(e){}
+try{versions=JSON.parse(localStorage.getItem(accountKey('pe-versions'))||'[]')}catch(e){}
+const saveClicks=()=>{try{localStorage.setItem(accountKey('pe-clicks'),JSON.stringify(clicks))}catch(e){}};
 function addVersion(name){const c=JSON.parse(snap());c.image='';c.logo='';c.cfont='';if(c.wall)c.wall.img='';c.links.forEach(l=>l.thumb='');(c.blocks||[]).forEach(b=>{b.img='';b.thumb=''});
  versions.unshift({name:name||'Version',t:Date.now(),s:c});versions=versions.slice(0,20);
- for(let n=0;n<8;n++){try{localStorage.setItem('pe-versions',JSON.stringify(versions));return}catch(e){versions.pop()}}}
+ for(let n=0;n<8;n++){try{localStorage.setItem(accountKey('pe-versions'),JSON.stringify(versions));return}catch(e){versions.pop()}}}
 function restoreVersion(i){const v=versions[i];if(!v)return;const cur=S,n=JSON.parse(JSON.stringify(v.s));n.image=cur.image;n.logo=cur.logo;n.cfont=cur.cfont;
  if(n.wall&&n.wall.type==='image')n.wall.img=(cur.wall&&cur.wall.img)||'';n.links.forEach(l=>{const o=cur.links.find(x=>x.id===l.id);l.thumb=o?o.thumb||'':''});(n.blocks||[]).forEach(b=>{const o=(cur.blocks||[]).find(x=>x.id===b.id);if(o){b.img=o.img;b.thumb=o.thumb}});S=n}
 async function regFont(){if(!S.cfont)return;try{const ff=new FontFace('UserFont','url('+S.cfont+')');await ff.load();document.fonts.add(ff);renderPage()}catch(e){toast('Could not load that font')}}
@@ -401,7 +402,7 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='llay')S.listLayout=v;else if(a==='fineReset')S.fine={};else if(a==='upfont')return $('f5').click();
  else if(a==='ccount')countMode=!countMode;else if(a==='creset'){clicks={};saveClicks()}
  else if(a==='vsave'){addVersion(($('vname')&&$('vname').value.trim())||'Version '+(versions.length+1));toast('Version saved')}
- else if(a==='vrestore'){restoreVersion(+v);toast('Version restored')}else if(a==='vdel'){versions.splice(+v,1);try{localStorage.setItem('pe-versions',JSON.stringify(versions))}catch(er){}}
+ else if(a==='vrestore'){restoreVersion(+v);toast('Version restored')}else if(a==='vdel'){versions.splice(+v,1);try{localStorage.setItem(accountKey('pe-versions'),JSON.stringify(versions))}catch(er){}}
  else if(a==='bnon')S.banner.on=!S.banner.on;else if(a==='socon')S.socOn=S.socOn===false;else if(a==='noidx'){S.set=S.set||{};S.set.noindex=!S.set.noindex}
  else if(a==='copylink'){openV();return}
  else if(a==='sadd'){const id=Date.now();S.socials=S.socials||[];S.socials.push({id:id,key:'custom',name:'',url:'',icon:'',ik:'link'});setTimeout(()=>openIcons('soc',id),60)}
@@ -515,7 +516,7 @@ const hsv2hex=(h,s,v)=>'#'+h2r(h,s,v).map(x=>Math.round(x*255).toString(16).padS
 function hex2hsv(x){const n=parseInt(x.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return {h:h,s:mx?d/mx:0,v:mx}}
 const PK=['#ff1fa9','#ff5a00','#ffc400','#a6ff00','#00ff8c','#00d4ff','#5b6cf0','#8a5bf6','#ffffff','#e7e5e4','#a1a1aa','#27272a','#000000','#ceedf8','#ffd9b0','#7a4b2a','#2d1106','#0f2a4a'];
-let saved=[];try{saved=JSON.parse(localStorage.getItem('pe-saved-colors')||'[]')}catch(e){}
+let saved=[];try{saved=JSON.parse(localStorage.getItem(accountKey('pe-saved-colors'))||'[]')}catch(e){}
 let pk={k:'',orig:'',h:0,s:0,v:0};
 const rgbOf=x=>{const n=parseInt(x.slice(1),16);return [n>>16,(n>>8)&255,n&255]};
 const toHsv=x=>{const n=hex2hsv(x);if(n.s===0)n.h=pk.h||0;return n};
@@ -531,7 +532,7 @@ function openPick(k,title){const v=hex(getColor(k));pk={k:k,orig:v,h:0,s:0,v:0};
 function closePick(){$('cpk').hidden=true}
 $('sb').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p)openPick(p.dataset.pick,p.dataset.title)});
 $('cpsw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.plus){const hx=hsv2hex(pk.h,pk.s,pk.v);saved=[hx].concat(saved.filter(x=>x!==hx)).slice(0,10);try{localStorage.setItem('pe-saved-colors',JSON.stringify(saved))}catch(er){}swatches2();pkPaint();toast('Color saved');return}
+ if(b.dataset.plus){const hx=hsv2hex(pk.h,pk.s,pk.v);saved=[hx].concat(saved.filter(x=>x!==hx)).slice(0,10);try{localStorage.setItem(accountKey('pe-saved-colors'),JSON.stringify(saved))}catch(er){}swatches2();pkPaint();toast('Color saved');return}
  Object.assign(pk,toHsv(b.dataset.c));pkApply()});
 const whMove=e=>{const r=$('wheel').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);pk.s=Math.min(1,Math.hypot(dx,dy)/(r.width/2));pk.h=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;if(pk.v<.05)pk.v=.5;pkApply()};
 $('wheel').addEventListener('pointerdown',e=>{$('wheel').setPointerCapture(e.pointerId);whMove(e);$('wheel').onpointermove=whMove});
@@ -547,7 +548,7 @@ function restore(j){S=JSON.parse(j);playIn=false;renderPage();if(tab)openSheet(t
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
 $('cancel').onclick=()=>{clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
-$('save').onclick=()=>{clearTimeout(ht);pushHist();try{const p=PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;pushHist();savedSnap=snap();addVersion('Saved');btns();closeSheet();renderPage();toast('Saved')}catch(error){toast(error.message||'Could not save profile.');btns()}};
+$('save').onclick=async()=>{clearTimeout(ht);pushHist();try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;pushHist();savedSnap=snap();addVersion('Saved');btns();closeSheet();renderPage();toast('Saved')}catch(error){toast(error.message||'Could not save profile.');btns()}};
 $('enh').onclick=shuffle;
 $('share').onclick=openV;
 function syncBar(){
@@ -573,8 +574,8 @@ const DEVW={phone:'390px',tablet:'768px',desktop:'4000px'};
 $('devbar').addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;$('stage').style.setProperty('--dw',DEVW[b.dataset.dev]);[].forEach.call($('devbar').children,x=>x.setAttribute('aria-pressed',x===b))});
 window.matchMedia('(min-width:820px)').addEventListener('change',e=>{if(e.matches&&!tab&&!preview)openSheet('design')});
 if(DESK())openSheet('design');
-try{if(!localStorage.getItem('pe-coach'))setTimeout(()=>{if(!tab)$('coach').hidden=false},700)}catch(e){}
-$('coachx').onclick=()=>{$('coach').hidden=true;try{localStorage.setItem('pe-coach','1')}catch(e){}};if(S.cfont)regFont();
+try{if(!localStorage.getItem(accountKey('pe-coach')))setTimeout(()=>{if(!tab)$('coach').hidden=false},700)}catch(e){}
+$('coachx').onclick=()=>{$('coach').hidden=true;try{localStorage.setItem(accountKey('pe-coach'),'1')}catch(e){}};if(S.cfont)regFont();
 const tbh=()=>document.documentElement.style.setProperty('--tbh',($('tb').offsetHeight+12)+'px');tbh();addEventListener('resize',tbh);
 window.addEventListener('pageshow',event=>{if(event.persisted&&snap()===savedSnap)location.reload()});window.addEventListener('storage',event=>{if(event.key===PaperStishProject.key){if(snap()===savedSnap)location.reload();else toast('Profile changed in another tab. Reload before saving.')}});
 })();

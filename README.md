@@ -55,6 +55,6 @@ Work on `develop`; preserve `main` and `backup/pre-production`.
 
 ## Release blockers
 
-Real authentication, synchronized account data, storage, public publishing, analytics, payment integration and server-side security are not implemented. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
+Hosted sign-in and draft sync require Supabase project configuration. Public publishing, media storage, visitor analytics and payments are still pending. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
 
-No secrets belong in the browser bundle. Hosted authentication and database configuration are still pending.
+No secrets belong in the browser bundle. See [signed-in frontend setup](docs/architecture/shared-profile-state.md#signed-in-frontend) for the build variables, email templates and callback settings.

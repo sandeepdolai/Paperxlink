@@ -1,0 +1,80 @@
+// Loaded only in configured builds. Open the right account before starting either editor.
+(async function startCloudPage(boot) {
+  const page = boot.dataset.page;
+  const config = window.paperStishConfig;
+  const client = supabase.createClient(config.url, config.key, {auth: {flowType: 'pkce'}});
+  const authPage = page === 'auth.html';
+  const scripts = boot.dataset.scripts.split(' ');
+  const authUrl = new URL('auth.html', document.baseURI).href;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load the page.'));
+      script.src = src;
+      document.body.append(script);
+    });
+  }
+
+  async function session() {
+    const result = await client.auth.getSession();
+    if (result.error) throw result.error;
+    return result.data.session;
+  }
+
+  document.body.inert = true;
+  try {
+    const active = await session();
+    if (authPage && active) return location.replace('index.html');
+    if (!authPage && !active) return location.replace(authUrl);
+    const owner = active?.user.id;
+    window.PaperStishCloud = {auth: client.auth, authUrl, owner};
+    if (!authPage) {
+      client.auth.onAuthStateChange((_event, current) => {
+        if (current?.user.id !== owner) {
+          document.body.replaceChildren();
+          location.replace(authUrl);
+        }
+      });
+      window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+    }
+
+    async function request(route, options = {}) {
+      const current = await session();
+      if (!current || current.user.id !== owner) throw new Error('Your session changed. Sign in again.');
+      const response = await fetch(config.url + '/rest/v1/' + route, {
+        ...options, cache: 'no-store',
+        headers: {apikey: config.key, Authorization: 'Bearer ' + current.access_token, 'Content-Type': 'application/json'}
+      });
+      if (!response.ok) {
+        if (response.status === 409) throw new Error('Another session saved changes. Keep your edits and reload before saving again.');
+        throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
+      }
+      return response.json();
+    }
+
+    for (const src of scripts) {
+      await loadScript(src);
+      if (src === 'assets/js/project-store.js') {
+        const rows = await request('profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
+        if (!Array.isArray(rows) || rows.length > 1) throw new Error('Unexpected cloud draft response.');
+        PaperStishProject.connect(rows[0], async (revision, draft) => {
+          document.body.inert = true;
+          try {
+            return await request('rpc/save_profile_draft', {
+              method: 'POST', body: JSON.stringify({p_expected_revision: revision, p_document: draft})
+            });
+          } finally { document.body.inert = false; }
+        });
+      }
+    }
+  } catch (error) {
+    const note = document.createElement('p');
+    note.textContent = error.message || 'Could not open your account.';
+    const retry = document.createElement('button');
+    retry.textContent = 'Retry';
+    retry.onclick = () => location.reload();
+    document.body.replaceChildren(note, retry);
+  } finally { document.body.inert = false; }
+})(document.currentScript);

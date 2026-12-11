@@ -10,8 +10,16 @@ Changes synchronize on explicit save and navigation/reload. A revision check rej
 
 ## Private database drafts
 
-The first backend migration stores one private draft per Supabase Auth user. A row contains the dashboard and editor views together, a database revision and the last save time. The browser still uses its local store. Connecting a signed-in browser to this contract is a subsequent step.
+The first backend migration stores one private draft per Supabase Auth user. A row contains the dashboard and editor views together, a database revision and the last save time. Local mode uses the browser store. The configured signed-in frontend uses this database contract.
 
 An authenticated client reads its row from `public.profile_drafts`. Zero rows means the user has no cloud draft. For a save, call `save_profile_draft(p_expected_revision, p_document)` with the revision from the last cloud read, or zero for the first cloud save. The document is `{schema: 1, dashboard, editor}`. Preserve both complete view objects, including custom fields. Keep the local storage revision separate from the cloud revision returned by the function.
 
 The database derives ownership from the signed-in identity and commits both views atomically. Retrying the same payload and expected revision after a lost response returns the committed revision if it is still current. A conflicting edit returns `PT409`. Keep the unsaved draft and fetch the current row before resolving a conflict. Deleting the auth user also removes that user's draft.
+
+## Signed-in frontend
+
+Set `PAPERSTISH_SUPABASE_URL` and `PAPERSTISH_SUPABASE_PUBLIC_KEY` when running `npm run build` to enable account mode. Use a Supabase publishable or legacy anon key. The configured build downloads the pinned Supabase browser SDK, verifies the package checksum and serves it with the app. A build without either variable retains browser-local editing. Never place service-role keys or provider secrets in frontend configuration.
+
+Apply the draft migration to the intended Supabase project before using account mode. In Supabase Auth, enable the desired providers, configure Google and Apple credentials and register the provider callbacks. Set the site URL and allow the app’s exact `auth.html` redirect URL, including the hosting subdirectory. For email signup and passwordless sign-in, use the confirmation and magic-link templates in `supabase/templates/` with SMTP configured for delivery. Password recovery in this app verifies an email code before setting the new password.
+
+Signed-in pages restore a session before loading a private draft. Dashboard and editor saves await the database revision. A rejected save leaves edits available in the open page. Browser-local profiles stay on the device; signing in starts from the account’s own data. A private cloud draft is not a published page. For integration tests, start a disposable local Supabase stack and run `python tests/cloud_sessions.py` with the browser-test dependencies installed.

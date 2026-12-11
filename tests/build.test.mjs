@@ -37,12 +37,19 @@ test('all first-party scripts parse and their static image references exist',asy
   for(const m of js.matchAll(/assets\/images\/[a-z0-9-]+\.(?:jpg|png|webp|gif)/g))await exists(path.join(dist,m[0]));
  }
 });
-test('manifest matches actual source and distribution bytes',async()=>{
+test('manifest matches production files and copied source bytes',async()=>{
  const manifest=JSON.parse(await read('build-manifest.json'));
  for(const page of pages)assert.ok(manifest[page]);
  for(const [p,expected] of Object.entries(manifest)){
-  const a=await readFile(path.join(root,p)),b=await readFile(path.join(dist,p));
-  assert.deepEqual(a,b,p);
+  const b=await readFile(path.join(dist,p));
+  const configured=!!process.env.PAPERSTISH_SUPABASE_URL;
+  if(configured && pages.includes(p)){
+   const html=b.toString('utf8');
+   assert.ok(html.includes('src="assets/js/cloud-session.js"'),p);
+   for(const script of html.match(/data-scripts="([^"]+)"/)[1].split(' '))await exists(path.join(dist,script));
+  }else if(!(configured && p.startsWith('assets/cloud/'))){
+   assert.deepEqual(await readFile(path.join(root,p)),b,p);
+  }
   assert.equal(b.length,expected.bytes);
   assert.equal(createHash('sha256').update(b).digest('hex'),expected.sha256);
  }
