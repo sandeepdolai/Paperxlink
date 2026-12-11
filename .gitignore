@@ -5,3 +5,5 @@ audit-results/
 .env.*
 !.env.example
 *.log
+supabase/.branches/
+supabase/.temp/

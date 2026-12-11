@@ -1,6 +1,6 @@
 # PaperStish
 
-PaperStish is a link-in-bio application with an existing static dashboard, authentication interface and visual profile editor. This branch establishes a repeatable frontend build; it is not yet a production backend.
+PaperStish is a link-in-bio application with an existing static dashboard, authentication interface and visual profile editor. This branch includes a repeatable frontend build and the first Supabase database migration.
 
 ## Local development
 
@@ -31,6 +31,17 @@ Use `firefox` or `webkit` for the other engines. Linux CI installs browser syste
 
 GitHub Actions runs these checks on pushes to `develop`, pull requests targeting `develop` or `main`, and manual runs. The frontend regression jobs check the current app, including its disconnected sign-in feedback. The **Google sign-in release readiness** job requires evidence of a real authenticated session across all engines and sizes. It stays red while authentication is unimplemented. When a provider is connected, replace the preview assertion with an end-to-end session assertion before reporting a pass. Run `python3 tests/release_readiness.py` after all three browser runs to reproduce the release check locally.
 
+## Local database tests
+
+With Docker running and Supabase CLI 3.6.0 installed, run the following from the repository root:
+
+```sh
+supabase db start
+supabase test db
+```
+
+A fresh local database applies the migrations in `supabase/migrations/`. CI uses an ephemeral database and tests two account identities, access permissions, revision conflicts, retries and account cleanup. The draft read/write contract is in [shared profile state](docs/architecture/shared-profile-state.md#private-database-drafts).
+
 ## Structure
 
 - Root HTML: application entry points.
@@ -46,4 +57,4 @@ Work on `develop`; preserve `main` and `backup/pre-production`.
 
 Real authentication, synchronized account data, storage, public publishing, analytics, payment integration and server-side security are not implemented. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
 
-No secrets belong in the browser bundle. A backend and its environment configuration will be introduced as separately verified work.
+No secrets belong in the browser bundle. Hosted authentication and database configuration are still pending.
