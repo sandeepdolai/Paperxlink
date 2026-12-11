@@ -42,6 +42,19 @@ def login(page, base, email, password):
     expect(page.locator('#homeAddress')).to_have_text('Private cloud draft')
 
 
+def sign_out(page, base):
+    page.locator('[data-open="account"]:visible').first.click()
+    page.locator('[data-ps-page="signout"]').click()
+    expect(page).to_have_url(base + '/auth.html')
+
+
+def verify_code(page, mail, email):
+    field = page.get_by_label('Email code')
+    expect(field).to_be_visible()
+    field.fill(mail_code(mail, email))
+    page.get_by_role('button', name='Continue', exact=True).click()
+
+
 def edit_name(page, base, name):
     page.goto(base + '/profile-editor.html')
     coach = page.locator('#coachx')
@@ -60,7 +73,7 @@ def main():
     public_key = config.get('ANON_KEY') or config['PUBLISHABLE_KEY']
     secret = config.get('SERVICE_ROLE_KEY') or config['SECRET_KEY']
     env = {**os.environ, 'PAPERSTISH_SUPABASE_URL': endpoint, 'PAPERSTISH_SUPABASE_PUBLIC_KEY': public_key}
-    subprocess.run(['npm','run','build'], cwd=ROOT, env=env, check=True)
+    subprocess.run(['npm','test'], cwd=ROOT, env=env, check=True)
     password = secrets.token_urlsafe(20)
     owner, other, signup = [f'qa-{uuid4().hex}@example.com' for _ in range(3)]
     for email in [owner, other]:
@@ -100,18 +113,35 @@ def main():
         expect(c.locator('#homeName')).to_have_text('Separate account')
         a.goto(base + '/index.html')
         expect(a.locator('#homeName')).to_have_text('Saved on device one')
-        c.locator('[data-open="account"]:visible').first.click()
-        c.locator('[data-ps-page="signout"]').click()
-        expect(c).to_have_url(base + '/auth.html')
+        sign_out(c, base)
         c.goto(base + '/profile-editor.html')
         expect(c).to_have_url(base + '/auth.html')
         c.get_by_label('Your email').fill(signup)
         c.get_by_role('button', name='Continue →', exact=True).click()
-        c.get_by_label('Email code').fill(mail_code(mail, signup))
-        c.get_by_role('button', name='Continue', exact=True).click()
+        verify_code(c, mail, signup)
         expect(c.locator('#homeName')).to_have_text('My page')
+        sign_out(c, base)
+
+        c.get_by_role('button', name='Log in', exact=True).click()
+        c.get_by_label('Email address').fill(other)
+        c.get_by_role('button', name='Log in with an email code').click()
+        verify_code(c, mail, other)
+        expect(c.locator('#homeName')).to_have_text('Separate account')
+        sign_out(c, base)
+
+        c.get_by_role('button', name='Log in', exact=True).click()
+        c.get_by_label('Email address').fill(owner)
+        c.get_by_role('button', name='Forgot password?').click()
+        verify_code(c, mail, owner)
+        new_password = secrets.token_urlsafe(22)
+        c.get_by_label('New password').fill(new_password)
+        c.get_by_role('button', name='Continue', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('Saved on device one')
+        sign_out(c, base)
+        login(c, base, owner, new_password)
+        expect(c.locator('#homeName')).to_have_text('Saved on device one')
         browser.close()
-    print('PASS: password sessions, email signup code, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
+    print('PASS: password sessions, email signup and login codes, password recovery, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
 
 
 if __name__ == '__main__':

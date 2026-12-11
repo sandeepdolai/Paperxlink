@@ -29,7 +29,7 @@
     if (authPage && active) return location.replace('index.html');
     if (!authPage && !active) return location.replace(authUrl);
     const owner = active?.user.id;
-    window.PaperStishCloud = {auth: client.auth, authUrl, owner};
+    window.PaperStishCloud = {auth: client.auth, authUrl, owner, providers: active?.user.app_metadata?.providers || []};
     if (!authPage) {
       client.auth.onAuthStateChange((_event, current) => {
         if (current?.user.id !== owner) {

@@ -557,6 +557,7 @@ function syncBar(){
  if(!bar.hidden)$('sblogo').src=document.querySelector('.chip.l img').src;
 }
 function openV(){
+ if(window.PaperStishCloud)$('share-status').textContent='This private cloud draft has no public link. You can export an HTML copy from My Page.';
  $('vmade').hidden=!!S.hideFooter;
  $('vsh').hidden=false;
  $('vx').focus();
