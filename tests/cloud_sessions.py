@@ -10,7 +10,7 @@ import time
 from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from playwright.sync_api import expect, sync_playwright
 from browser_audit import ROOT, serve_build
@@ -66,6 +66,45 @@ def edit_name(page, base, name):
     page.locator('#inm').fill(name)
 
 
+def verify_cleanup(page, base, user_id, read_row, original_avatar):
+    # Age only this disposable test account's files so the 24-hour upload grace period elapses.
+    subprocess.run(
+        ['docker', 'exec', '-i', 'supabase_db_paperstish', 'psql', '-U', 'postgres', '-d', 'postgres',
+         '-v', 'ON_ERROR_STOP=1', '-v', 'owner=' + str(UUID(user_id))],
+        input="update storage.objects set created_at = now() - interval '2 days' "
+              "where bucket_id = 'draft-assets' and split_part(name, '/', 1) = :'owner';",
+        text=True, check=True, capture_output=True)
+    with page.expect_response(lambda r: r.url.endswith('/rpc/retire_unused_draft_assets')) as sweep:
+        edit_name(page, base, 'Saved on device one')
+    assert sweep.value.ok and sweep.value.json() == []
+
+    def upload_avatar(filename):
+        field = page.locator('#f1')
+        field.set_input_files(ROOT / 'assets/images' / filename)
+        page.wait_for_function("document.getElementById('f1').files.length === 0")
+        page.locator('#save').click()
+        expect(page.locator('#toast')).to_have_text('Saved')
+
+    with page.expect_response(lambda r: r.request.method == 'DELETE' and
+                              r.url.endswith('/object/draft-assets')) as deletion:
+        upload_avatar('dashboard-2.jpg')
+    response = deletion.value
+    assert response.ok and [obj['name'] for obj in response.json()] == [user_id + '/' + original_avatar[9:]]
+    assert read_row()['document']['dashboard']['avatar'] != original_avatar
+
+    upload_avatar('dashboard-1.jpg')
+    expected = original_avatar.removesuffix('.jpg') + '.1.jpg'
+    for _ in range(20):
+        if read_row()['document']['dashboard']['avatar'] == expected:
+            break
+        time.sleep(0.2)
+    assert read_row()['document']['dashboard']['avatar'] == expected
+    page.reload()
+    expect(page.locator('#scroll .nm')).to_have_text('Saved on device one')
+    assert page.evaluate("PaperStishProject.open('editor').state.image.startsWith('data:image/jpeg;base64,')")
+    page.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
+
+
 def main():
     config = json.loads(subprocess.check_output(['supabase','status','-o','json'], text=True))
     endpoint = config['API_URL'].rstrip('/')
@@ -98,9 +137,10 @@ def main():
         a.locator('#save').click()
         expect(a.locator('#toast')).to_have_text('Saved')
         user_id = a.evaluate('PaperStishCloud.owner')
-        rows = api(endpoint + '/rest/v1/profile_drafts?select=document&owner_id=eq.' + user_id,
-                   headers={'apikey': secret, 'Authorization': 'Bearer ' + secret})
-        draft = rows[0]['document']
+        def read_owner_row():
+            return api(endpoint + '/rest/v1/profile_drafts?select=document&owner_id=eq.' + user_id,
+                       headers={'apikey': secret, 'Authorization': 'Bearer ' + secret})[0]
+        draft = read_owner_row()['document']
         avatar = draft['dashboard']['avatar']
         assert avatar == draft['editor']['image'] and re.fullmatch(r'ps-asset:[a-f0-9]{64}\.jpg', avatar)
         assert draft['editor']['cfont'] == 'ps-asset:' + hashlib.sha256(font.read_bytes()).hexdigest() + '.woff2'
@@ -172,8 +212,9 @@ def main():
         sign_out(c, base)
         login(c, base, owner, new_password)
         expect(c.locator('#homeName')).to_have_text('Saved on device one')
+        verify_cleanup(c, base, user_id, read_owner_row, avatar)
         browser.close()
-    print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
+    print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, automatic cleanup and image restoration, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
 
 
 if __name__ == '__main__':

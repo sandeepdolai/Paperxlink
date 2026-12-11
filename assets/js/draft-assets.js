@@ -1,5 +1,5 @@
 // Translate only uploaded media fields at the cloud boundary. The editor still uses data URLs.
-globalThis.createPaperStishDraftAssets = function (objectRequest) {
+globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = name => name) {
   const prefix = 'ps-asset:';
   const mime = {
     jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
@@ -44,7 +44,7 @@ globalThis.createPaperStishDraftAssets = function (objectRequest) {
     const ext = extension(binary, isFont);
     const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
     const hash = await digest(bytes);
-    const name = hash + '.' + ext;
+    const name = await uploadName(hash + '.' + ext);
     const result = await objectRequest(name, {method: 'POST', headers: {'Content-Type': mime[ext]}, body: bytes});
     if (!result.ok) {
       const error = await result.json().catch(() => ({}));
@@ -58,7 +58,7 @@ globalThis.createPaperStishDraftAssets = function (objectRequest) {
 
   async function decode(value, isFont) {
     const name = value.slice(prefix.length);
-    const match = /^([0-9a-f]{64})\.(jpg|png|gif|webp|woff2?|otf|ttf)$/.exec(name);
+    const match = /^([0-9a-f]{64})(?:\.[1-9][0-9]{0,8})?\.(jpg|png|gif|webp|woff2?|otf|ttf)$/.exec(name);
     if (!match || mime[match[2]].startsWith('font/') !== isFont) throw new Error('Invalid private draft file reference.');
     const bytes = await download(name, match[1]);
     return new Promise((resolve, reject) => {
@@ -102,5 +102,9 @@ globalThis.createPaperStishDraftAssets = function (objectRequest) {
     known = next;
     return output;
   }
-  return {pack: draft => transform(draft, true), unpack: draft => transform(draft, false)};
+  return {
+    pack: draft => transform(draft, true),
+    unpack: draft => transform(draft, false),
+    clearCache: () => known.clear()
+  };
 };

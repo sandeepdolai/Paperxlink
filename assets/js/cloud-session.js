@@ -53,9 +53,30 @@
       const response = await authorizedFetch('/rest/v1/' + route, {...options, headers: {'Content-Type': 'application/json'}});
       if (!response.ok) {
         if (response.status === 409) throw new Error('Another session saved changes. Keep your edits and reload before saving again.');
+        if (response.status === 410) throw Object.assign(new Error('A draft file needs to be uploaded again. Please retry.'), {status: 410});
         throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
       }
       return response.json();
+    }
+
+    const rpc = (name, args = {}) => request('rpc/' + name, {method: 'POST', body: JSON.stringify(args)});
+    let cleaning = false;
+    async function cleanUnusedFiles() {
+      if (cleaning) return;
+      cleaning = true;
+      try {
+        const names = await rpc('retire_unused_draft_assets');
+        if (names.length) {
+          const result = await authorizedFetch('/storage/v1/object/draft-assets', {
+            method: 'DELETE', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({prefixes: names.map(name => owner + '/' + name)})
+          });
+          if (!result.ok) throw new Error('Storage cleanup failed.');
+        }
+      } catch {
+        // Retired files remain eligible on the next open or save.
+        console.warn('Private file cleanup will retry on a later visit or save.');
+      } finally { cleaning = false; }
     }
 
     for (const src of scripts) {
@@ -66,18 +87,28 @@
           const path = (options?.method === 'POST' ? '/storage/v1/object/' : '/storage/v1/object/authenticated/') +
             'draft-assets/' + owner + '/' + name;
           return authorizedFetch(path, options);
-        });
+        }, name => rpc('draft_asset_upload_name', {p_base: name}));
         const rows = await request('profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
         if (!Array.isArray(rows) || rows.length > 1) throw new Error('Unexpected cloud draft response.');
         if (rows.length) rows[0].document = await assets.unpack(rows[0].document);
         PaperStishProject.connect(rows[0], async (revision, draft) => {
           document.body.inert = true;
           try {
-            return await request('rpc/save_profile_draft', {
-              method: 'POST', body: JSON.stringify({p_expected_revision: revision, p_document: await assets.pack(draft)})
-            });
+            async function persist() {
+              return rpc('save_profile_draft', {p_expected_revision: revision, p_document: await assets.pack(draft)});
+            }
+            let next;
+            try { next = await persist(); }
+            catch (error) {
+              if (error.status !== 410) throw error;
+              assets.clearCache();
+              next = await persist();
+            }
+            void cleanUnusedFiles();
+            return next;
           } finally { document.body.inert = false; }
         });
+        void cleanUnusedFiles();
       }
     }
   } catch (error) {
