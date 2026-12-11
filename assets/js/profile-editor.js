@@ -1,4 +1,4 @@
-function accountKey(key){return window.PaperStishCloud ? window.paperStishConfig.url+':'+PaperStishCloud.owner+':'+key : key}
+function accountKey(key){if(!window.PaperStishCloud)return key;const id=PaperStishCloud.profileId;return window.paperStishConfig.url+':'+PaperStishCloud.owner+':'+(id&&['pe-clicks','pe-versions'].includes(key)?id+':':'')+key}
 
 (()=>{
 const KEY='profile-editor-v2',$=id=>document.getElementById(id);
