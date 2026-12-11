@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+
+const source = await readFile(new URL('../assets/js/draft-assets.js', import.meta.url), 'utf8');
+const env = {crypto: webcrypto, structuredClone, atob, Uint8Array, Blob, FileReader: class {
+  async readAsDataURL(blob) {
+    this.result = 'data:' + blob.type + ';base64,' + Buffer.from(await blob.arrayBuffer()).toString('base64');
+    this.onload();
+  }
+}};
+runInNewContext(source, env);
+const png = 'data:image/png;base64,iVBORw0KGgo=';
+const doc = {dashboard: {avatar: png, content: [{type:'Text',value:png}]}, editor: {image: png, bio:png}};
+
+test('cloud media round trips once per distinct asset and preserves free text and the open draft', async () => {
+  const requests = [];
+  const store = env.createPaperStishDraftAssets(async (name, opts) => {
+    requests.push(name);
+    return new Response(opts?.body || Buffer.from('89504e470d0a1a0a', 'hex'));
+  });
+  const packed = await store.pack(doc);
+  assert.equal(packed.dashboard.avatar, packed.editor.image);
+  assert.match(packed.editor.image, /^ps-asset:[a-f0-9]{64}\.png$/);
+  assert.equal(packed.editor.bio, png);
+  assert.equal(packed.dashboard.content[0].value, png);
+  assert.deepEqual(await store.pack(doc), packed);
+  assert.equal(requests.length, 1);
+  const fresh = env.createPaperStishDraftAssets(async () => new Response(Buffer.from('89504e470d0a1a0a', 'hex')));
+  assert.deepEqual(await fresh.unpack(packed), doc);
+  assert.equal(doc.editor.image, png);
+});
+
+test('failed uploads can be retried, and a duplicate requires the expected bytes', async () => {
+  let call = 0;
+  const store = env.createPaperStishDraftAssets(async () => {
+    call++;
+    if (call === 1) return new Response(null, {status: 503});
+    if (call === 2) return Response.json({error:'Duplicate'}, {status:400});
+    return new Response('different file');
+  });
+  await assert.rejects(store.pack(doc), /upload/);
+  await assert.rejects(store.pack(doc), /does not match/);
+  assert.equal(call, 3);
+});

@@ -40,13 +40,17 @@
       window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
     }
 
-    async function request(route, options = {}) {
+    async function authorizedFetch(path, options = {}) {
       const current = await session();
       if (!current || current.user.id !== owner) throw new Error('Your session changed. Sign in again.');
-      const response = await fetch(config.url + '/rest/v1/' + route, {
+      return fetch(config.url + path, {
         ...options, cache: 'no-store',
-        headers: {apikey: config.key, Authorization: 'Bearer ' + current.access_token, 'Content-Type': 'application/json'}
+        headers: {apikey: config.key, Authorization: 'Bearer ' + current.access_token, ...options.headers}
       });
+    }
+
+    async function request(route, options = {}) {
+      const response = await authorizedFetch('/rest/v1/' + route, {...options, headers: {'Content-Type': 'application/json'}});
       if (!response.ok) {
         if (response.status === 409) throw new Error('Another session saved changes. Keep your edits and reload before saving again.');
         throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
@@ -57,13 +61,20 @@
     for (const src of scripts) {
       await loadScript(src);
       if (src === 'assets/js/project-store.js') {
+        await loadScript('assets/js/draft-assets.js');
+        const assets = createPaperStishDraftAssets((name, options) => {
+          const path = (options?.method === 'POST' ? '/storage/v1/object/' : '/storage/v1/object/authenticated/') +
+            'draft-assets/' + owner + '/' + name;
+          return authorizedFetch(path, options);
+        });
         const rows = await request('profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
         if (!Array.isArray(rows) || rows.length > 1) throw new Error('Unexpected cloud draft response.');
+        if (rows.length) rows[0].document = await assets.unpack(rows[0].document);
         PaperStishProject.connect(rows[0], async (revision, draft) => {
           document.body.inert = true;
           try {
             return await request('rpc/save_profile_draft', {
-              method: 'POST', body: JSON.stringify({p_expected_revision: revision, p_document: draft})
+              method: 'POST', body: JSON.stringify({p_expected_revision: revision, p_document: await assets.pack(draft)})
             });
           } finally { document.body.inert = false; }
         });

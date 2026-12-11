@@ -1,6 +1,6 @@
 # PaperStish
 
-PaperStish is a link-in-bio application with an existing static dashboard, authentication interface and visual profile editor. This branch includes a repeatable frontend build and the first Supabase database migration.
+PaperStish is a link-in-bio application with an existing static dashboard, authentication interface and visual profile editor. This branch includes a repeatable frontend build and private Supabase drafts and media.
 
 ## Local development
 
@@ -36,7 +36,7 @@ GitHub Actions runs these checks on pushes to `develop`, pull requests targeting
 With Docker running and Supabase CLI 3.6.0 installed, run the following from the repository root:
 
 ```sh
-supabase db start
+supabase start
 supabase test db
 ```
 
@@ -55,6 +55,6 @@ Work on `develop`; preserve `main` and `backup/pre-production`.
 
 ## Release blockers
 
-Hosted sign-in and draft sync require Supabase project configuration. Public publishing, media storage, visitor analytics and payments are still pending. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
+Hosted sign-in, draft sync and private media storage require Supabase project configuration. Public publishing, visitor analytics and payments are still pending. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
 
 No secrets belong in the browser bundle. See [signed-in frontend setup](docs/architecture/shared-profile-state.md#signed-in-frontend) for the build variables, email templates and callback settings.

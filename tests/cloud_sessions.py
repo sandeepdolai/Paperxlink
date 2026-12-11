@@ -1,11 +1,13 @@
 """Browser integration checks against a disposable local Supabase stack."""
 
+import hashlib
 import json
 import os
 import re
 import secrets
 import subprocess
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -88,11 +90,33 @@ def main():
         expect(a).to_have_url(base + '/auth.html')
         login(a, base, owner, password)
         edit_name(a, base, 'First cloud save')
+        font = ROOT / 'assets/fonts/manrope-variable.woff2'
+        a.locator('#f1').set_input_files(ROOT / 'assets/images/dashboard-1.jpg')
+        a.wait_for_function("document.getElementById('f1').files.length === 0")
+        a.locator('#f5').set_input_files(font)
+        a.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
         a.locator('#save').click()
         expect(a.locator('#toast')).to_have_text('Saved')
+        user_id = a.evaluate('PaperStishCloud.owner')
+        rows = api(endpoint + '/rest/v1/profile_drafts?select=document&owner_id=eq.' + user_id,
+                   headers={'apikey': secret, 'Authorization': 'Bearer ' + secret})
+        draft = rows[0]['document']
+        avatar = draft['dashboard']['avatar']
+        assert avatar == draft['editor']['image'] and re.fullmatch(r'ps-asset:[a-f0-9]{64}\.jpg', avatar)
+        assert draft['editor']['cfont'] == 'ps-asset:' + hashlib.sha256(font.read_bytes()).hexdigest() + '.woff2'
+        assert 'data:image/' not in json.dumps(draft)
+        path = '/storage/v1/object/authenticated/draft-assets/' + user_id + '/' + avatar.removeprefix('ps-asset:')
+        try:
+            urlopen(Request(endpoint + path, headers={'apikey': public_key}), timeout=10)
+        except HTTPError as err:
+            assert err.code in (400, 401, 403, 404)
+        else:
+            raise AssertionError('An anonymous request could read a private avatar')
         login(b, base, owner, password)
         expect(b.locator('#homeName')).to_have_text('First cloud save')
+        assert b.evaluate("PaperStishProject.open('dashboard').state.avatar.startsWith('data:image/jpeg;base64,')")
         edit_name(b, base, 'Older unsaved edit')
+        b.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
         edit_name(a, base, 'Saved on device one')
         a.locator('#save').click()
         expect(a.locator('#toast')).to_have_text('Saved')
@@ -103,6 +127,14 @@ def main():
         expect(b.locator('#scroll .nm')).to_have_text('Saved on device one')
         login(c, base, other, password)
         expect(c.locator('#homeName')).to_have_text('My page')
+        status = c.evaluate('''async path => {
+          const {data} = await PaperStishCloud.auth.getSession();
+          const response = await fetch(paperStishConfig.url + path, {headers: {
+            apikey: paperStishConfig.key, Authorization: 'Bearer ' + data.session.access_token
+          }});
+          return response.status;
+        }''', path)
+        assert status in (400, 401, 403, 404), f'Unexpected private asset response {status}'
         # Test the dashboard write path in the second account, then sign out.
         c.locator('[data-nav="My Page"]:visible').first.click()
         c.locator('#idName').click()
@@ -141,7 +173,7 @@ def main():
         login(c, base, owner, new_password)
         expect(c.locator('#homeName')).to_have_text('Saved on device one')
         browser.close()
-    print('PASS: password sessions, email signup and login codes, password recovery, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
+    print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
 
 
 if __name__ == '__main__':
