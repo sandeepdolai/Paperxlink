@@ -1,0 +1,63 @@
+name: PaperStish hosted authentication deployment
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/hosted-auth-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paperstish-hosted-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify existing frontend
+        run: npm run verify
+      - name: Verify authentication preflight
+        run: node scripts/hosted-auth-preflight.mjs --self-test
+      - name: Build the Supabase-connected frontend
+        run: npm run build:hosted
+      - name: Check hosted build contents
+        run: |
+          test -s dist/assets/cloud/config.js
+          test -s dist/assets/cloud/supabase.js
+          for page in index.html auth.html profile-editor.html; do
+            grep -q 'assets/js/cloud-session.js' "dist/$page"
+          done
+      - name: Save hosted test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: paperstish-hosted-build
+          path: dist/
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Package Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy hosted build
+        id: deployment
+        uses: actions/deploy-pages@v4
