@@ -1,0 +1,47 @@
+/* Shared interface values. Public profile typography and colors belong to the author. */
+:root {
+  --ps-font-brand: Manrope, Arial, sans-serif;
+  --ps-font-ui: -apple-system, BlinkMacSystemFont, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif;
+  --ps-font-heading: Georgia, 'Times New Roman', serif;
+  --ps-font-editor: Montserrat, 'Segoe UI', system-ui, sans-serif;
+
+  --ps-welcome: #ff7827;
+  --ps-signup: #faf7f2;
+  --ps-login: #281bd2;
+  --ps-paper: #fff;
+  --ps-ink: #151515;
+  --ps-muted: #747474;
+  --ps-soft: #f6f6f7;
+  --ps-editor: #232325;
+  --ps-editor-control: #2c2c2f;
+  --ps-editor-raised: #3a3a3d;
+
+  --ps-space-2: 8px;
+  --ps-space-3: 12px;
+  --ps-space-4: 16px;
+  --ps-space-6: 24px;
+  --ps-radius-control: 12px;
+  --ps-radius-pill: 999px;
+  --ps-control-large: 48px;
+  --ps-press-duration: 95ms;
+  --ps-release-duration: 360ms;
+  --ps-release-ease: cubic-bezier(.2, 1.45, .4, 1);
+  --ps-focus: #174eae;
+}
+
+:root :is(button, a[href], input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--ps-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :root :focus-visible { outline-color: Highlight !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root *, :root *::before, :root *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

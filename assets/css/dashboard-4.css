@@ -2,7 +2,7 @@
 /* Shared desktop shell: retain My Page's existing frame on every route. */
 @media(min-width:761px){
  body{background:#f7f7f8}
- .shell.shell{grid-template-columns:222px minmax(0,1fr)!important;gap:12px;padding:24px 12px!important;background:transparent}
+ .shell.shell{grid-template-columns:222px minmax(0,1fr)!important;gap:var(--ps-space-3);padding:var(--ps-space-6) var(--ps-space-3)!important;background:transparent}
  .shell.shell .side{border-radius:27px;box-shadow:0 9px 30px #20203306;padding:26px 14px 16px;top:24px;height:calc(100dvh - 48px)}
  .shell.shell .workspace.workspace{border-radius:27px;box-shadow:0 9px 30px #20203306;padding:28px 30px!important}
  .shell.shell .nav{margin-top:50px;gap:9px}

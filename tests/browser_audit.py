@@ -61,6 +61,29 @@ def check_concurrent_save(page, base):
         dashboard.close()
 
 
+def check_interface_styles(page, label, check):
+    def keyboard_focus():
+        page.keyboard.press('Tab')
+        return page.evaluate("""() => {
+            const el = document.activeElement;
+            const ring = getComputedStyle(el);
+            const visible = el.matches(':focus-visible') && el !== document.body &&
+                ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 2;
+            el.blur();
+            return visible;
+        }""")
+
+    check(label+' visible keyboard focus', keyboard_focus)
+    check(label+' reduced interface motion', lambda: page.evaluate("""() => {
+        const buttons = [...document.querySelectorAll('button')].filter(b => b.getClientRects().length);
+        return buttons.length > 0 && buttons.every(b => {
+            const style = getComputedStyle(b);
+            return [style.animationDuration, style.transitionDuration].every(list =>
+                list.split(',').every(duration => parseFloat(duration) === 0));
+        });
+    }"""))
+
+
 def check_auth(page, label, check, results, out, w, h):
     check(label+' character removed',lambda:page.locator('img.portrait, img[alt="Creator wearing headphones"]').count()==0)
     page.screenshot(path=str(out/(label+'-welcome.png')),animations='disabled',full_page=True)
@@ -105,6 +128,17 @@ def check_auth(page, label, check, results, out, w, h):
 
 def check_dashboard(page, label, check, out):
     ctx = page.context
+    def dashboard_motion():
+        page.emulate_media(reduced_motion='no-preference')
+        try:
+            return page.locator('#homeShortcuts button').first.evaluate("""b => {
+                const style = getComputedStyle(b);
+                return style.transitionProperty.split(',').some(p => p.trim() === 'scale') &&
+                    style.transitionDuration.split(',').some(t => parseFloat(t) > 0);
+            }""")
+        finally:
+            page.emulate_media(reduced_motion='reduce')
+    check(label+' dashboard button motion with standard preferences', dashboard_motion)
     check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def analytics_empty():
@@ -121,6 +155,16 @@ def check_dashboard(page, label, check, out):
         return True
 
     check(label+' My Page navigation', my_page_navigation)
+    check(label+' My Page banner and tile layout', lambda: page.evaluate('''() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const banner = box('#myPageView .identity'), grid = box('#tiles');
+        const tiles = [...document.querySelectorAll('#tiles .tile')].map(el => el.getBoundingClientRect());
+        if (tiles.length < 2 || getComputedStyle(document.querySelector('#tiles')).display !== 'grid') return false;
+        const within = tiles.every(t => t.left >= grid.left - 1 && t.right <= grid.right + 1);
+        const nav = box(innerWidth <= 760 ? '#mobileNav' : '#desktopNav');
+        return within && nav.width > 0 && banner.width > banner.height && banner.bottom <= grid.top + 1 &&
+            Math.abs(tiles[0].top - tiles[1].top) <= 1 && tiles[0].right <= tiles[1].left + 1;
+    }'''))
 
     def export_html():
         with page.expect_download(timeout=15000) as info:
@@ -135,7 +179,8 @@ def check_dashboard(page, label, check, out):
             offline.route('http://**/*',lambda route:route.abort())
             offline.route('https://**/*',lambda route:route.abort())
             offline.goto(target.resolve().as_uri(),wait_until='load',timeout=10000)
-            return offline.locator('article.public').is_visible() and offline.locator('.p-avatar').evaluate('(img) => img.complete && img.naturalWidth > 0')
+            tokens = offline.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ps-ink').trim()")
+            return tokens == '#151515' and offline.locator('article.public').is_visible() and offline.locator('.p-avatar').evaluate('(img) => img.complete && img.naturalWidth > 0')
         finally:
             offline.close()
     check(label+' self-contained HTML export',export_html)
@@ -243,6 +288,7 @@ def run(browser_name, base, out):
                     check(label+' HTTP 200', lambda:response.status==200)
                     check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
                     check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
                     if file == 'auth.html':
                         check_auth(page, label, check, results, out, width, height)
                     elif file == 'index.html':

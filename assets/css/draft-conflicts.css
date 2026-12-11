@@ -1,7 +1,7 @@
 dialog.ps-conflict {
   box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: 85dvh;
   inset: 0; margin: auto; padding: 1.25rem; border: 0; border-radius: 1rem;
-  background: white; color: #181818; font: 1rem/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
+  --ps-focus: #174eae; background: var(--ps-paper); color: #181818; font: 1rem/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
   overflow: auto; overscroll-behavior: contain;
 }
 .ps-conflict::backdrop {background: rgb(0 0 0 / 48%)}
