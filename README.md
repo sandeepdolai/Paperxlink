@@ -61,6 +61,8 @@ No secrets belong in the browser bundle. See [signed-in frontend setup](docs/arc
 
 ## Verify hosted Google sign-in
 
+Build the app for the PaperStish Supabase project with `npm run build:hosted`. The checked-in settings in `config/paperstish-public.env` contain the project URL and browser publishable key. The default `npm run build` still supports the local preview.
+
 Use the PaperStish app directory URL from the configured deployment. The account operator completes Google consent in a fresh browser context for each engine. Run this on a machine with a graphical browser and the Playwright dependencies above.
 
 ```sh

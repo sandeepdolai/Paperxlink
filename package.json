@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:hosted": "node --env-file=config/paperstish-public.env scripts/build.mjs",
     "start": "node scripts/serve.mjs",
     "dev": "npm run build && npm start",
     "test": "node --test tests/*.test.mjs",
