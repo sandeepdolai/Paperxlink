@@ -161,10 +161,40 @@ def main():
         a.locator('#save').click()
         expect(a.locator('#toast')).to_have_text('Saved')
         b.locator('#save').click()
-        expect(b.locator('#toast')).to_contain_text('Another session')
+        dialog = b.get_by_role('dialog', name='Review changes')
+        expect(dialog).to_contain_text('Saved on device one')
+        dialog.get_by_role('button', name='Keep editing').click()
         expect(b.locator('#inm')).to_have_value('Older unsaved edit')
-        b.reload()
-        expect(b.locator('#scroll .nm')).to_have_text('Saved on device one')
+        b.locator('#save').click()
+        expect(dialog).to_be_visible()
+        edit_name(a, base, 'Newer change during review')
+        a.locator('#save').click()
+        expect(a.locator('#toast')).to_have_text('Saved')
+        dialog.get_by_role('radio', name=re.compile('Saved version')).check()
+        dialog.get_by_role('button', name='Apply choices').click()
+        expect(b.locator('#toast')).to_contain_text('Another session saved again')
+        expect(b.locator('#inm')).to_have_value('Older unsaved edit')
+        b.locator('#save').click()
+        expect(dialog).to_contain_text('Newer change during review')
+        dialog.get_by_role('radio', name=re.compile('My edit')).check()
+        with b.expect_navigation(wait_until='domcontentloaded'):
+            dialog.get_by_role('button', name='Apply choices').click()
+        expect(b.locator('#scroll .nm')).to_have_text('Older unsaved edit')
+        assert read_owner_row()['document']['dashboard']['name'] == 'Older unsaved edit'
+
+        # Independently edit the dashboard bio and editor name. Both must survive the second save.
+        b.goto(base + '/index.html')
+        b.locator('[data-nav="My Page"]:visible').first.click()
+        b.locator('#idName').click()
+        b.locator('[data-field="bio"]').fill('Bio from the dashboard')
+        edit_name(a, base, 'Saved on device one')
+        a.locator('#save').click()
+        expect(a.locator('#toast')).to_have_text('Saved')
+        b.locator('.pf-save').click()
+        expect(b.locator('#homeName')).to_be_visible()
+        expect(b.locator('#homeName')).to_have_text('Saved on device one')
+        recovered = read_owner_row()['document']
+        assert all(recovered[v]['bio'] == 'Bio from the dashboard' for v in ('dashboard', 'editor'))
         login(c, base, other, password)
         expect(c.locator('#homeName')).to_have_text('My page')
         status = c.evaluate('''async path => {
@@ -214,7 +244,7 @@ def main():
         expect(c.locator('#homeName')).to_have_text('Saved on device one')
         verify_cleanup(c, base, user_id, read_owner_row, avatar)
         browser.close()
-    print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, automatic cleanup and image restoration, both save screens, cross-device reads, conflict handling, account isolation and sign-out.')
+    print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, automatic cleanup and image restoration, both save screens, cross-device reads, cross-device conflict recovery in both editors, account isolation and sign-out.')
 
 
 if __name__ == '__main__':

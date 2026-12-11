@@ -132,7 +132,14 @@ function save(view,state,revision){
   if(saving)throw new Error('A save is already in progress.');
   saving=true;
   const document={schema:1,dashboard:r.dashboard,editor:r.editor};
-  return Promise.resolve().then(()=>cloudWrite(revision,document)).then(next=>{
+  const base={schema:1,dashboard:cloudRecord.dashboard,editor:cloudRecord.editor};
+  return Promise.resolve().then(()=>cloudWrite(revision,document,base)).then(next=>{
+   if(obj(next)){
+    if(!Number.isSafeInteger(next.revision)||next.revision<=revision||next.document?.schema!==1||
+       !obj(next.document.dashboard)||!obj(next.document.editor))throw new Error('Unexpected recovered draft');
+    cloudRecord={...copy(next.document),revision:next.revision};
+    return {...open(view),recovered:true};
+   }
    if(!Number.isSafeInteger(next)||next!==revision+1)throw new Error('Unexpected cloud revision');
    r.revision=next;cloudRecord=r;
    return {revision:next,state:copy(r[view])};

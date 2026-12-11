@@ -548,7 +548,7 @@ function restore(j){S=JSON.parse(j);playIn=false;renderPage();if(tab)openSheet(t
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
 $('cancel').onclick=()=>{clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
-$('save').onclick=async()=>{clearTimeout(ht);pushHist();try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;pushHist();savedSnap=snap();addVersion('Saved');btns();closeSheet();renderPage();toast('Saved')}catch(error){toast(error.message||'Could not save profile.');btns()}};
+$('save').onclick=async()=>{clearTimeout(ht);pushHist();try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return}pushHist();savedSnap=snap();addVersion('Saved');btns();closeSheet();renderPage();toast('Saved')}catch(error){toast(error.message||'Could not save profile.');btns()}};
 $('enh').onclick=shuffle;
 $('share').onclick=openV;
 function syncBar(){

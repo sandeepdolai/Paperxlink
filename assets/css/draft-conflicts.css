@@ -1,0 +1,20 @@
+dialog.ps-conflict {
+  box-sizing: border-box; width: min(28rem, calc(100vw - 2rem)); max-height: 85dvh;
+  inset: 0; margin: auto; padding: 1.25rem; border: 0; border-radius: 1rem;
+  background: white; color: #181818; font: 1rem/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow: auto; overscroll-behavior: contain;
+}
+.ps-conflict::backdrop {background: rgb(0 0 0 / 48%)}
+.ps-conflict h2 {margin: 0; font-size: 1.35rem}
+.ps-conflict p {margin: .5rem 0 1rem}
+.ps-conflict fieldset {margin: 0 0 .9rem; padding: 0; border: 0; min-width: 0}
+.ps-conflict legend {font-weight: 700}
+.ps-conflict label {display: flex; align-items: flex-start; gap: .65rem; padding: .55rem 0; cursor: pointer}
+.ps-conflict input[type=radio] {appearance: auto; width: 1rem; height: 1rem; margin: .2rem 0 0; flex: none}
+.ps-conflict small {display: block; overflow-wrap: anywhere; white-space: pre-wrap; color: #525252}
+.ps-conflict img {display: block; width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: 50%}
+.ps-conflict form > div {display: flex; flex-wrap: wrap; gap: .5rem}
+.ps-conflict button {border: 0; border-radius: .65rem; background: #eee; color: #171717; min-height: 44px; padding: .65rem 1rem; font: inherit; cursor: pointer}
+.ps-conflict button[type=submit] {background: #171717; color: white}
+.ps-conflict details {margin: 0 0 .5rem 1.65rem; font-size: .875rem}
+.ps-conflict pre {white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto}

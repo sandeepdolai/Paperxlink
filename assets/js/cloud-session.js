@@ -52,7 +52,7 @@
     async function request(route, options = {}) {
       const response = await authorizedFetch('/rest/v1/' + route, {...options, headers: {'Content-Type': 'application/json'}});
       if (!response.ok) {
-        if (response.status === 409) throw new Error('Another session saved changes. Keep your edits and reload before saving again.');
+        if (response.status === 409) throw Object.assign(new Error('Another session saved again. Your edits are still open. Save to review the latest changes.'), {status: 409});
         if (response.status === 410) throw Object.assign(new Error('A draft file needs to be uploaded again. Please retry.'), {status: 410});
         throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
       }
@@ -82,30 +82,60 @@
     for (const src of scripts) {
       await loadScript(src);
       if (src === 'assets/js/project-store.js') {
-        await loadScript('assets/js/draft-assets.js');
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = 'assets/css/draft-conflicts.css';
+        document.head.append(style);
+        await Promise.all([loadScript('assets/js/draft-assets.js'), loadScript('assets/js/draft-conflicts.js')]);
         const assets = createPaperStishDraftAssets((name, options) => {
           const path = (options?.method === 'POST' ? '/storage/v1/object/' : '/storage/v1/object/authenticated/') +
             'draft-assets/' + owner + '/' + name;
           return authorizedFetch(path, options);
         }, name => rpc('draft_asset_upload_name', {p_base: name}));
-        const rows = await request('profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
-        if (!Array.isArray(rows) || rows.length > 1) throw new Error('Unexpected cloud draft response.');
-        if (rows.length) rows[0].document = await assets.unpack(rows[0].document);
-        PaperStishProject.connect(rows[0], async (revision, draft) => {
+        async function readLatest() {
+          const rows = await request('profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
+          if (!Array.isArray(rows) || rows.length > 1) throw new Error('Unexpected cloud draft response.');
+          if (!rows.length) return null;
+          const row = rows[0];
+          if (row.document?.schema !== 1 || !row.document.editor || !row.document.dashboard ||
+              !Number.isSafeInteger(row.revision) || row.revision < 1) throw new Error('Unsupported cloud draft.');
+          return {revision: row.revision, document: await assets.unpack(row.document)};
+        }
+        async function write(revision, document) {
+          async function persist() {
+            return rpc('save_profile_draft', {p_expected_revision: revision, p_document: await assets.pack(document)});
+          }
+          try { return await persist(); }
+          catch (error) {
+            if (error.status !== 410) throw error;
+            assets.clearCache();
+            return persist();
+          }
+        }
+        PaperStishProject.connect(await readLatest(), async (revision, draft, base) => {
           document.body.inert = true;
           try {
-            async function persist() {
-              return rpc('save_profile_draft', {p_expected_revision: revision, p_document: await assets.pack(draft)});
+            try {
+              const next = await write(revision, draft);
+              void cleanUnusedFiles();
+              return next;
             }
-            let next;
-            try { next = await persist(); }
             catch (error) {
-              if (error.status !== 410) throw error;
-              assets.clearCache();
-              next = await persist();
+              if (error.status !== 409) throw error;
+              const latest = await readLatest();
+              if (!latest || latest.revision <= revision) throw error;
+              const merged = await PaperStishConflicts.reconcile(base, draft, latest.document, async conflicts => {
+                document.body.inert = false;
+                try { return await PaperStishConflicts.review(conflicts); }
+                finally { document.body.inert = true; }
+              });
+              // Check the reviewed revision even if every choice was the saved version.
+              // A newer save while the dialog was open must go through review again.
+              const next = await write(latest.revision, merged);
+              if (next !== latest.revision + 1) throw new Error('Unexpected cloud revision.');
+              void cleanUnusedFiles();
+              return {revision: next, document: merged};
             }
-            void cleanUnusedFiles();
-            return next;
           } finally { document.body.inert = false; }
         });
         void cleanUnusedFiles();
