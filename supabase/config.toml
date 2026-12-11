@@ -17,3 +17,7 @@ content_path = "./supabase/templates/email-code.html"
 [auth.email.template.confirmation]
 subject = "Your PaperStish confirmation code"
 content_path = "./supabase/templates/email-code.html"
+
+[auth.email.template.recovery]
+subject = "Your PaperStish password reset code"
+content_path = "./supabase/templates/password-reset.html"

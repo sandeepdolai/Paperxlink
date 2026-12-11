@@ -29,7 +29,7 @@ npm run test:browser -- --browser chromium
 
 Use `firefox` or `webkit` for the other engines. Linux CI installs browser system dependencies with Playwright’s `--with-deps` flag. Each run builds the site, serves it on a temporary loopback port under `/Paperxlink/`, and writes its JSON report, screenshots and offline exports to `audit-results/<browser>/`. The suite checks four viewport sizes and exercises the dashboard and editor, including concurrent edits in two tabs.
 
-GitHub Actions runs these checks on pushes to `develop`, pull requests targeting `develop` or `main`, and manual runs. The frontend regression jobs check the current app, including its disconnected sign-in feedback. The **Google sign-in release readiness** job requires evidence of a real authenticated session across all engines and sizes. It stays red while authentication is unimplemented. When a provider is connected, replace the preview assertion with an end-to-end session assertion before reporting a pass. Run `python3 tests/release_readiness.py` after all three browser runs to reproduce the release check locally.
+GitHub Actions runs these checks on pushes to `develop`, pull requests targeting `develop` or `main`, and manual runs. The frontend regression jobs check the current app, including its disconnected sign-in feedback. The **Google sign-in release readiness** job requires evidence of a real authenticated session across all engines and sizes. The preview run does not establish a hosted provider session. To collect real evidence, run the hosted sign-in check described below. Run `python3 tests/release_readiness.py` after all three browser runs to reproduce the release check locally.
 
 ## Local database tests
 
@@ -58,3 +58,13 @@ Work on `develop`; preserve `main` and `backup/pre-production`.
 Hosted sign-in, draft sync and private media storage require Supabase project configuration. Public publishing, visitor analytics and payments are still pending. The release readiness check records the authentication blocker. Do not treat a successful static build as full SaaS readiness.
 
 No secrets belong in the browser bundle. See [signed-in frontend setup](docs/architecture/shared-profile-state.md#signed-in-frontend) for the build variables, email templates and callback settings.
+
+## Verify hosted Google sign-in
+
+Use the PaperStish app directory URL from the configured deployment. The account operator completes Google consent in a fresh browser context for each engine. Run this on a machine with a graphical browser and the Playwright dependencies above.
+
+```sh
+python tests/hosted_google_session.py https://YOUR-APP-HOST/YOUR-APP-PATH/
+```
+
+The check observes the Google handoff, the return to PaperStish and the private dashboard. It verifies the account with Supabase after reloading at each tested viewport. It writes pass results to a fresh directory under `audit-results/`. Pass that directory to `python tests/release_readiness.py` to check the evidence. The preview CI report and the hosted result have separate scopes.

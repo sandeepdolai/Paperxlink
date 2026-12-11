@@ -127,6 +127,13 @@ def main():
         a, b, c = [ctx.new_page() for ctx in (first, second, third)]
         a.goto(base + '/index.html')
         expect(a).to_have_url(base + '/auth.html')
+        a.goto(base + '/auth.html?error=access_denied')
+        expect(a.locator('#message')).to_contain_text('Sign-in was canceled')
+        expect(a).to_have_url(base + '/auth.html')
+        # Both providers are disabled in the disposable stack. Email remains available.
+        for provider in ['Google', 'Apple']:
+            a.get_by_role('button', name=provider, exact=True).click()
+            expect(a.locator('#message')).to_contain_text(provider + ' sign-in is unavailable')
         login(a, base, owner, password)
         edit_name(a, base, 'First cloud save')
         font = ROOT / 'assets/fonts/manrope-variable.woff2'
@@ -234,7 +241,11 @@ def main():
         c.get_by_role('button', name='Log in', exact=True).click()
         c.get_by_label('Email address').fill(owner)
         c.get_by_role('button', name='Forgot password?').click()
-        verify_code(c, mail, owner)
+        field = c.get_by_label('Email code')
+        expect(field).to_be_visible()
+        with c.expect_request(lambda req: '/auth/v1/verify' in req.url and req.method == 'POST') as verification:
+            verify_code(c, mail, owner)
+        assert verification.value.post_data_json['type'] == 'recovery'
         new_password = secrets.token_urlsafe(22)
         c.get_by_label('New password').fill(new_password)
         c.get_by_role('button', name='Continue', exact=True).click()

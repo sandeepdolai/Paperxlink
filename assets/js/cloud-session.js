@@ -2,6 +2,11 @@
 (async function startCloudPage(boot) {
   const page = boot.dataset.page;
   const config = window.paperStishConfig;
+  // Capture the callback before the SDK consumes its parameters during initialization.
+  const incoming = new URL(location.href);
+  const fragment = new URLSearchParams(incoming.hash.slice(1));
+  const callbackError = incoming.searchParams.get('error') || fragment.get('error');
+  const hasCallback = !!callbackError || incoming.searchParams.has('code');
   const client = supabase.createClient(config.url, config.key, {auth: {flowType: 'pkce'}});
   const authPage = page === 'auth.html';
   const scripts = boot.dataset.scripts.split(' ');
@@ -26,10 +31,17 @@
   document.body.inert = true;
   try {
     const active = await session();
+    let signInNotice = '';
+    if (authPage && hasCallback && !active) {
+      signInNotice = callbackError === 'access_denied'
+        ? 'Sign-in was canceled. Choose a sign-in method to try again.'
+        : 'Sign-in could not be completed. Start a new sign-in attempt.';
+      history.replaceState(null, '', authUrl);
+    }
     if (authPage && active) return location.replace('index.html');
     if (!authPage && !active) return location.replace(authUrl);
     const owner = active?.user.id;
-    window.PaperStishCloud = {auth: client.auth, authUrl, owner, providers: active?.user.app_metadata?.providers || []};
+    window.PaperStishCloud = {auth: client.auth, authUrl, signInNotice, owner, providers: active?.user.app_metadata?.providers || []};
     if (!authPage) {
       client.auth.onAuthStateChange((_event, current) => {
         if (current?.user.id !== owner) {

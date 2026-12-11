@@ -114,7 +114,7 @@ def check_auth(page, label, check, results, out, w, h):
         'test':label+' Google login connected',
         'category':'release',
         'status':'BLOCKED' if preview_ok else 'UNVERIFIED',
-        'detail':'Provider is disconnected.' if preview_ok else 'An authenticated session has not been verified.',
+        'detail':'Preview build has no hosted provider session evidence.' if preview_ok else 'An authenticated session has not been verified.',
     })
     def onboarding_art():
         page.get_by_role('button',name='Preview onboarding').click(timeout=5000)

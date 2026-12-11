@@ -28,15 +28,25 @@ async function authenticate(action){
  try{
   let result;
   if(action==='google'||action==='apple'){
+   const settings=await fetch(window.paperStishConfig.url+'/auth/v1/settings',{
+    headers:{apikey:window.paperStishConfig.key},cache:'no-store'
+   });
+   if(!settings.ok)throw new Error('Could not check sign-in availability. Please try again.');
+   if(!(await settings.json()).external?.[action]){
+    throw new Error((action==='google'?'Google':'Apple')+' sign-in is unavailable. You can continue with email.');
+   }
    result=await cloud.auth.signInWithOAuth({provider:action,options:{redirectTo:cloud.authUrl}});
   }else if(action==='login'){
    result=await cloud.auth.signInWithPassword({email:email.value.trim(),password:form.querySelector('[type=password]').value});
   }else if(action==='verify'){
-   result=await cloud.auth.verifyOtp({email:pendingEmail,token:form.elements.code.value.trim(),type:'email'});
+   result=await cloud.auth.verifyOtp({email:pendingEmail,token:form.elements.code.value.trim(),type:resetPassword?'recovery':'email'});
   }else if(action==='set-password'){
    result=await cloud.auth.updateUser({password:form.elements.password.value});
+  }else if(action==='recover'){
+   pendingEmail=email.value.trim();resetPassword=true;
+   result=await cloud.auth.resetPasswordForEmail(pendingEmail,{redirectTo:cloud.authUrl});
   }else{
-   pendingEmail=email.value.trim();resetPassword=action==='recover';
+   pendingEmail=email.value.trim();resetPassword=false;
    result=await cloud.auth.signInWithOtp({email:pendingEmail,options:{shouldCreateUser:action==='email'}});
   }
   if(result.error)throw result.error;
@@ -53,3 +63,7 @@ function render(){let bg={welcome:'var(--ps-welcome)',signup:'var(--ps-signup)',
  ${code?'<input name="code" required inputmode="numeric" autocomplete="one-time-code" aria-label="Email code">':'<input name="password" required type="password" minlength="8" autocomplete="new-password" aria-label="New password">'}
  <button class="pill">Continue</button><div id="message"></div></form><button class="link" onclick="go('login')">Back to sign in</button>`;
  }else{body=`${logo}<h1>What's your page for?</h1><p>We'll set you up with a ready theme you can customize later.</p><div class="categories">${[['Creator','For creators, influencers and personal brands.','creator','#eae0fa','♙'],['Business','For brands, products and services.','business','#fff0d9','▤'],['Music','For artists, releases and tours.','music','#e0f5e8','♫'],['Something else','A flexible starting point for anything you have in mind.','other','#eeeeef','▦']].map(([t,d,f,c,i])=>`<button class="category" style="background:${c}" onclick="choose('${f}',this)"><span class="symbol">${i}</span><strong>${t}</strong><span>${d}</span>${categoryArtwork(f)}</button>`).join('')}</div><p id="message" class="small" aria-live="polite"></p><button class="link" onclick="go('signup')" style="align-self:start;margin-top:20px">← Back</button>`}app.innerHTML=`<section class="panel enter">${body}</section><aside class="art">${art.replace(/(profiles)\.webp/g,(_,name)=>assets[name])}</aside>`}function choose(f,b){document.querySelectorAll('.category').forEach(x=>{x.style.borderColor='transparent';x.setAttribute('aria-pressed','false')});b.style.borderColor='#111';b.setAttribute('aria-pressed','true');try{localStorage.setItem('paperstish-onboarding-theme',f)}catch{}document.querySelector('#message').textContent='Theme selected. Editor connection is not included in this standalone preview.'}render();
+if(window.PaperStishCloud?.signInNotice){
+ go('login');
+ msg(window.PaperStishCloud.signInNotice);
+}
