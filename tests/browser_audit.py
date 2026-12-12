@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -463,9 +464,13 @@ def check_subscription_loader(browser, base, out, width, height):
             held[0].fulfill(status=200,content_type='text/css',body='/* font network released */')
         expect(loader).to_have_class(re.compile(r'ps-exit'),timeout=5000)
         expect(page.locator('body')).to_have_class('ps-ready')
-        elapsed=page.evaluate('performance.now()')
+        elapsed=page.evaluate('performance.now()-loaderStartTime')
         assert elapsed>=600, f'Loader dismissed too early: {elapsed}'
         assert elapsed<5500, f'Loader exceeded fallback: {elapsed}'
+        if width<768:
+            assert elapsed>=3900, f'Fallback fired too early: {elapsed}'
+        else:
+            assert elapsed<3900, f'Normal font-ready path reached the fallback: {elapsed}'
         expect(loader).to_be_hidden(timeout=1500)
         expect(page.locator('#appShell')).to_have_css('opacity','1')
         if width<768:
@@ -484,6 +489,9 @@ def check_subscription_loader(browser, base, out, width, height):
 
 
 def run(browser_name, base, out):
+    # The skeleton audit deliberately stalls font downloads. A screenshot
+    # must capture the currently painted frame, not wait for those fonts.
+    os.environ['PW_TEST_SCREENSHOT_NO_FONTS_READY']='1'
     results = []
 
     def check(name, fn):
