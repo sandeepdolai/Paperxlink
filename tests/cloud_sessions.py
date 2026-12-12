@@ -626,6 +626,27 @@ def main():
         assert snapshot and 'Separate account' in snapshot['markup']
         assert set(snapshot)=={'markup','title','css','font','noindex'}
         assert 'id="sheet"' not in snapshot['markup'] and 'id="tb"' not in snapshot['markup']
+        # Ingest synthetic events only against the disposable local stack.
+        token = 'local-analytics-fixture'
+        subprocess.run(['docker','exec','-i','supabase_db_paperstish','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],
+            input="insert into paperstish_private.analytics_secret(singleton,token_hash) values(true,sha256(convert_to('local-analytics-fixture','UTF8'))) on conflict(singleton) do update set token_hash=excluded.token_hash;",
+            text=True,check=True,capture_output=True)
+        headers={'apikey':public_key}
+        if public_key.count('.') == 2:
+            headers['Authorization']='Bearer '+public_key
+        visit=str(uuid4())
+        assert api(endpoint+'/rest/v1/rpc/record_analytics_view',{'p_token':token,'p_slug':slug,'p_visit':visit,'p_source':'Instagram','p_country':'IN','p_device':'Mobile'},headers)
+        assert api(endpoint+'/rest/v1/rpc/record_analytics_click',{'p_token':token,'p_slug':slug,'p_visit':visit,'p_link_key':'outbound:1','p_label':'Analytics test link'},headers)
+        page.goto(base+'/home/analytics')
+        expect(page.locator('#analyticsView .analytics-metric b')).to_have_text(['1','1','1','100.0%'])
+        expect(page.locator('#analyticsSources')).to_contain_text('Instagram')
+        expect(page.locator('#analyticsVisitors')).to_contain_text('India')
+        expect(page.locator('#analyticsLinks')).to_contain_text('Analytics test link')
+        page.locator('[data-analytics-tab="devices"]').click()
+        expect(page.locator('#analyticsVisitors')).to_contain_text('Mobile')
+        page.locator('#analyticsRange').select_option('90')
+        expect(page.locator('#analyticsView .analytics-metric b')).to_have_text(['1','1','1','100.0%'])
+        page.goto(base+'/home/editor?publish=1')
         page.reload()
         expect(page.locator('#share-status')).to_contain_text('Your saved profile is published')
         page.once('dialog',lambda dialog:dialog.accept())
