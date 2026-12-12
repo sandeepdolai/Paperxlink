@@ -252,7 +252,22 @@ def check_dashboard(page, label, check, out):
                 const a=el.children[0].getBoundingClientRect(), b=el.children[1].getBoundingClientRect(), r=el.getBoundingClientRect();
                 return a.width>0 && b.width>0 && Math.abs(a.right-b.left)<=1 && Math.abs(a.top-b.top)<=1 && b.right<=r.right+1;
             }"""), 'Upgrade columns must fit side by side'
-        hero=frame.locator('#screen-upgrade img')
+        showcase=frame.locator('#socialProofWrap')
+        if width>=768 and page.viewport_size['height']>=850:
+            expect(showcase).to_be_visible()
+            expect(showcase.locator('#creator-marquee img')).to_have_count(8)
+            expect(showcase).to_contain_text('A link in bio designed for')
+            expect(showcase).not_to_contain_text('trusted by')
+            assert showcase.evaluate("el => el.getBoundingClientRect().right <= innerWidth+1")
+            toggle=showcase.locator('#marquee-toggle')
+            toggle.click()
+            expect(toggle).to_have_attribute('aria-pressed','true')
+            expect(showcase.locator('#creator-marquee')).to_have_css('animation-play-state','paused')
+            toggle.click()
+            expect(toggle).to_have_attribute('aria-pressed','false')
+        else:
+            expect(showcase).not_to_be_visible()
+        hero=frame.locator('#screen-upgrade img.hero-reveal')
         expect(hero).to_have_js_property('naturalWidth',800)
         expect(hero).to_have_js_property('naturalHeight',484)
         cta=frame.locator('#btn-subscribe-pro')
