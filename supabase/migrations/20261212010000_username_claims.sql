@@ -56,7 +56,7 @@ revoke all on function paperstish_private.username_valid(text),
     paperstish_private.claim_profile_username() from public, anon, authenticated;
 
 -- Prevent a write between the backfill and trigger installation.
-do $
+do $$
 declare d record;
 begin
     lock table public.profile_drafts, public.additional_profile_drafts in share row exclusive mode;
@@ -71,7 +71,7 @@ for each row execute function paperstish_private.claim_profile_username();
 create trigger reserve_additional_profile_username after insert or update of document on public.additional_profile_drafts
 for each row execute function paperstish_private.claim_profile_username();
 end;
-$;
+$$;
 
 create function paperstish_private.username_available(p_name text) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
