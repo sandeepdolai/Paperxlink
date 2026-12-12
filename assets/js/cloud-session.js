@@ -39,7 +39,8 @@
     if (departing) return;
     try {
       const value = JSON.stringify({owner, profileId, savedAt: Date.now(), row});
-      if (value.length > cacheLimit) { clearDashboardCache(); return; }
+      // Uploaded files are not persisted a second time in browser storage.
+      if (value.length > cacheLimit || value.includes('data:')) { clearDashboardCache(); return; }
       localStorage.setItem(cacheKey, value);
     } catch { clearDashboardCache(); }
   }
@@ -245,12 +246,13 @@
         style.href = 'assets/css/draft-conflicts.css';
         document.head.append(style);
         await Promise.all([loadScript('assets/js/draft-assets.js'), loadScript('assets/js/draft-conflicts.js')]);
-        const assets = createPaperStishDraftAssets((name, options) => {
+        const makeAssets = () => createPaperStishDraftAssets((name, options) => {
           const path = (options?.method === 'POST' ? '/storage/v1/object/' : '/storage/v1/object/authenticated/') +
             'draft-assets/' + owner + '/' + name;
           return authorizedFetch(path, options);
         }, name => rpc('draft_asset_upload_name', {p_base: name}));
-        async function readLatest() {
+        let assets = makeAssets();
+        async function readLatest(reader = assets) {
           const rows = await request(profileId
             ? 'additional_profile_drafts?select=document,revision&profile_id=eq.' + encodeURIComponent(profileId)
             : 'profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
@@ -259,7 +261,7 @@
           const row = rows[0];
           if (row.document?.schema !== 1 || !row.document.editor || !row.document.dashboard ||
               !Number.isSafeInteger(row.revision) || row.revision < 1) throw new Error('Unsupported cloud draft.');
-          return {revision: row.revision, document: await assets.unpack(row.document)};
+          return {revision: row.revision, document: await reader.unpack(row.document)};
         }
         async function write(revision, document) {
           async function persist() {
@@ -317,10 +319,11 @@
             refreshPending = true; lastRefresh = Date.now();
             const generation = writeGeneration;
             try {
-              const latest = await readLatest();
+              const reader = makeAssets();
+              const latest = await readLatest(reader);
               if (departing || generation !== writeGeneration || writing) return;
               saveDashboardCache(owner, profileId, latest);
-              window.PaperStishCloud.acceptDashboardRefresh?.(latest, () => PaperStishProject.connect(latest, writer));
+              window.PaperStishCloud.acceptDashboardRefresh?.(latest, () => { assets = reader; PaperStishProject.connect(latest, writer); });
               window.PaperStishCloud.dashboardConnection?.(true);
             } catch (error) {
               if (departing) return;
