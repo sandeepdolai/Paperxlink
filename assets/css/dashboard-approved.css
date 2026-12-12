@@ -195,45 +195,7 @@
 }
 @media(max-width:350px){.workspace .ps-billing-info .ps-billing-summary{padding:16px}.workspace .ps-billing-copy{width:73%}.workspace .ps-billing-art{width:34%}.workspace .ps-billing-art svg{width:36px;height:36px}}
 
-/* Approved plan selector: genuine interactive cards, not flattened screenshots. */
-.workspace .ps-plan-browser{max-width:680px;gap:16px}
-.workspace .ps-plan-browser .ps-sub-intro{font-size:15px;margin:0 0 4px}
-.workspace .ps-plan-switchable{display:grid;gap:14px;min-width:0}
-.workspace .ps-plan-selector{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#efefef;border-radius:999px;padding:3px;gap:3px}
-.workspace .ps-plan-selector button{min-height:34px;padding:5px 8px;border:0;border-radius:999px;background:transparent;color:#161616;font:inherit;font-size:14px;font-weight:550}
-.workspace .ps-plan-selector button[aria-pressed="true"]{background:linear-gradient(135deg,#272727,#151515);color:#fff;font-weight:650}
-.workspace .ps-plan-featured,.workspace .ps-plan-preview{position:relative;overflow:hidden;isolation:isolate;border:1px solid #e0e0e2;border-radius:22px;min-width:0;text-align:left}
-.workspace .ps-plan-free{background:linear-gradient(135deg,#fff,#f2f2f4);color:#151515}
-.workspace .ps-plan-creator{background:linear-gradient(125deg,#eeeeef 0%,#fafafb 44%,#d8d9dd 100%);color:#151515}
-.workspace .ps-plan-pro{background:linear-gradient(135deg,#363638,#151516 65%);border-color:#353537;color:#fff}
-.workspace .ps-plan-art{position:absolute;width:100%;height:100%;inset:0;z-index:-1;pointer-events:none}
-.workspace .ps-plan-content{display:grid;gap:8px;padding:20px 22px;min-width:0}
-.workspace .ps-plan-content h2{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:700}
-.workspace .ps-plan-content .ps-plan-price{display:block;font-size:clamp(35px,9vw,46px);font-weight:750;letter-spacing:-.055em;line-height:1.12}
-.workspace .ps-plan-content .ps-plan-price small{font-size:14px;letter-spacing:0;font-weight:450;margin-left:6px;color:#4c4c50}
-.workspace .ps-plan-content p{font-size:14px;line-height:1.4;margin:0;color:#515155}
-.workspace .ps-plan-content ul{list-style:none;padding:6px 0 8px;margin:0;display:grid;gap:9px;min-height:138px;align-content:start}
-.workspace .ps-plan-content li{display:flex;align-items:center;gap:11px;line-height:1.4;font-size:13px;font-weight:550}
-.workspace .ps-plan-check{display:grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;background:#e3e3e5}
-.workspace .ps-plan-check svg{width:14px;height:14px;stroke-width:2}
-.workspace .ps-plan-state{display:flex;align-items:center;justify-content:center;min-height:36px;padding:9px 12px;border-radius:999px;background:linear-gradient(110deg,#535355,#151515);color:#fff;font-size:13px;font-weight:650;text-align:center}
-.workspace .ps-plan-free .ps-plan-state{background:#e8e8ea;color:#222}
-.workspace .ps-plan-pro .ps-plan-state{background:#f0f0f2;color:#151515}
-.workspace .ps-plan-pro .ps-plan-check{background:#414145}
-.workspace .ps-plan-pro :is(.ps-plan-content p,.ps-plan-price small,.ps-plan-preview-desc){color:#e0e0e2}
-.workspace .ps-plan-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.workspace .ps-plan-preview{display:block;width:100%;min-height:94px;padding:13px 14px;font:inherit;border-radius:16px;box-shadow:none}
-.workspace .ps-plan-preview-copy{display:grid;gap:4px}
-.workspace .ps-plan-preview-copy strong{font-size:14px;font-weight:700}
-.workspace .ps-plan-preview .ps-plan-price{font-size:24px;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}
-.workspace .ps-plan-preview .ps-plan-price small{font-size:10px;margin-left:3px;letter-spacing:0}
-.workspace .ps-plan-preview-desc{font-size:11px;line-height:1.4;color:#515155;max-width:100%}
-.workspace .ps-plan-browser .ps-sub-link{border-radius:15px;min-height:46px}
-.workspace .ps-plan-browser :is(.ps-plan-selector button,.ps-plan-preview):focus-visible{outline:2px solid #555;outline-offset:2px}
-@media(max-width:760px){
- body[data-screen="editor"][data-ps-special="settings-detail"]:has(#editor:not(.hidden) .ps-plan-browser) #mobileNav.ps-approved-nav{display:flex!important}
- body[data-screen="editor"][data-ps-special="settings-detail"]:has(#editor:not(.hidden) .ps-plan-browser) .workspace{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
- .workspace #editor:has(.ps-plan-browser) #panelTitle{font-size:clamp(25px,7vw,32px)!important;letter-spacing:-.045em;line-height:1.15!important}
- .workspace .ps-plan-browser{padding-bottom:8px;gap:14px}
-}
-@media(max-width:350px){.workspace .ps-plan-content{padding:17px}.workspace .ps-plan-preview{padding:11px 10px}.workspace .ps-plan-preview .ps-plan-price{font-size:21px}.workspace .ps-plan-preview .ps-plan-price small{font-size:9px}}
+/* Isolated original subscription experience, including mobile full-screen flow. */
+#ps-subscription-dialog{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#f3f4f6;overflow:hidden;overscroll-behavior:contain}
+#ps-subscription-dialog::backdrop{background:#f3f4f6}
+#ps-subscription-dialog iframe{display:block;width:100%;height:100%;border:0;background:white}
