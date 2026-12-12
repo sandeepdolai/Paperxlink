@@ -260,11 +260,18 @@ def check_dashboard(page, label, check, out):
             expect(showcase).not_to_contain_text('trusted by')
             assert showcase.evaluate("el => el.getBoundingClientRect().right <= innerWidth+1")
             toggle=showcase.locator('#marquee-toggle')
-            toggle.click()
-            expect(toggle).to_have_attribute('aria-pressed','true')
-            expect(showcase.locator('#creator-marquee')).to_have_css('animation-play-state','paused')
-            toggle.click()
-            expect(toggle).to_have_attribute('aria-pressed','false')
+            expect(toggle).not_to_be_visible()
+            expect(showcase.locator('#creator-marquee')).to_have_css('animation-name','none')
+            page.emulate_media(reduced_motion='no-preference')
+            try:
+                expect(toggle).to_be_visible()
+                toggle.click()
+                expect(toggle).to_have_attribute('aria-pressed','true')
+                expect(showcase.locator('#creator-marquee')).to_have_css('animation-play-state','paused')
+                toggle.click()
+                expect(toggle).to_have_attribute('aria-pressed','false')
+            finally:
+                page.emulate_media(reduced_motion='reduce')
         else:
             expect(showcase).not_to_be_visible()
         hero=frame.locator('#screen-upgrade img.hero-reveal')
