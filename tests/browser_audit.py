@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import shutil
 import sys
 from contextlib import contextmanager
@@ -158,7 +159,7 @@ def check_dashboard(page, label, check, out):
             page.emulate_media(reduced_motion='reduce')
     check(label+' dashboard button motion with standard preferences', dashboard_motion)
     check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
-    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle') }"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def analytics_empty():
         page.locator('.home-stat').click(timeout=5000)
@@ -211,6 +212,1656 @@ def check_dashboard(page, label, check, out):
             return tokens == '#151515' and offline.locator('article.public').is_visible() and offline.locator('.p-avatar').evaluate('(img) => img.complete && img.naturalWidth > 0')
         finally:
             offline.close()
+    def choose_portrait():
+        page.locator('#idName').click()
+        male = page.get_by_role('button', name='Male portrait', exact=True)
+        female = page.get_by_role('button', name='Female portrait', exact=True)
+        expect(male).to_be_visible()
+        for option in (male,female):
+            assert option.locator('img').evaluate("async img => { await img.decode(); return img.naturalWidth === 768 && img.naturalHeight === 768 }")
+        male.click()
+        expect(male).to_have_attribute('aria-pressed','true')
+        expect(page.locator('.pf-avatar img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    def switch_portrait():
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar") == ''
+        page.locator('.pf-save').click()
+        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        return True
+
+    check(label+' choose and save classical portrait',choose_portrait)
+    check(label+' self-contained HTML export',export_html)
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click()
+        page.locator('#scroll .hero').click()
+        female=page.get_by_role('button',name='Female portrait',exact=True)
+        expect(female).to_be_visible()
+        female.click()
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar") == ''
+        page.locator('.pf-save').click()
+        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        return True
+
+    check(label+' choose and save classical portrait',choose_portrait)
+    check(label+' self-contained HTML export',export_html)
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.locator('#scroll .hero img').evaluate("async img => { await img.decode(); return img.naturalWidth === 768 }")
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        page.locator('#save').click()
+        page.reload(wait_until='domcontentloaded')
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar") == ''
+        page.locator('.pf-save').click()
+        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        return True
+
+    check(label+' choose and save classical portrait',choose_portrait)
+    check(label+' self-contained HTML export',export_html)
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar").endswith('avatar-portrait-female.webp')
+        return True
+
+    check(label+' editor switches and persists classical portrait',switch_portrait)
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar") == ''
+        page.locator('.pf-save').click()
+        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp
+
+
+def check_editor(page, label, check, results, base):
+    check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
+    def open_preview():
+        page.get_by_role('button', name='Preview as a visitor').click()
+        expect(page.locator('#pvback')).to_be_visible()
+        return True
+
+    check(label+' preview opens', open_preview)
+
+    def share_status():
+        page.locator('.chip.r').click(timeout=5000)
+        valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
+        page.locator('#vx').click(timeout=5000)
+        return valid
+    check(label+' unpublished share status',share_status)
+    def edit_links():
+        page.locator('#pvback').click(timeout=5000)
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click(timeout=3000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#icx').click(timeout=5000)
+        page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
+        page.locator('#save').click(timeout=5000)
+        page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        field=page.locator('#sb [data-f="label"]').first
+        original=field.input_value(timeout=5000)
+        field.fill('QA test link',timeout=5000)
+        return original
+    try:
+        original=edit_links()
+        check(label+' link edit updates preview',lambda:'QA test link' in page.locator('#scroll').inner_text())
+        field = page.locator('#sb [data-f="label"]').first
+
+        def history_action(button, expected_label):
+            page.locator(button).click()
+            expect(field).to_have_value(expected_label)
+            return True
+
+        def save_edit():
+            page.locator('#save').click()
+            return page.evaluate("JSON.parse(localStorage.getItem('paperstish-project-v1')).editor.links[0].label") == 'QA test link'
+
+        def reload_edit():
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#scroll')).to_contain_text('QA test link')
+            return True
+
+        check(label+' undo restores link', lambda: history_action('#undo', original))
+        check(label+' redo restores edited link', lambda: history_action('#redo', 'QA test link'))
+        check(label+' save persists editor data', save_edit)
+        check(label+' reload restores saved edit', reload_edit)
+
+        def shared_roundtrip():
+            page.goto(base+'/index.html',wait_until='domcontentloaded')
+            if 'QA test link' not in page.locator('#livePreview').inner_text():
+                return False
+            open_dashboard_link(page)
+            page.locator('#refLabel').fill('QA dashboard roundtrip')
+            page.locator('[data-ref="save-detail"]').click()
+            expect(page.locator('[data-ref-link="0"]').first).to_contain_text('QA dashboard roundtrip')
+            page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+            return 'QA dashboard roundtrip' in page.locator('#scroll').inner_text()
+        check(label+' shared dashboard/editor roundtrip',shared_roundtrip)
+        check(label+' concurrent save preserves both edits',lambda:check_concurrent_save(page,base))
+    except Exception as e:
+        results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
+
+def run(browser_name, base, out):
+    results = []
+
+    def check(name, fn):
+        try:
+            value = fn()
+            passed = value is True
+            results.append({'test':name, 'status':'PASS' if passed else 'FAIL', 'detail':str(value)})
+            return passed
+        except Exception as error:
+            results.append({'test':name, 'status':'ERROR', 'detail':str(error)})
+            return False
+
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, browser_name).launch()
+        for width, height in VIEWPORTS:
+            context = browser.new_context(viewport={'width':width, 'height':height},
+                                          device_scale_factor=3 if width == 390 else 1,
+                                          reduced_motion='reduce')
+            context.set_default_timeout(5000)
+            for file in ['index.html', 'auth.html', 'profile-editor.html']:
+                label = f'{file}-{width}x{height}'
+                page = context.new_page()
+                errors, failed = [], []
+                page.on('pageerror', lambda err:errors.append(str(err)))
+                page.on('requestfailed', lambda req:failed.append(req.url))
+                page.on('response', lambda res:failed.append(f'{res.status} {res.url}') if res.status >= 400 else None)
+                try:
+                    response = page.goto(base+'/'+file, wait_until='load', timeout=30000)
+                    page.evaluate('document.fonts.ready')
+                    check(label+' HTTP 200', lambda:response.status==200)
+                    check(label+' horizontal document overflow', lambda:page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                    check(label+' visible body', lambda:page.locator('body').is_visible())
+                    check_interface_styles(page, label, check)
+                    if file == 'auth.html':
+                        check_auth(page, label, check, results, out, width, height)
+                    elif file == 'index.html':
+                        check_dashboard(page, label, check, out)
+                    else:
+                        check_editor(page, label, check, results, base)
+                    page.screenshot(path=str(out/(label+'.png')), animations='disabled')
+                except Exception as error:
+                    results.append({'test':label, 'status':'ERROR', 'detail':str(error)})
+                finally:
+                    results.append({'test':label+' JS runtime errors', 'status':'FAIL' if errors else 'PASS', 'detail':errors})
+                    results.append({'test':label+' failed resource requests', 'status':'FAIL' if failed else 'PASS', 'detail':failed})
+                    page.close()
+            context.close()
+        browser.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=['chromium','firefox','webkit'], default='chromium')
+    args = parser.parse_args()
+    out = ROOT / 'audit-results' / args.browser
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / 'report.json'
+    report.unlink(missing_ok=True)
+    with serve_build() as base:
+        results = run(args.browser, base, out)
+    report.write_text(json.dumps(results, indent=2)+'\n')
+    failures = [row for row in results if row.get('category') != 'release' and row['status'] != 'PASS']
+    for row in results:
+        if row['status'] != 'PASS':
+            print(f"{row['status']} {row['test']}: {row['detail']}")
+    print(f"{sum(row['status']=='PASS' for row in results)} passed, {len(failures)} regression failures. Report: {report}")
+    return int(bool(failures))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+))
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        return True
+
+    check(label+' choose and save classical portrait',choose_portrait)
     check(label+' self-contained HTML export',export_html)
 
 
