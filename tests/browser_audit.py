@@ -243,6 +243,8 @@ def check_dashboard(page, label, check, out):
         expect(dialog.locator('iframe')).to_have_attribute('sandbox','allow-scripts')
         frame=page.frame_locator('#ps-subscription-dialog iframe')
         expect(frame.locator('#screen-upgrade')).to_be_visible()
+        expect(frame.locator('#ps-preloader')).not_to_be_visible(timeout=5500)
+        expect(frame.locator('body')).to_have_class('ps-ready')
         width=page.viewport_size['width']
         upgrade=frame.locator('#screen-upgrade')
         expect(upgrade).to_have_css('display','grid' if width>=768 else 'flex')
@@ -432,6 +434,55 @@ def check_editor(page, label, check, results, base):
     except Exception as e:
         results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
 
+def check_subscription_loader(browser, base, out, width, height):
+    # Test standalone asset in a fresh context with a deliberately delayed
+    # font stylesheet. No accounts, checkout, or external network required.
+    context = browser.new_context(viewport={'width':width,'height':height}, reduced_motion='no-preference')
+    page = context.new_page()
+    held = []
+    pattern = '**/fonts.googleapis.com/css2?*'
+    page.route(pattern, lambda route: held.append(route))
+    try:
+        page.goto(base + '/assets/subscription/index.html',wait_until='domcontentloaded',timeout=15000)
+        loader=page.locator('#ps-preloader')
+        expect(loader).to_be_visible()
+        expect(page.locator('body')).to_have_class('ps-loading')
+        expect(page.locator('#appShell')).to_have_css('opacity','0')
+        expect(loader.locator('.sk-card')).to_have_css('flex-direction','row' if width>=768 else 'column')
+        expect(loader.locator('.sk-hero')).to_have_css('background-color','rgb(232, 240, 254)')
+        expect(loader.locator('.sk-hero-art')).to_have_css('animation-name','psYoutubeShimmer')
+        expect(loader.locator('.sk-hero-art')).to_have_css('animation-duration','1.4s')
+        expect(loader.locator('.sk-marquee-wrap')).to_have_css('display','flex' if width>=768 else 'none')
+        expect(loader.locator('.sk-radio-card')).to_have_count(2)
+        expect(loader.locator('.sk-btn')).to_have_count(2)
+        page.screenshot(path=str(out/(f'subscription-loader-{width}x{height}.png')),timeout=5000)
+        assert held, 'Expected the font stylesheet request to remain pending'
+        # One viewport exercises the real four-second fallback. The other
+        # releases the font request and verifies the normal load path.
+        if width>=768:
+            held[0].fulfill(status=200,content_type='text/css',body='/* font network released */')
+        expect(loader).to_have_class(re.compile(r'ps-exit'),timeout=5000)
+        expect(page.locator('body')).to_have_class('ps-ready')
+        elapsed=page.evaluate('performance.now()')
+        assert elapsed>=600, f'Loader dismissed too early: {elapsed}'
+        assert elapsed<5500, f'Loader exceeded fallback: {elapsed}'
+        expect(loader).to_be_hidden(timeout=1500)
+        expect(page.locator('#appShell')).to_have_css('opacity','1')
+        if width<768:
+            held[0].fulfill(status=200,content_type='text/css',body='/* font network released after fallback */')
+        page.evaluate("window.PaperStishUpgrade.showLoader()")
+        expect(loader).to_be_visible()
+        expect(page.locator('body')).to_have_class('ps-loading')
+        page.emulate_media(reduced_motion='reduce')
+        expect(loader.locator('.sk-hero-art')).to_have_css('animation-name','none')
+        page.evaluate("window.PaperStishUpgrade.hideLoader()")
+        expect(loader).to_be_hidden(timeout=1500)
+        expect(page.locator('#appShell')).to_have_css('opacity','1')
+        return True
+    finally:
+        context.close()
+
+
 def run(browser_name, base, out):
     results = []
 
@@ -447,6 +498,8 @@ def run(browser_name, base, out):
 
     with sync_playwright() as playwright:
         browser = getattr(playwright, browser_name).launch()
+        for width,height in [(390,844),(1440,900)]:
+            check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         for width, height in VIEWPORTS:
             context = browser.new_context(viewport={'width':width, 'height':height},
                                           device_scale_factor=3 if width == 390 else 1,
