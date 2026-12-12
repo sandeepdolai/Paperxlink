@@ -12,6 +12,35 @@
     flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true
   }});
   const authPage = page === 'auth.html';
+  const dashboardPage = page === 'index.html';
+  // One bounded, short-lived snapshot of a CONFIRMED save, not draft history.
+  // Never use the cache before the SDK has restored an authenticated session.
+  const cacheKey = 'paperstish-dashboard-cache-v1:' + config.url;
+  const cacheTTL = 5 * 60 * 1000, cacheLimit = 1024 * 1024;
+  function clearDashboardCache() { try { localStorage.removeItem(cacheKey); } catch {} }
+  function readDashboardCache(owner, profileId) {
+    try {
+      const value = JSON.parse(localStorage.getItem(cacheKey));
+      if (!value) return undefined;
+      if (value.owner !== owner || value.profileId !== profileId ||
+          !Number.isFinite(value.savedAt) || Date.now() - value.savedAt >= cacheTTL || value.savedAt > Date.now()) {
+        clearDashboardCache(); return undefined;
+      }
+      const row = value.row;
+      if (row !== null && (!row || !Number.isSafeInteger(row.revision) || row.revision < 1 ||
+          row.document?.schema !== 1 || !row.document.dashboard || !row.document.editor)) {
+        clearDashboardCache(); return undefined;
+      }
+      return row;
+    } catch { clearDashboardCache(); return undefined; }
+  }
+  function saveDashboardCache(owner, profileId, row) {
+    try {
+      const value = JSON.stringify({owner, profileId, savedAt: Date.now(), row});
+      if (value.length > cacheLimit) { clearDashboardCache(); return; }
+      localStorage.setItem(cacheKey, value);
+    } catch { clearDashboardCache(); }
+  }
   const scripts = boot.dataset.scripts.split(' ');
   const authUrl = new URL('auth.html', document.baseURI).href;
   const homeUrl = config.cleanRoutes ? '/home' : 'index.html';
@@ -55,6 +84,13 @@
   let ready = false;
   try {
     const active = await session();
+    if (!active) clearDashboardCache();
+    else {
+      try {
+        const previous = JSON.parse(localStorage.getItem(cacheKey));
+        if (previous && previous.owner !== active.user.id) clearDashboardCache();
+      } catch { clearDashboardCache(); }
+    }
     let signInNotice = '';
     if (authPage && hasCallback && !active) {
       signInNotice = callbackError === 'access_denied'
@@ -75,6 +111,7 @@
       // after its callback has returned, without clearing valid credentials.
       let checkingSession = false;
       const leave = () => {
+        clearDashboardCache();
         document.body.inert = true;
         document.body.replaceChildren();
         location.replace(loginUrl);
@@ -120,7 +157,7 @@
         }
         if (response.status === 409) throw Object.assign(new Error('Another session saved again. Your edits are still open. Save to review the latest changes.'), {status: 409});
         if (response.status === 410) throw Object.assign(new Error('A draft file needs to be uploaded again. Please retry.'), {status: 410});
-        throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
+        throw Object.assign(new Error('The cloud draft request failed (' + response.status + '). Please retry.'), {status: response.status});
       }
       const body = await response.text();
       return body ? JSON.parse(body) : null;
@@ -235,11 +272,15 @@
             return persist();
           }
         }
-        PaperStishProject.connect(await readLatest(), async (revision, draft, base) => {
+        let writeGeneration = 0, writing = false, refreshPending = false, lastRefresh = 0;
+        const writer = async (revision, draft, base) => {
+          writeGeneration++; writing = true;
           document.body.inert = true;
           try {
             try {
               const next = await write(revision, draft);
+              if (dashboardPage) saveDashboardCache(owner, profileId, {revision: next, document: draft});
+              else clearDashboardCache();
               void cleanUnusedFiles();
               return next;
             }
@@ -256,15 +297,54 @@
               // A newer save while the dialog was open must go through review again.
               const next = await write(latest.revision, merged);
               if (next !== latest.revision + 1) throw new Error('Unexpected cloud revision.');
+              if (dashboardPage) saveDashboardCache(owner, profileId, {revision: next, document: merged});
+              else clearDashboardCache();
               void cleanUnusedFiles();
               return {revision: next, document: merged};
             }
-          } finally { document.body.inert = false; }
-        });
+          } finally { writing = false; document.body.inert = false; }
+        };
+        const cached = dashboardPage ? readDashboardCache(owner, profileId) : undefined;
+        const initial = cached !== undefined ? cached : await readLatest();
+        PaperStishProject.connect(initial, writer);
+        if (dashboardPage) {
+          if (cached === undefined) saveDashboardCache(owner, profileId, initial);
+          const refreshDashboard = async (force = false) => {
+            if (refreshPending || writing || (!force && Date.now() - lastRefresh < 30000)) return;
+            refreshPending = true; lastRefresh = Date.now();
+            const generation = writeGeneration;
+            try {
+              const latest = await readLatest();
+              if (generation !== writeGeneration || writing) return;
+              saveDashboardCache(owner, profileId, latest);
+              window.PaperStishCloud.acceptDashboardRefresh?.(latest, () => PaperStishProject.connect(latest, writer));
+              window.PaperStishCloud.dashboardConnection?.(true);
+            } catch (error) {
+              if (error.status === 401 || error.status === 403) {
+                clearDashboardCache();
+                document.body.inert = true;
+                document.body.replaceChildren();
+                location.replace(loginUrl);
+                return;
+              }
+              window.PaperStishCloud.dashboardConnection?.(false);
+            } finally { refreshPending = false; }
+          };
+          PaperStishCloud.refreshDashboard = refreshDashboard;
+          PaperStishCloud.cachedDashboard = cached !== undefined;
+        }
         void cleanUnusedFiles();
       }
     }
     ready = true;
+    if (dashboardPage) {
+      // Render first; only then revalidate the saved snapshot without hiding the page.
+      const refresh = () => { if (ready && !document.hidden) void PaperStishCloud.refreshDashboard?.(); };
+      window.addEventListener('online', () => { void PaperStishCloud.refreshDashboard?.(true); });
+      window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+      document.addEventListener('visibilitychange', refresh);
+      if (PaperStishCloud.cachedDashboard) setTimeout(() => { void PaperStishCloud.refreshDashboard?.(true); }, 0);
+    }
   } catch (error) {
     if (bootShell && window.psBootError) { window.psBootError(); return; }
     const note = document.createElement('p');
