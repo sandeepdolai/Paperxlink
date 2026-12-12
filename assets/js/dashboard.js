@@ -81,20 +81,16 @@ function psDomain(){psHead('Custom Domain','link','Settings','domain',false);$('
 function psDomainNext(){psHead('Custom Domain','link','Settings','domain-next',false);$('#panelBody').innerHTML=`<div class="ps-domain-hero"><div class="ps-address" style="justify-content:center">${icon('lock')}<span style="font:500 17px Arial;overflow-wrap:anywhere">${esc(psConfig.domain)}</span></div></div><div class="ps-domain-card"><strong>${esc(psMethods.find(m=>m[0]===psConfig.method)[1])}</strong><p class="ps-detailtext">${psConfig.method==='automatic'?esc(psConfig.provider):psConfig.method==='manual'?esc(psConfig.record):'Nameservers'} · ${psConfig.scope==='root'?'Root domain':'Subdomain'}</p><p class="ps-detailtext">Configuration saved locally. ${psConfig.method==='manual'?'DNS targets must be supplied by the hosting backend.':psConfig.method==='automatic'?'Provider authorization requires a backend integration.':'Nameserver delegation requires DNS hosting.'} This domain is not connected yet.</p></div><button class="ps-domain-continue" data-action="close">Back ${icon('back')}</button>`}
 
 // Profile settings use the existing settings heading, navigation and typography.
+let psProfilesCache=null;
 function psProfiles(){
  psHead('My Profiles','layers','Settings','settings-detail',false);
  const body=$('#panelBody'), api=window.PaperStishCloud?.profiles;
  body.innerHTML='<div class="ps-profile-page"><p class="ps-profile-note">Manage your private profiles.</p><div class="ps-profile-list" aria-live="polite"></div><button class="ps-profile-create" data-ps-page="create-profile">'+icon('plus')+' Create New Profile</button></div>';
  const list=body.querySelector('.ps-profile-list');
  if(!api){list.innerHTML='<p class="ps-profile-note">Sign in to manage cloud profiles.</p><a class="ps-profile-signin" href="auth.html">Go to sign in</a>';return;}
- list.setAttribute('aria-busy','true');
- const showSkeleton = setTimeout(()=>{
-  if(!list.isConnected||list.getAttribute('aria-busy')!=='true')return;
-  list.innerHTML='<div aria-hidden="true" class="ps-profile-loading-delayed">'+Array.from({length:3},()=>'<div class="ps-sk-row"><span class="ps-skeleton"></span><div><span class="ps-skeleton"></span><span class="ps-skeleton"></span></div></div>').join('')+'</div>';
- },150);
- api.list().then(rows=>{
-  clearTimeout(showSkeleton);
-  if(!list.isConnected)return;
+
+ let rows=psProfilesCache||[], selecting=false;
+ function showRows(){
   list.setAttribute('aria-busy','false');
   list.innerHTML=rows.map(row=>{
    const active=(row.profile_id??null)===(PaperStishCloud.profileId??null), id=row.profile_id||'default';
@@ -102,18 +98,31 @@ function psProfiles(){
    const sub=[row.label&&row.name&&row.label!==row.name?row.name:'',row.username?'@'+row.username:'Private draft'].filter(Boolean).join(' · ');
    return '<div class="ps-profile-entry"><button type="button" class="ps-profile-row" data-profile-select="'+esc(id)+'" '+(active?'aria-current="true" disabled':'')+'><span class="ps-profile-avatar">'+icon('user')+'</span><span class="ps-profile-info"><strong>'+esc(name)+'</strong><small>'+esc(sub)+'</small></span>'+(active?'<span class="ps-profile-active">'+icon('check')+' Active</span>':icon('chevron'))+'</button><button type="button" class="ps-profile-menu" data-profile-menu="'+esc(id)+'" aria-label="Manage '+esc(name)+'">'+icon('more')+'</button></div>';
   }).join('');
+
+ }
+ if(psProfilesCache)showRows();else{
+  list.setAttribute('aria-busy','true');
+  list.innerHTML='<div aria-hidden="true" class="ps-profile-loading-delayed">'+Array.from({length:3},()=>'<div class="ps-sk-row"><span class="ps-skeleton"></span><div><span class="ps-skeleton"></span><span class="ps-skeleton"></span></div></div>').join('')+'</div>';
+ }
   list.addEventListener('click',async event=>{
    const menu=event.target.closest('[data-profile-menu]');
    if(menu){const row=rows.find(x=>(x.profile_id||'default')===menu.dataset.profileMenu);if(row)psProfileManage(row);return}
-   const button=event.target.closest('[data-profile-select]');if(!button||button.disabled)return;
+   const button=event.target.closest('[data-profile-select]');if(!button||button.disabled||selecting)return;
+   selecting=true;
    const buttons=[...list.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);
    try{await api.select(button.dataset.profileSelect==='default'?null:button.dataset.profileSelect)}
-   catch(err){buttons.forEach(b=>b.disabled=false);notify(err.message||'Could not switch profiles.')}
+   catch(err){selecting=false;buttons.forEach(b=>b.disabled=false);notify(err.message||'Could not switch profiles.')}
   });
+
+ api.list().then(latest=>{
+  if(!list.isConnected)return;
+  psProfilesCache=latest;
+  if(selecting)return;
+  if(JSON.stringify(latest)!==JSON.stringify(rows)||list.getAttribute('aria-busy')==='true'){rows=latest;showRows()}
  }).catch(err=>{
-  clearTimeout(showSkeleton);
   if(!list.isConnected)return;
   list.setAttribute('aria-busy','false');
+  if(psProfilesCache){notify('Showing your last loaded profiles. Reopen to retry.');return;}
   list.innerHTML='<p class="ps-profile-note">'+esc(err.message||'Could not load profiles.')+'</p><button class="ps-profile-signin" data-ps-page="profiles">Try again</button>';
  });
 }
@@ -147,6 +156,7 @@ function psManageOperation(){
    if(deleting){await api.remove(row.profile_id,row.revision);if(PaperStishCloud.profileId===row.profile_id){await api.select(null);return}}
    else if(duplicating){const id=await api.duplicate(row.profile_id,attempt.id,label);await api.select(id);return}
    else await api.rename(row.profile_id,label);
+   psProfilesCache=null;
    if(form.isConnected){section='ps-profiles';returnStack=returnStack.filter(x=>!['ps-profiles','ps-manage-profile','ps-profile-operation'].includes(x.section));renderPanel();displayScreen('editor')}
   }catch(err){message.textContent=err.message||'Could not complete this operation. Reopen My Profiles to refresh.';message.hidden=false;button.disabled=false;if(input)input.disabled=false;busy=false}
  });
