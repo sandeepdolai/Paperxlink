@@ -103,10 +103,10 @@ end;
 $$;
 create function paperstish_private.delete_profile_analytics() returns trigger
 language plpgsql security definer set search_path='' as $$
-declare id uuid;
+declare deleted_profile uuid;
 begin
- if tg_table_name='additional_profile_drafts' then id:=old.profile_id; end if;
- delete from paperstish_private.analytics_visits where owner_id=old.owner_id and profile_id is not distinct from id;
+ if tg_table_name='additional_profile_drafts' then deleted_profile:=old.profile_id; end if;
+ delete from paperstish_private.analytics_visits v where v.owner_id=old.owner_id and v.profile_id is not distinct from deleted_profile;
  return old;
 end;
 $$;
