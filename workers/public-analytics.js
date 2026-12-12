@@ -50,11 +50,21 @@ export async function analyticsRPC(config,secret,name,args){
  if(!response.ok)throw Error('Analytics request failed: '+response.status);
  return response.json();
 }
+// The edge supplies the address. Never forward it, the raw browser string or
+// the resulting private digest to a click URL, client or application log.
+export async function visitorDigest(request,secret,slug){
+ const address=request.headers.get('CF-Connecting-IP');
+ if(!address||!secret||!shouldTrack(request))return null;
+ const input=JSON.stringify(['visitor-v1',slug,address,request.headers.get('User-Agent')]);
+ const hash=await crypto.subtle.sign('HMAC',await keyFor(secret),encoder.encode(input));
+ return b64(new Uint8Array(hash));
+}
 export async function beginVisit(request,config,secret,slug){
  if(!secret||!shouldTrack(request))return null;
  const visit=crypto.randomUUID(),d=dimensions(request);
  try{
-  const ok=await analyticsRPC(config,secret,'record_analytics_view',{p_slug:slug,p_visit:visit,p_source:d.source,p_country:d.country,p_device:d.device});
+  const digest=await visitorDigest(request,secret,slug);
+  const ok=await analyticsRPC(config,secret,'record_analytics_view',{p_visitor:digest,p_slug:slug,p_visit:visit,p_source:d.source,p_country:d.country,p_device:d.device});
   return ok?{slug,visit,at:Date.now()}:null;
  }catch{console.warn('Public analytics unavailable');return null}
 }

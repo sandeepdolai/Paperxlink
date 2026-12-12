@@ -635,7 +635,7 @@ def main():
         if public_key.count('.') == 2:
             headers['Authorization']='Bearer '+public_key
         visit=str(uuid4())
-        assert api(endpoint+'/rest/v1/rpc/record_analytics_view',{'p_token':token,'p_slug':slug,'p_visit':visit,'p_source':'Instagram','p_country':'IN','p_device':'Mobile'},headers)
+        assert api(endpoint+'/rest/v1/rpc/record_analytics_view',{'p_token':token,'p_slug':slug,'p_visit':visit,'p_source':'Instagram','p_country':'IN','p_device':'Mobile','p_visitor':'A'*43},headers)
         assert api(endpoint+'/rest/v1/rpc/record_analytics_click',{'p_token':token,'p_slug':slug,'p_visit':visit,'p_link_key':'outbound:1','p_label':'Analytics test link'},headers)
         page.goto(base+'/home/analytics')
         expect(page.locator('#analyticsView .analytics-metric b')).to_have_text(['1','1','1','100.0%'])

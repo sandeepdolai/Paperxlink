@@ -208,3 +208,22 @@ body #editor[data-reference=links] .ref-bottom,body #editor[data-reference=conte
 .analytics-breakdown-track{grid-column:1/-1;background:#e6e6e8;border-radius:8px;height:5px;overflow:hidden}
 .analytics-breakdown-track i{display:block;background:#2762ee;border-radius:8px;height:100%}
 #analyticsVisitors:has(.analytics-breakdown-row){display:block;min-height:0}
+#analyticsView .analytics-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 14px}
+#analyticsStatus{margin:0;color:#626269}
+#analyticsExport{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:40px;padding:0 13px;border-radius:22px;border:0;background:#f2f2f5;color:#19191d;font:600 13px var(--sans);cursor:pointer}
+#analyticsExport:hover:not(:disabled){background:#e6e6eb}
+#analyticsExport:disabled{opacity:.55;cursor:default}
+#clickedVisits{font-size:12px;color:#61616b}
+#clickedVisits:empty{display:none}
+#analyticsView .analytics-metric b{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#analyticsView .analytics-link span{min-width:0;overflow-wrap:anywhere}
+#analyticsView .analytics-link svg,#analyticsView .link-metric{flex:none}
+.analytics-note{font:400 13px/1.55 var(--sans);color:#61616b;margin:8px 0 18px;max-width:68ch}
+.analytics-note summary{cursor:pointer;font-weight:500;padding:6px 0}
+@media(max-width:480px){#analyticsView .analytics-chart .analytics-tabs button{padding-inline:10px}#analyticsView .analytics-metric{gap:6px}#analyticsView .analytics-metric b{font-size:clamp(23px,7vw,30px)}}
+.analytics-rate{display:flex;gap:4px 8px;align-items:baseline;flex-wrap:wrap}
+.analytics-note summary{list-style:none}
+.analytics-note summary::-webkit-details-marker{display:none}
+.analytics-note summary::before{content:"";display:inline-block;width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(-45deg);margin:0 9px 1px 2px}
+.analytics-note[open] summary::before{transform:rotate(45deg);margin-bottom:3px}
+#analyticsView .analytics-head select{appearance:none;padding-right:27px;background:#f5f5f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23555' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center no-repeat}

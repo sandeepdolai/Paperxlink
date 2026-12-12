@@ -189,7 +189,9 @@
         location.replace(homeUrl);
       };
       PaperStishCloud.profileId = profileId;
-      PaperStishCloud.analytics = days => rpc('analytics_summary', {p_profile_id:profileId,p_days:days});
+      PaperStishCloud.analytics = days => request('rpc/analytics_summary', {
+        method:'POST',body:JSON.stringify({p_profile_id:profileId,p_days:days}),signal:AbortSignal.timeout(15000)
+      });
       // Public publication is a separate explicit action. The RPC validates the
       // current saved revision and username against the authenticated owner.
       PaperStishCloud.publication = {
