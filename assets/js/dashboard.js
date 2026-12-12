@@ -81,11 +81,14 @@ function psProfiles(){
  api.list().then(rows=>{
   if(!list.isConnected)return;
   list.innerHTML=rows.map(row=>{
-   const active=(row.profile_id??null)===(PaperStishCloud.profileId??null);
-   const name=row.name||row.label||'My page';
-   return '<button type="button" class="ps-profile-row" data-profile-select="'+esc(row.profile_id||'default')+'" '+(active?'aria-current="true" disabled':'')+'><span class="ps-profile-avatar">'+icon('user')+'</span><span class="ps-profile-info"><strong>'+esc(name)+'</strong><small>'+esc(row.username?'@'+row.username:'Private draft')+'</small></span>'+(active?'<span class="ps-profile-active">'+icon('check')+' Active</span>':icon('chevron'))+'</button>';
+   const active=(row.profile_id??null)===(PaperStishCloud.profileId??null), id=row.profile_id||'default';
+   const name=row.label||row.name||'My page';
+   const sub=[row.label&&row.name&&row.label!==row.name?row.name:'',row.username?'@'+row.username:'Private draft'].filter(Boolean).join(' · ');
+   return '<div class="ps-profile-entry"><button type="button" class="ps-profile-row" data-profile-select="'+esc(id)+'" '+(active?'aria-current="true" disabled':'')+'><span class="ps-profile-avatar">'+icon('user')+'</span><span class="ps-profile-info"><strong>'+esc(name)+'</strong><small>'+esc(sub)+'</small></span>'+(active?'<span class="ps-profile-active">'+icon('check')+' Active</span>':icon('chevron'))+'</button><button type="button" class="ps-profile-menu" data-profile-menu="'+esc(id)+'" aria-label="Manage '+esc(name)+'">'+icon('more')+'</button></div>';
   }).join('');
   list.addEventListener('click',async event=>{
+   const menu=event.target.closest('[data-profile-menu]');
+   if(menu){const row=rows.find(x=>(x.profile_id||'default')===menu.dataset.profileMenu);if(row)psProfileManage(row);return}
    const button=event.target.closest('[data-profile-select]');if(!button||button.disabled)return;
    const buttons=[...list.querySelectorAll('button:not(:disabled)')];buttons.forEach(b=>b.disabled=true);
    try{await api.select(button.dataset.profileSelect==='default'?null:button.dataset.profileSelect)}
@@ -94,6 +97,40 @@ function psProfiles(){
  }).catch(err=>{
   if(!list.isConnected)return;
   list.innerHTML='<p class="ps-profile-note">'+esc(err.message||'Could not load profiles.')+'</p><button class="ps-profile-signin" data-ps-page="profiles">Try again</button>';
+ });
+}
+let psManagedProfile=null,psProfileOperation='';
+function psProfileManage(row){psManagedProfile=row;openPanel('ps-manage-profile')}
+function psManageProfile(){
+ const row=psManagedProfile;
+ if(!row)return psProfiles();
+ psHead('Manage Profile','layers','My Profiles','settings-detail',false);
+ const name=row.label||row.name||'My page';
+ $('#panelBody').innerHTML='<div class="ps-profile-page"><div class="ps-profile-summary"><strong>'+esc(name)+'</strong><p class="ps-profile-note">'+esc(row.username?'@'+row.username:'Private draft')+'</p></div><div class="ps-profile-manage-actions">'+(row.profile_id?'<button data-profile-op="rename">'+icon('edit')+'<span>Rename</span>'+icon('chevron')+'</button>':'<p class="ps-profile-note">Your original profile is protected. Edit its display name in Account Details.</p>')+(row.revision?'<button data-profile-op="duplicate">'+icon('copy')+'<span>Duplicate</span>'+icon('chevron')+'</button>':'<p class="ps-profile-note">Save your original profile before duplicating it.</p>')+(row.profile_id?'<button class="ps-profile-danger" data-profile-op="delete">'+icon('trash')+'<span>Delete Profile</span>'+icon('chevron')+'</button>':'')+'</div></div>';
+ $('#panelBody').querySelectorAll('[data-profile-op]').forEach(b=>b.addEventListener('click',()=>{psProfileOperation=b.dataset.profileOp;openPanel('ps-profile-operation')}));
+}
+function psManageOperation(){
+ const row=psManagedProfile, op=psProfileOperation, api=window.PaperStishCloud?.profiles;
+ if(!row||!api||!['rename','duplicate','delete'].includes(op))return psProfiles();
+ const name=row.label||row.name||'My page', deleting=op==='delete', duplicating=op==='duplicate';
+ const title=deleting?'Delete Profile':duplicating?'Duplicate Profile':'Rename Profile';
+ psHead(title,deleting?'trash':duplicating?'copy':'edit','Manage Profile','settings-detail',false);
+ const body=$('#panelBody');
+ body.innerHTML='<form class="ps-profile-page ps-profile-form">'+(deleting?'<p>Delete <strong>'+esc(name)+'</strong>?</p><p class="ps-profile-note">This permanently removes this private profile and its saved design and links. Other profiles will not be affected.</p>': '<label class="field">Profile label<input name="label" required maxlength="80" value="'+esc(duplicating?(name.slice(0,75)+' copy'):name)+'"></label><p class="ps-profile-note">'+(duplicating?'The copied profile will have its own design and links, but no username or domain.':'This changes the name in My Profiles, not the display name on your page.')+'</p>')+'<p class="ps-profile-error" role="status" hidden></p><button type="submit" class="ps-profile-create'+(deleting?' ps-profile-delete':'')+'">'+title+'</button><button type="button" class="ps-profile-signin" data-action="close">Cancel</button></form>';
+ const form=body.querySelector('form'), button=form.querySelector('[type=submit]'), message=form.querySelector('[role=status]');
+ let busy=false, attempt=null;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(busy)return;
+  const label=deleting?'':form.elements.label.value.trim();
+  if(!deleting&&!label){message.textContent='Enter a profile label.';message.hidden=false;return}
+  if(!attempt||attempt.label!==label)attempt={label,id:crypto.randomUUID()};
+  busy=true;button.disabled=true;message.hidden=true;const input=form.querySelector('input');if(input)input.disabled=true;
+  try{
+   if(deleting){await api.remove(row.profile_id,row.revision);if(PaperStishCloud.profileId===row.profile_id){await api.select(null);return}}
+   else if(duplicating){const id=await api.duplicate(row.profile_id,attempt.id,label);await api.select(id);return}
+   else await api.rename(row.profile_id,label);
+   if(form.isConnected){section='ps-profiles';returnStack=returnStack.filter(x=>!['ps-profiles','ps-manage-profile','ps-profile-operation'].includes(x.section));renderPanel();displayScreen('editor')}
+  }catch(err){message.textContent=err.message||'Could not complete this operation. Reopen My Profiles to refresh.';message.hidden=false;button.disabled=false;if(input)input.disabled=false;busy=false}
  });
 }
 function psCreateProfile(){
@@ -116,7 +153,7 @@ function psCreateProfile(){
  });
 }
 
-function psDetail(k){if(k==='profiles')return psProfiles();if(k==='create-profile')return psCreateProfile();let [title,i]=psSettingsPages[k]||['Settings','gear'];psHead(title,i,'Settings','settings-detail',false);let h='';const msg={security:window.PaperStishCloud?'You are signed in to PaperStish.':'Authentication is not connected in this frontend.',qr:'A published page URL is needed before creating a shareable QR code.',embed:'Publish your page to obtain a working embed URL.',appearance:'Light is the current appearance.',language:'English is the currently available language.',support:'A support contact has not been configured.',privacy:'The production privacy policy has not been supplied.',terms:'The production terms of service have not been supplied.',signout:'There is no authenticated session in this local frontend.'};h=`<div class="ps-domain-card"><p class="ps-detailtext">${msg[k]||'Account settings'}</p></div>`;if(k==='settings-menu')h=psGroup('Settings',psRow('Account Details','user','profile')+psRow('Custom Domain','link','domain'));$('#panelBody').innerHTML=h}
+function psDetail(k){if(k==='profiles')return psProfiles();if(k==='manage-profile')return psManageProfile();if(k==='profile-operation')return psManageOperation();if(k==='create-profile')return psCreateProfile();let [title,i]=psSettingsPages[k]||['Settings','gear'];psHead(title,i,'Settings','settings-detail',false);let h='';const msg={security:window.PaperStishCloud?'You are signed in to PaperStish.':'Authentication is not connected in this frontend.',qr:'A published page URL is needed before creating a shareable QR code.',embed:'Publish your page to obtain a working embed URL.',appearance:'Light is the current appearance.',language:'English is the currently available language.',support:'A support contact has not been configured.',privacy:'The production privacy policy has not been supplied.',terms:'The production terms of service have not been supplied.',signout:'There is no authenticated session in this local frontend.'};h=`<div class="ps-domain-card"><p class="ps-detailtext">${msg[k]||'Account settings'}</p></div>`;if(k==='settings-menu')h=psGroup('Settings',psRow('Account Details','user','profile')+psRow('Custom Domain','link','domain'));$('#panelBody').innerHTML=h}
 renderPanel=function(){if(section==='account')return psSettings();if(section==='domain')return psDomain();if(section==='domain-next')return psDomainNext();if(section?.startsWith('ps-'))return psDetail(section.slice(3));return psPreviousRender()};
 displayScreen=function(mode){psPreviousDisplay(mode);document.body.dataset.psSpecial=mode==='main'&&currentView==='Analytics'?'analytics':mode==='editor'?(section?.startsWith('ps-')?'settings-detail':section||''):''};
 document.addEventListener('input',e=>{if(e.target.id==='psDomainName')psConfig.domain=e.target.value});document.addEventListener('change',e=>{if(e.target.id==='psProvider'){psConfig.provider=e.target.value;psConfig.method='automatic';psStore();psDomain()}});
