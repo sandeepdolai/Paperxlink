@@ -2,6 +2,7 @@ import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import { addSubscriptionLoader } from './subscription-loader.mjs';
 
 const tailwindTag='<script src="https://cdn.tailwindcss.com/3.4.17"></script>';
 const dodoTag='<script src="https://cdn.jsdelivr.net/npm/dodopayments-checkout@2.0.0/dist/index.js" defer></script>';
@@ -16,13 +17,13 @@ const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'
 export function integrateSubscription(source,styles){
  for(const anchor of [tailwindTag,dodoTag,"if (params.get('upgrade') === 'success') {","<head>"])if(!source.includes(anchor))throw new Error('Subscription source mismatch: '+anchor);
  if(!configPattern.test(source))throw new Error('Missing original Tailwind configuration');
- return source
+ return addSubscriptionLoader(source
  .replace(tailwindTag,()=>'<style id="ps-compiled-tailwind">'+styles+'</style>')
  .replace(dodoTag,'')
  .replace(configPattern,'')
  .replace('</head>',()=>responsiveFix+'</head>')
  .replace('<head>','<head>'+policy+host)
- .replace("if (params.get('upgrade') === 'success') {","if (false && params.get('upgrade') === 'success') {");
+ .replace("if (params.get('upgrade') === 'success') {","if (false && params.get('upgrade') === 'success') {"));
 }
 export async function compileSubscription(output){
  const target=path.join(output,'assets/subscription/index.html');
