@@ -4,6 +4,8 @@
   "workers_dev": true,
   "assets": {
     "directory": "./dist",
-    "html_handling": "none"
-  }
+    "html_handling": "none",
+    "binding": "ASSETS"
+  },
+  "main": "workers/public-profile.js"
 }
