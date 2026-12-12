@@ -91,3 +91,23 @@ test('fresh profiles use a neutral solid background, while explicitly saved wall
  eq(api.open('editor').state.wall,selected.state.wall);
  assert.equal(api.open('dashboard').state.background,'sky');
 });
+
+test('derived default avatars use silhouette, safe Unicode initials, and uploaded photos take priority',()=>{
+ const {api,values}=make();
+ const svg=value=>decodeURIComponent(value.replace('data:image/svg+xml,',''));
+ const empty=api.avatar('','');
+ assert.match(svg(empty),/<circle/);
+ assert.doesNotMatch(svg(empty),/<text/);
+ assert.equal(api.avatarInitials('  Sandip   Dolai  '),'SD');
+ assert.equal(api.avatarInitials('single'),'S');
+ assert.equal(api.avatarInitials('✨'),'');
+ assert.equal(api.avatarInitials('সন্দীপ দোলাই'),'সদো');
+ assert.match(svg(api.avatar('','Ada Lovelace')),/>AL<\/text>/);
+ assert.doesNotMatch(svg(api.avatar('','<script> alert(1) </script>')),/<script>/);
+ const uploaded='data:image/png;base64,YWJj';
+ assert.equal(api.avatar(uploaded,'Ada Lovelace'),uploaded);
+ assert.equal(api.avatar('assets/images/dashboard-1.jpg','Ada'),'assets/images/dashboard-1.jpg');
+ assert.equal(api.open('dashboard').state.avatar,'');
+ assert.equal(api.open('editor').state.image,'');
+ assert.equal(values.has(api.key),false);
+});
