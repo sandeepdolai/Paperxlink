@@ -45,15 +45,18 @@ export async function configureCloud(output, pages) {
     const clean = process.env.PAPERSTISH_CLEAN_ROUTES === '1';
     // The auth source has an implicit head/body; normalize it before inserting the shell.
     if (page === 'auth.html') html = html.replace(/(<html[^>]*>)/i, '$1<head>').replace('<main id="app">','</head><body><main id="app">').replace('</html>','</body></html>');
-    html = html.replace(/<head>/i, '<head>' + (clean ? '<base href="/">' : '') + '<link rel="stylesheet" href="assets/css/skeleton.css">');
-    html = html.replace(/<body>/i, '<body data-ps-loading>' + loadingShell(page, clean));
+    // The standalone editor must retain its original startup UI. Only the
+    // dashboard and auth pages receive loading markup or skeleton styles.
+    const useSkeleton = page !== 'profile-editor.html';
+    html = html.replace(/<head>/i, '<head>' + (clean ? '<base href="/">' : '') + (useSkeleton ? '<link rel="stylesheet" href="assets/css/skeleton.css">' : ''));
+    if (useSkeleton) html = html.replace(/<body>/i, '<body data-ps-loading>' + loadingShell(page, clean));
     const scripts = [];
     const stripped = html.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (_, src) => {
       scripts.push(src);
       return '';
     });
-    const boot = '<script src="assets/cloud/config.js" onerror="window.psBootError()"></script><script src="assets/cloud/supabase.js" onerror="window.psBootError()"></script>' +
-      '<script src="assets/js/cloud-session.js" onerror="window.psBootError()" data-page="' + page + '" data-scripts="' + scripts.join(' ') + '"></script>';
+    const boot = '<script src="assets/cloud/config.js" onerror="window.psBootError?.()"></script><script src="assets/cloud/supabase.js" onerror="window.psBootError?.()"></script>' +
+      '<script src="assets/js/cloud-session.js" onerror="window.psBootError?.()" data-page="' + page + '" data-scripts="' + scripts.join(' ') + '"></script>';
     await writeFile(target, stripped.replace(/<\/(body|html)>/i, boot + '$&'));
   }
 }
