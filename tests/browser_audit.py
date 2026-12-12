@@ -158,6 +158,7 @@ def check_dashboard(page, label, check, out):
             page.emulate_media(reduced_motion='reduce')
     check(label+' dashboard button motion with standard preferences', dashboard_motion)
     check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
+    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def analytics_empty():
         page.locator('.home-stat').click(timeout=5000)
@@ -215,6 +216,7 @@ def check_dashboard(page, label, check, out):
 
 def check_editor(page, label, check, results, base):
     check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    check(label+' editor default profile photo',lambda:page.locator('#scroll .hero img').evaluate("(img) => img.complete && img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle')"))
     def open_preview():
         page.get_by_role('button', name='Preview as a visitor').click()
         expect(page.locator('#pvback')).to_be_visible()
