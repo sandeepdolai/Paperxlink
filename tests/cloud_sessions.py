@@ -1,5 +1,6 @@
 """Browser integration checks against a disposable local Supabase stack."""
 
+import csv
 import hashlib
 import json
 import os
@@ -639,6 +640,16 @@ def main():
         assert api(endpoint+'/rest/v1/rpc/record_analytics_click',{'p_token':token,'p_slug':slug,'p_visit':visit,'p_link_key':'outbound:1','p_label':'Analytics test link'},headers)
         page.goto(base+'/home/analytics')
         expect(page.locator('#analyticsView .analytics-metric b')).to_have_text(['1','1','1','100.0%'])
+        expect(page.locator('#clickedVisits')).to_have_text('1 clicked visit')
+        page.locator('[data-analytics-tab="unique_visitors"]').click()
+        expect(page.locator('.analytics-chart-value')).to_contain_text('1 estimated visitor')
+        with page.expect_download() as export:
+            page.locator('#analyticsExport').click()
+        with export.value.path().open(encoding='utf-8-sig', newline='') as report:
+            rows = list(csv.reader(report))
+        assert rows[1][2:] == ['1','1','1','1','1','100.0']
+        assert len([r for r in rows if r[0]=='Daily (UTC)']) == 7
+        assert any(r[0]=='Link' and r[1]=='Analytics test link' and r[5]=='1' for r in rows)
         expect(page.locator('#analyticsSources')).to_contain_text('Instagram')
         expect(page.locator('#analyticsVisitors')).to_contain_text('India')
         expect(page.locator('#analyticsLinks')).to_contain_text('Analytics test link')

@@ -124,7 +124,7 @@ function drawAnalytics(){
   const line=points.map(p=>p.join(',')).join(' ');
   plot.innerHTML='<svg class="analytics-real-chart" viewBox="0 0 320 148" preserveAspectRatio="none" role="img" aria-label="'+esc(caption+' by day, UTC')+'"><polygon points="12,134 '+line+' 308,134" fill="#2762EE" opacity=".09"/><polyline points="'+line+'" fill="none" stroke="#2762EE" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/><line class="ps-chart-crosshair" x1="308" x2="308" y1="8" y2="134" stroke="#2762EE" stroke-dasharray="3 4"/><circle class="ps-chart-dot" cx="'+points.at(-1)[0]+'" cy="'+points.at(-1)[1]+'" r="4" fill="#2762EE" stroke="white" stroke-width="2"/></svg><div class="analytics-chart-value" aria-live="polite"></div>';
   const svg=plot.querySelector('svg'),label=plot.querySelector('.analytics-chart-value');
-  const show=i=>{const point=points[i];const cross=svg.querySelector('.ps-chart-crosshair'),dot=svg.querySelector('.ps-chart-dot');cross.setAttribute('x1',point[0]);cross.setAttribute('x2',point[0]);dot.setAttribute('cx',point[0]);dot.setAttribute('cy',point[1]);label.textContent=daily[i].day+' · '+(daily[i][metric]==null?'Unavailable':analyticsNumber(values[i])+' '+caption)};
+  const show=i=>{const point=points[i];const cross=svg.querySelector('.ps-chart-crosshair'),dot=svg.querySelector('.ps-chart-dot');cross.setAttribute('x1',point[0]);cross.setAttribute('x2',point[0]);dot.setAttribute('cx',point[0]);dot.setAttribute('cy',point[1]);label.textContent=daily[i].day+' · '+(daily[i][metric]==null?'Unavailable':analyticsNumber(values[i])+' '+(values[i]===1?caption.slice(0,-1):caption))};
   show(values.length-1);
   svg.addEventListener('pointermove',event=>{const rect=svg.getBoundingClientRect();const i=Math.round(((event.clientX-rect.left)/rect.width*320-12)/296*(values.length-1));show(Math.max(0,Math.min(values.length-1,i)))});
   svg.setAttribute('tabindex','0');let index=values.length-1;
@@ -206,8 +206,11 @@ async function renderAnalytics(background=false){
   if(days===7){++homeViewsRequest;showHomeViews(data.views)}
   exportButton.disabled=false;
   const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  status.textContent=data.views?'Updated '+time+' · Refreshes every 30s':'No visits yet · Refreshes every 30s';
-  if(data.measured_views<data.views)status.textContent+=' · Visitor estimate covers '+analyticsNumber(data.measured_views)+' of '+analyticsNumber(data.views)+' views';
+  status.textContent=data.views?'Updated '+time:'No visits yet';
+  const cadence=document.createElement('span');
+  cadence.textContent='Refreshes every 30s';
+  status.append(cadence);
+  if(data.measured_views<data.views)status.append(' · Visitor estimate covers '+analyticsNumber(data.measured_views)+' of '+analyticsNumber(data.views)+' views');
  }catch{
   if(request!==analyticsRequest)return;
   if(!analyticsData){
