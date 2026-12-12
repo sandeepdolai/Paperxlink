@@ -14,6 +14,8 @@
   const authPage = page === 'auth.html';
   const scripts = boot.dataset.scripts.split(' ');
   const authUrl = new URL('auth.html', document.baseURI).href;
+  const homeUrl = config.cleanRoutes ? '/home' : 'index.html';
+  const loginUrl = config.cleanRoutes ? '/login' : authUrl;
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -51,8 +53,8 @@
         : 'Sign-in could not be completed. Start a new sign-in attempt.';
       history.replaceState(null, '', authUrl);
     }
-    if (authPage && active) return location.replace('index.html');
-    if (!authPage && !active) return location.replace(authUrl);
+    if (authPage && active) return location.replace(homeUrl);
+    if (!authPage && !active) return location.replace(loginUrl);
     const owner = active?.user.id;
     window.PaperStishCloud = {auth: client.auth, authUrl, signInNotice, owner, providers: active?.user.app_metadata?.providers || []};
     if (!authPage) {
@@ -62,7 +64,7 @@
       const leave = () => {
         document.body.inert = true;
         document.body.replaceChildren();
-        location.replace(authUrl);
+        location.replace(loginUrl);
       };
       const recheck = async () => {
         if (checkingSession) return;
@@ -130,7 +132,7 @@
           if (rows.length !== 1) throw new Error('Profile unavailable. Refresh your profiles.');
           sessionStorage.setItem(profileKey, id);
         } else sessionStorage.removeItem(profileKey);
-        location.replace('index.html');
+        location.replace(homeUrl);
       };
       PaperStishCloud.profileId = profileId;
       PaperStishCloud.profiles = {
