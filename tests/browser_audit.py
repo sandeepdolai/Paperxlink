@@ -18,16 +18,34 @@ VIEWPORTS = [(320, 720), (390, 844), (768, 1024), (1440, 900)]
 
 
 @contextmanager
-def serve_build():
+def serve_build(clean_routes=False):
     # Serve only the build under a project prefix, as on GitHub Pages.
     with TemporaryDirectory() as directory:
-        shutil.copytree(ROOT / 'dist', Path(directory) / 'Paperxlink')
-        handler = partial(SimpleHTTPRequestHandler, directory=directory)
+        destination = Path(directory) if clean_routes else Path(directory) / 'Paperxlink'
+        shutil.copytree(ROOT / 'dist', destination, dirs_exist_ok=clean_routes)
+        if clean_routes:
+            rules = dict((src, (dst, int(code))) for src, dst, code in (line.split() for line in (destination / '_redirects').read_text().splitlines() if line.strip()))
+            class RouteHandler(SimpleHTTPRequestHandler):
+                def do_GET(self):
+                    from urllib.parse import urlsplit
+                    route = urlsplit(self.path).path
+                    if route in rules:
+                        target, status = rules[route]
+                        if status == 302:
+                            self.send_response(status)
+                            self.send_header('Location', target)
+                            self.end_headers()
+                            return
+                        self.path = target
+                    super().do_GET()
+            handler = partial(RouteHandler, directory=directory)
+        else:
+            handler = partial(SimpleHTTPRequestHandler, directory=directory)
         with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                yield f'http://127.0.0.1:{server.server_port}/Paperxlink'
+                yield f'http://127.0.0.1:{server.server_port}' + ('' if clean_routes else '/Paperxlink')
             finally:
                 server.shutdown()
                 thread.join()
