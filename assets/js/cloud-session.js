@@ -192,10 +192,10 @@
       PaperStishCloud.profiles = {
         list: async () => {
           const [original, additional] = await Promise.all([
-            request('profile_drafts?select=revision,name:document->dashboard->>name,username:document->dashboard->>username&owner_id=eq.' + encodeURIComponent(owner)),
-            request('additional_profile_drafts?select=profile_id,revision,label,name:document->dashboard->>name,username:document->dashboard->>username&order=created_at.asc')
+            request('profile_drafts?select=revision,name:document->dashboard->>name,username:document->dashboard->>username,avatar:document->dashboard->>avatar&owner_id=eq.' + encodeURIComponent(owner)),
+            request('additional_profile_drafts?select=profile_id,revision,label,name:document->dashboard->>name,username:document->dashboard->>username,avatar:document->dashboard->>avatar&order=created_at.asc')
           ]);
-          return [{profile_id: null, revision: original[0]?.revision ?? 0, name: original[0]?.name || 'My page', username: original[0]?.username || ''}, ...additional];
+          return [{profile_id: null, revision: original[0]?.revision ?? 0, name: original[0]?.name || 'My page', username: original[0]?.username || '', avatar: original[0]?.avatar || ''}, ...additional];
         },
         create: async (id, name, username) => {
           const dashboard = {...PaperStishProject.defaults('dashboard'), name, username};
