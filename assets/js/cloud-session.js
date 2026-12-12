@@ -49,7 +49,10 @@
     }
   }
 
-  document.body.inert = true;
+  const bootShell = document.getElementById('ps-boot');
+  const gated = [...document.body.children].filter(el => el !== bootShell && el.tagName !== 'SCRIPT' && !el.inert);
+  gated.forEach(el => {el.inert = true});
+  let ready = false;
   try {
     const active = await session();
     let signInNotice = '';
@@ -261,12 +264,20 @@
         void cleanUnusedFiles();
       }
     }
+    ready = true;
   } catch (error) {
+    if (bootShell && window.psBootError) { window.psBootError(); return; }
     const note = document.createElement('p');
     note.textContent = transient(error) ? 'Could not reconnect to your account. Check your connection and retry. Your session has not been cleared by PaperStish.' : (error.message || 'Could not open your account.');
     const retry = document.createElement('button');
     retry.textContent = 'Retry';
     retry.onclick = () => location.reload();
     document.body.replaceChildren(note, retry);
-  } finally { document.body.inert = false; }
+  } finally {
+    if (ready) {
+      gated.forEach(el => {el.inert = false});
+      bootShell?.remove();
+      document.body.removeAttribute('data-ps-loading');
+    } else if (!bootShell) { gated.forEach(el => {el.inert = false}); }
+  }
 })(document.currentScript);
