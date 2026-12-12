@@ -411,7 +411,7 @@ function openSheet(k,keep){tab=k;$('sheet').classList.toggle('ps-sticker-sheet',
 $('qs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)openSheet(b.dataset.go)});
 $('sb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openSheet(g.dataset.go)});
 const DESK=()=>window.matchMedia('(min-width:820px)').matches;
-function closeSheet(){if(cvOn){cvOn=false;selC=null;renderPage()}tab=null;$('sheet').classList.remove('ps-sticker-sheet');$('stage').classList.remove('ps-sticker-open');skRender();$('sheet').classList.remove('show');$('stage').classList.remove('open');renderTb();if(DESK()&&!preview)openSheet('design')}
+function closeSheet(){if(cvOn){cvOn=false;selC=null;renderPage()}tab=null;/* Keep the outgoing sheet appearance until the next panel opens. */$('stage').classList.remove('ps-sticker-open');skRender();$('sheet').classList.remove('show');$('stage').classList.remove('open');renderTb();if(DESK()&&!preview)openSheet('design')}
 const refresh=()=>{save();renderPage();if(tab){const st=$('sb').scrollTop;openSheet(tab,true);$('sb').scrollTop=st}};
 const light=()=>{save();renderPage()};
 
