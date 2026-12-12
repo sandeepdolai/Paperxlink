@@ -48,6 +48,11 @@ test('manifest matches production files and copied source bytes',async()=>{
    const html=b.toString('utf8');
    assert.ok(html.includes('src="assets/js/cloud-session.js"'),p);
    for(const script of html.match(/data-scripts="([^"]+)"/)[1].split(' '))await exists(path.join(dist,script));
+  }else if(p==='assets/subscription/index.html'){
+   const source=await readFile(path.join(root,p),'utf8');
+   const html=b.toString('utf8');
+   assert.match(html,/<style id="ps-compiled-tailwind">/);
+   assert.equal(html.replace(/<style id="ps-compiled-tailwind">[\s\S]*?<\/style>/,'<!-- PS_COMPILED_TAILWIND -->'),source);
   }else if(p==='index.html'){
    const source=await readFile(path.join(root,p),'utf8');
    const expected=source.replace(/(<nav\b[^>]*id="(?:desktopNav|mobileNav)"[^>]*>)<\/nav>/g,'$1'+dashboardNavMarkup(process.env.PAPERSTISH_CLEAN_ROUTES==='1')+'</nav>');
@@ -68,4 +73,18 @@ test('standalone profile editor never receives the dashboard skeleton',async()=>
  assert.match(dashboard,/data-ps-pending/);
  assert.match(dashboard,/setTimeout\(/);
  assert.match(dashboard,/,150\)/);
+});
+
+test('original subscription artwork and isolated preview survive build; no simulated payment',async()=>{
+ const html=await read('assets/subscription/index.html');
+ assert.match(html,/data:image\/jpeg;base64,[A-Za-z0-9+/=]{49608}"/);
+ assert.match(html,/id="ps-compiled-tailwind"/);
+ assert.match(html,/Coming soon/);
+ assert.match(html,/script-src 'unsafe-inline'/);
+ assert.match(html,/connect-src 'none'/);
+ assert.doesNotMatch(html,/cdn\.tailwindcss\.com|WELCOME10|state\.subscribedPlan|Confirming payment|Pay &amp; subscribe/);
+ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ assert.equal(scripts.length,1);
+ assert.doesNotThrow(()=>new Script(scripts[0][1]));
+ assert.match(await read('assets/js/dashboard.js'),/frame\.setAttribute\('sandbox','allow-scripts'\)/);
 });
