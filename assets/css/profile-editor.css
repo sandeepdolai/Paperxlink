@@ -585,3 +585,9 @@ body.preview .scroll{padding-bottom:110px}
 }
 @media(max-width:370px){.ps-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:820px){.ps-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Only the two new photo choices; existing editor tools remain unchanged. */
+#sb .ps-portrait-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 12px}
+#sb .ps-portrait-options button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px 8px;border:2px solid transparent;background:var(--s2,#252525);color:inherit;border-radius:16px;font:inherit;font-size:12px}
+#sb .ps-portrait-options button[aria-pressed="true"]{border-color:currentColor}
+#sb .ps-portrait-options img{display:block;width:min(100%,96px);aspect-ratio:1;object-fit:cover;border-radius:50%}
