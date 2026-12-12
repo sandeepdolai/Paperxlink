@@ -272,8 +272,8 @@ function renderPage(){
  const img=`style="background-image:url('${esc(avatar)}')"`;
  // The existing Hero layout uses a full-width real photo. For an empty
  // profile keep its layout, but center the small default avatar instead.
- const heroImg=S.image?img:'style="background:none;display:grid;place-items:center;mask-image:none;-webkit-mask-image:none"';
- const heroFallback=S.image?'':`<img alt="" src="${esc(avatar)}" style="width:120px;height:120px;object-fit:cover;border-radius:50%">`;
+ const heroImg=S.image?img:'style="background:none;position:relative;mask-image:none;-webkit-mask-image:none"';
+ const heroFallback=S.image?'':`<img alt="" src="${esc(avatar)}" style="width:120px;height:120px;object-fit:cover;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">`;
 const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b.at||0,N)===i).map(b=>`<li class="stg wide" data-open="blocks" data-bid="${b.id}">${blk(b)}</li>`).join(''),items=bAt(0)+S.links.map((l,li)=>{const d=PL(l.type),st=l.hide?'Hidden':l.from&&now<new Date(l.from).getTime()?'Scheduled':(l.to&&now>new Date(l.to).getTime()?'Expired':'');
  if(preview&&(st||!l.url?.trim()))return bAt(li+1);const sty=(l.bg?`background:${l.bg};--cut:${l.bg};`:'')+(l.tx?`color:${l.tx};`:'')+(l.r?`border-radius:${l.r};`:'');
  return `<li class="stg"${liSty(l)}><a class="pl${l.feat?' feat':''} al-${l.al||S.btnAlign||'left'} ip-${l.ip||S.iconPos||'left'}${l.fx?' lfx-'+l.fx:''}${st?' dim':''}" style="${sty}" href="${esc(href(l))}" target="_blank" rel="noopener" data-open="links" data-lid="${l.id}">${l.thumb?`<img class="th" src="${l.thumb}" alt="">`:`<i class="pic">${iconOf(l)}</i>`}<span>${esc(l.label||d[0])}</span>${l.badge?`<em class="bdg" style="background:${l.bc||'#8a5bf6'}">${esc(l.badge)}</em>`:''}${st?`<em class="sch">${st}</em>`:''}</a></li>`+bAt(li+1)}).join('');
