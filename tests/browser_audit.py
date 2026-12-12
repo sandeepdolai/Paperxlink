@@ -173,6 +173,15 @@ def check_dashboard(page, label, check, out):
         return True
 
     check(label+' My Page navigation', my_page_navigation)
+    check(label+' clean My Page tiles and navigation', lambda: page.evaluate('''() => {
+        const tiles = [...document.querySelectorAll('#tiles .tile')];
+        const nav = document.querySelector(innerWidth <= 760 ? '#mobileNav' : '#desktopNav');
+        return tiles.length === 6 && tiles.every(tile =>
+            Math.abs(tile.getBoundingClientRect().height - 104) <= 1 &&
+            getComputedStyle(tile.querySelector('.art')).display === 'none'
+        ) && nav.querySelectorAll('button svg').length === 4 &&
+            [...nav.querySelectorAll('button')].map(b => b.textContent.trim()).join('|') === 'Home|My Page|Analytics|Account';
+    }'''))
     check(label+' My Page banner and tile layout', lambda: page.evaluate('''() => {
         const box = selector => document.querySelector(selector).getBoundingClientRect();
         const banner = box('#myPageView .identity'), grid = box('#tiles');
