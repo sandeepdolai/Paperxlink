@@ -156,7 +156,7 @@
       if (!response.ok) {
         if (response.status === 422) {
           const problem = await response.json().catch(() => ({}));
-          const messages = ['This username is already taken.', 'Invalid or reserved username.', 'Username fields do not match.'];
+          const messages = ['This username is already taken.', 'Invalid or reserved username.', 'Username fields do not match.', 'Choose and save a username first.', 'Published page is too large or invalid.'];
           throw Object.assign(new Error(messages.includes(problem.message) ? problem.message : 'The profile could not be saved. Check your details.'), {status: 422});
         }
         if (response.status === 409) throw Object.assign(new Error('Another session saved again. Your edits are still open. Save to review the latest changes.'), {status: 409});
@@ -189,6 +189,14 @@
         location.replace(homeUrl);
       };
       PaperStishCloud.profileId = profileId;
+      // Public publication is a separate explicit action. The RPC validates the
+      // current saved revision and username against the authenticated owner.
+      PaperStishCloud.publication = {
+        status: () => rpc('publication_status', {p_profile_id: profileId}),
+        publish: (revision,snapshot) => rpc('publish_profile', {p_profile_id:profileId,p_expected_revision:revision,p_snapshot:snapshot}),
+        unpublish: () => rpc('unpublish_profile', {p_profile_id:profileId})
+      };
+
       PaperStishCloud.profiles = {
         list: async () => {
           const [original, additional] = await Promise.all([
