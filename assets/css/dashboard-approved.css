@@ -47,3 +47,66 @@
  .ps-approved-home .ps-approved-brand{margin-bottom:26px}
 }
 @media(max-width:350px){.ps-approved-home .ps-approved-hero{padding:12px;gap:6px}.ps-approved-home .hero-button{padding:0 9px}.ps-approved-home .hero-button.share{width:35px}.ps-approved-home .hero-address{font-size:11px}}
+
+/* Workspace-only cleanup. These selectors never target the standalone profile editor or public preview. */
+.workspace :is(.heading h1,.screen h1,.analytics-head h1,.ps-analytics-head h1){
+ font-family:var(--ps-font-ui,Arial,sans-serif)!important;font-size:clamp(28px,3.5vw,36px)!important;font-weight:700!important;letter-spacing:-.045em!important;line-height:1.15!important
+}
+.workspace :is(.heading,.analytics-head,.ps-analytics-head){margin:0 0 26px}
+.workspace #myPageView .identity{height:104px;min-height:104px;margin:0 0 16px;padding:16px;background:#f5f5f4!important;box-shadow:none!important;color:#151515!important;border:0;border-radius:20px;gap:14px}
+.workspace #myPageView .identity .id-pic{width:64px;height:64px;border-radius:16px;background:var(--avatar) center/cover no-repeat!important;border:0;box-shadow:none}
+.workspace #myPageView .identity .id-name{font:650 20px/1.2 var(--ps-font-ui,Arial,sans-serif)!important;letter-spacing:-.025em;color:#151515!important}
+.workspace #myPageView .identity .address{font-size:12px;color:#686866!important;gap:5px}
+.workspace #myPageView .identity .mobile-eye{background:white;color:#222;border-radius:14px}
+.workspace #myPageView .identity:before,.workspace #myPageView .identity:after{display:none}
+.workspace #tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workspace #tiles .tile{height:104px;min-height:104px;border-radius:20px;box-shadow:none;background:#f5f5f4;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;transform:none}
+.workspace #tiles .tile-label{display:flex;flex-direction:column;justify-content:center;gap:10px;font:600 15px/1.2 var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+.workspace #tiles .tile-label>svg{width:27px;height:27px;stroke-width:1.7}
+.workspace #tiles .tile-label .arrow,.workspace #tiles .art{display:none}
+.workspace :is(#mobileActions,#desktopActions) .action{min-height:42px;border-radius:14px;gap:6px;box-shadow:none;padding-inline:12px;font-weight:600;font-size:13px;background:#f5f5f4}
+.workspace :is(#mobileActions,#desktopActions) .action.dark{background:#151515;color:white}
+.workspace :is(#mobileActions,#desktopActions) .action svg{width:18px;height:18px}
+.workspace .analytics-metric,.workspace .ps-metric{background:#f5f5f4!important;border:0;box-shadow:none;border-radius:20px;min-height:80px;padding:12px}
+.workspace .analytics-metric b,.workspace .ps-metric b{font:650 25px/1.1 var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+.workspace :is(.analytics-chart,.analytics-detail,.ps-chart,.ps-analytics-card){background:#f8f8f7;box-shadow:none;border:0;border-radius:20px}
+.workspace :is(.analytics-title,.analytics-detail h2,.ps-analytics-card h2,.ps-settings-group h2){font-family:var(--ps-font-ui,Arial,sans-serif);font-size:17px;font-weight:650;letter-spacing:-.025em}
+.workspace .analytics-head select,.workspace .ps-analytics-head select{border-radius:14px;background:#f5f5f4;border:0;color:#333;padding:10px;max-width:44%}
+.workspace .ps-settings-hero{background:#f5f5f4;color:#151515;border-radius:20px;min-height:104px;padding:16px;margin-bottom:20px;box-shadow:none}
+.workspace .ps-settings-hero img{width:64px;height:64px;border-radius:16px;border:0}
+.workspace .ps-settings-hero strong{font:650 20px/1.2 var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+.workspace .ps-settings-hero em{font:400 13px/1.4 var(--ps-font-ui,Arial,sans-serif);color:#686866}
+.workspace .ps-settings-list{border-radius:20px;background:#f5f5f4;padding:0 14px;box-shadow:none}
+.workspace .ps-settings-row{min-height:52px;font-size:14px;font-weight:550}
+.workspace .ps-settings-row>svg:first-child{width:22px;height:22px;stroke-width:1.7}
+.workspace .ps-settings-row+.ps-settings-row{border-color:#e7e7e5}
+.workspace .ps-settings-group{margin:0 0 20px}
+.workspace .ps-domain-hero{background:#f5f5f4;box-shadow:none;color:#222}
+.workspace #editor .screen-back .circle,.workspace #editor .ref-more{border-radius:14px;background:#f5f5f4;box-shadow:none}
+.workspace #editor .screen-body{gap:16px}
+.workspace #editor :is(.ps-domain-card,.ps-profile-entry,.ref-contentcard,.choice,.field input,.field textarea,.field select,.pf-fields,.pf-address){border-radius:16px;box-shadow:none}
+.workspace #editor :is(.ps-domain-card,.ref-contentcard,.choice){border-color:#e8e8e6}
+.workspace #editor :is(.field input,.field textarea,.field select,.pf-fields,.pf-address){background:#f5f5f4;color:#151515}
+.workspace #editor :is(.ref-editor-nav button,.ref-tabs button){border-radius:14px}
+.workspace #editor :is(.screen-footer .action,.ps-profile-create,.ps-profile-signin){border-radius:14px;box-shadow:none}
+@media(max-width:760px){
+ body[data-screen="main"] .workspace{padding:23px 19px 100px!important;max-width:920px;margin:auto}
+ body[data-screen="main"] .mobile-top{display:none!important}
+ body[data-ps-special="account"] .workspace{padding:23px 19px 100px!important}
+ .workspace #myPageView .heading{margin-bottom:26px}
+ .workspace #myPageView .identity{margin-bottom:16px}
+ .workspace #myPageView .mobile-actions{margin:0 0 20px;gap:6px}
+ .workspace #myPageView .mobile-actions .action{padding-inline:8px}
+ .workspace #myPageView .mobile-actions .action.icon{width:34px}
+ .workspace #myPageView .mobile-actions .action svg{width:17px;height:17px}
+ .workspace #tiles{margin:0}
+ .workspace #analyticsView .ps-back{margin-bottom:14px}
+ .workspace #editor[data-reference="account"] .screen-back{display:none}
+}
+@media(max-width:360px){.workspace #myPageView .mobile-actions .action{padding-inline:3px;font-size:11px}}
+/* Align actual My Page placeholder heights with the same compact workspace. */
+#ps-boot .ps-boot-my-page .ps-boot-identity{height:104px;margin:0 0 16px;border-radius:20px}
+#ps-boot .ps-boot-my-page .ps-boot-actions{height:42px;margin:0 0 20px;display:grid;grid-template-columns:1fr 34px 34px 1.1fr 1.1fr;gap:6px}
+#ps-boot .ps-boot-my-page .ps-boot-actions .ps-skeleton{height:42px;border-radius:14px}
+#ps-boot .ps-boot-my-page .ps-boot-grid{margin:0}
+#ps-boot .ps-boot-group:not(.ps-boot-home) h1{font-size:clamp(28px,3.5vw,36px);line-height:1.15;margin:0 0 26px}
