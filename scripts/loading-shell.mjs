@@ -3,9 +3,9 @@ export function loadingShell(page, clean) {
  const url = (route, legacy) => clean ? route : legacy;
  const nav = [
  ['home','Home',url('/home','index.html'),'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
- ['my-page','My Page',url('/home/my-page','index.html#my-page'),'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>'],
- ['analytics','Analytics',url('/home/analytics','index.html#analytics'),'<path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16M3 20h19"/>'],
- ['settings','Account',url('/home/settings','index.html#settings'),'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>']
+ ['my-page','My Page',url('/home/my-page','index.html?view=my-page'),'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>'],
+ ['analytics','Analytics',url('/home/analytics','index.html?view=analytics'),'<path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16M3 20h19"/>'],
+ ['settings','Account',url('/home/settings','index.html?view=settings'),'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>']
  ];
  const bar=(cls='')=>'<span class="ps-skeleton '+cls+'"></span>';
  const rows=n=>Array.from({length:n},()=>'<div class="ps-sk-row">'+bar()+'<div>'+bar()+bar()+'</div></div>').join('');
@@ -19,5 +19,5 @@ export function loadingShell(page, clean) {
  const initial=page==='profile-editor.html'?'editor':page==='auth.html'?'auth':'home';
  const links=page==='index.html'?'<nav class="ps-boot-nav" aria-label="Main navigation">'+nav.map(([id,label,href,d])=>'<a data-boot-route="'+id+'" href="'+href+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'+label+'</a>').join('')+'</nav>':'';
  return '<div id="ps-boot" data-view="'+initial+'">'+links+'<main class="ps-boot-content" aria-busy="true" aria-label="Loading PaperStish">'+content+'</main></div>'+
- '<script>(function(){var b=document.getElementById("ps-boot");if(b.dataset.view==="home"){var v=location.pathname.split("/").filter(Boolean).pop();if(["my-page","analytics","settings"].includes(v))b.dataset.view=v;else if(["my-page","analytics","settings"].includes(location.hash.slice(1)))b.dataset.view=location.hash.slice(1);var a=b.querySelector("[data-boot-route="+b.dataset.view+"]");if(a)a.setAttribute("aria-current","page");}window.psBootError=function(){var m=b.querySelector("main");if(!b.isConnected||!m)return;m.setAttribute("aria-busy","false");m.innerHTML="<h1>Could not load PaperStish</h1><div class=ps-boot-error>Check your connection and try again.<button type=button>Retry</button></div>";m.querySelector("button").onclick=function(){location.reload()};};})();</script>';
+ '<script>(function(){var b=document.getElementById("ps-boot");if(b.dataset.view==="home"){var v=location.pathname.split("/").filter(Boolean).pop();if(["my-page","analytics","settings"].includes(v))b.dataset.view=v;else if(["my-page","analytics","settings"].includes(new URLSearchParams(location.search).get("view")))b.dataset.view=new URLSearchParams(location.search).get("view");var a=b.querySelector("[data-boot-route="+b.dataset.view+"]");if(a)a.setAttribute("aria-current","page");}window.psBootError=function(){var m=b.querySelector("main");if(!b.isConnected||!m)return;m.setAttribute("aria-busy","false");m.innerHTML="<h1>Could not load PaperStish</h1><div class=ps-boot-error>Check your connection and try again.<button type=button>Retry</button></div>";m.querySelector("button").onclick=function(){location.reload()};};})();</script>';
 }
