@@ -105,7 +105,7 @@
 }
 @media(max-width:360px){.workspace #myPageView .mobile-actions .action{padding-inline:3px;font-size:11px}}
 /* Align actual My Page placeholder heights with the same compact workspace. */
-#ps-boot .ps-boot-my-page .ps-boot-identity{height:104px;margin:0 0 16px;border-radius:20px}
+#ps-boot :is(.ps-boot-my-page,.ps-boot-settings) .ps-boot-identity{height:104px;margin:0 0 16px;border-radius:20px}
 #ps-boot .ps-boot-my-page .ps-boot-actions{height:42px;margin:0 0 20px;display:grid;grid-template-columns:1fr 34px 34px 1.1fr 1.1fr;gap:6px}
 #ps-boot .ps-boot-my-page .ps-boot-actions .ps-skeleton{height:42px;border-radius:14px}
 #ps-boot .ps-boot-my-page .ps-boot-grid{margin:0}
