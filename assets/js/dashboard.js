@@ -87,9 +87,11 @@ function psProfiles(){
  body.innerHTML='<div class="ps-profile-page"><p class="ps-profile-note">Manage your private profiles.</p><div class="ps-profile-list" aria-live="polite"></div><button class="ps-profile-create" data-ps-page="create-profile">'+icon('plus')+' Create New Profile</button></div>';
  const list=body.querySelector('.ps-profile-list');
  if(!api){list.innerHTML='<p class="ps-profile-note">Sign in to manage cloud profiles.</p><a class="ps-profile-signin" href="auth.html">Go to sign in</a>';return;}
- list.textContent='Loading profiles…';
+ list.setAttribute('aria-busy','true');
+ list.innerHTML='<div aria-hidden="true">'+Array.from({length:3},()=>'<div class="ps-sk-row"><span class="ps-skeleton"></span><div><span class="ps-skeleton"></span><span class="ps-skeleton"></span></div></div>').join('')+'</div>';
  api.list().then(rows=>{
   if(!list.isConnected)return;
+  list.setAttribute('aria-busy','false');
   list.innerHTML=rows.map(row=>{
    const active=(row.profile_id??null)===(PaperStishCloud.profileId??null), id=row.profile_id||'default';
    const name=row.label||row.name||'My page';
@@ -106,6 +108,7 @@ function psProfiles(){
   });
  }).catch(err=>{
   if(!list.isConnected)return;
+  list.setAttribute('aria-busy','false');
   list.innerHTML='<p class="ps-profile-note">'+esc(err.message||'Could not load profiles.')+'</p><button class="ps-profile-signin" data-ps-page="profiles">Try again</button>';
  });
 }
@@ -235,7 +238,7 @@ document.addEventListener('input',e=>{let t=e.target;if(section!=='buttons'||!dr
 
 const pfPrevious=renderPanel;renderPanel=function(){if(section!=='profile'){document.querySelector('.pf-done')?.remove();return pfPrevious()}const ed=$('#editor');ed.dataset.reference='profile';ed.querySelector('.ref-more')?.remove();ed.querySelector('.pf-done')?.remove();$('#parentTitle').textContent='My Page';$('#panelTitle').textContent='Profile';ed.querySelector('.screen-back').insertAdjacentHTML('beforeend','<button class="pf-done" data-action="save">Done</button>');$('#panelBody').innerHTML=`<label class="pf-photo"><span class="pf-avatar">${icon('user')}</span><span>Edit photo</span><input hidden type="file" id="avatarUpload" accept="image/png,image/jpeg,image/webp,image/gif"></label><div class="pf-fields"><label>Name<input data-field="name" value="${esc(draft.name)}"></label><label>Bio<textarea data-field="bio" rows="2">${esc(draft.bio)}</textarea></label></div><div class="pf-address">${icon('link')}<label>Username<input id="pfUsername" aria-label="Username" value="${esc(draft.username)}" spellcheck="false" autocapitalize="none"></label><button data-pf-focus aria-label="Edit username">${icon('chevron')}</button></div><button class="pf-save" data-action="save">${icon('check')} Save</button>`;if(draft.avatar){$('.pf-avatar').innerHTML=`<img alt="Profile photo" src="${esc(safeImage(draft.avatar))}">`}};
 document.addEventListener('input',e=>{if(e.target.id==='pfUsername'&&draft)draft.username=e.target.value});document.addEventListener('click',e=>{if(e.target.closest('[data-pf-focus]')){$('#pfUsername').focus();$('#pfUsername').setSelectionRange(18,$('#pfUsername').value.length)}});
-render();const initialRoute=location.pathname.replace(/\/$/,'');go(window.paperStishConfig?.cleanRoutes?(dashboardRoutes[initialRoute]||'Home'):'Home');restoringDashboardRoute=false;
+render();const initialRoute=location.pathname.replace(/\/$/,'');go(window.paperStishConfig?.cleanRoutes?(dashboardRoutes[initialRoute]||'Home'):({'my-page':'My Page','analytics':'Analytics','settings':'Account'}[new URLSearchParams(location.search).get('view')]||'Home'));restoringDashboardRoute=false;
 window.addEventListener('popstate',()=>{
  if(!window.paperStishConfig?.cleanRoutes)return;
  const route=location.pathname.replace(/\/$/,'');
