@@ -7,7 +7,10 @@
   const fragment = new URLSearchParams(incoming.hash.slice(1));
   const callbackError = incoming.searchParams.get('error') || fragment.get('error');
   const hasCallback = !!callbackError || incoming.searchParams.has('code');
-  const client = supabase.createClient(config.url, config.key, {auth: {flowType: 'pkce'}});
+  // Preserve the SDK's existing storage key so already signed-in users retain their session.
+  const client = supabase.createClient(config.url, config.key, {auth: {
+    flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true
+  }});
   const authPage = page === 'auth.html';
   const scripts = boot.dataset.scripts.split(' ');
   const authUrl = new URL('auth.html', document.baseURI).href;
@@ -22,10 +25,20 @@
     });
   }
 
+  const transient = error => error?.name === 'AuthRetryableFetchError' ||
+    error?.name === 'AuthUnknownError' || error?.name === 'LockAcquireTimeoutError' ||
+    error instanceof TypeError || error?.status === 0 || error?.status === 429 || error?.status >= 500;
   async function session() {
-    const result = await client.auth.getSession();
-    if (result.error) throw result.error;
-    return result.data.session;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const result = await client.auth.getSession();
+        if (result.error) throw result.error;
+        return result.data.session;
+      } catch (error) {
+        if (attempt >= 2 || !transient(error)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
   }
 
   document.body.inert = true;
@@ -43,13 +56,34 @@
     const owner = active?.user.id;
     window.PaperStishCloud = {auth: client.auth, authUrl, signInNotice, owner, providers: active?.user.app_metadata?.providers || []};
     if (!authPage) {
-      client.auth.onAuthStateChange((_event, current) => {
-        if (current?.user.id !== owner) {
-          document.body.replaceChildren();
-          location.replace(authUrl);
+      // A null INITIAL_SESSION is not an explicit logout. Re-check the SDK
+      // after its callback has returned, without clearing valid credentials.
+      let checkingSession = false;
+      const leave = () => {
+        document.body.inert = true;
+        document.body.replaceChildren();
+        location.replace(authUrl);
+      };
+      const recheck = async () => {
+        if (checkingSession) return;
+        checkingSession = true;
+        try {
+          const current = await session();
+          if (!current || current.user.id !== owner) leave();
+        } catch {
+          // A failed network refresh is not evidence of a revoked session.
+          console.warn('Session refresh could not complete. Retry when connected.');
+        } finally { checkingSession = false; }
+      };
+      client.auth.onAuthStateChange((event, current) => {
+        if (event === 'SIGNED_OUT' || (current && current.user.id !== owner)) {
+          leave();
+        } else if (!current && event === 'INITIAL_SESSION') {
+          setTimeout(recheck, 0);
         }
       });
-      window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+      // BFCache restores the page and SDK; avoid a forced reload on every back navigation.
+      window.addEventListener('pageshow', event => { if (event.persisted) void recheck(); });
     }
 
     async function authorizedFetch(path, options = {}) {
@@ -217,7 +251,7 @@
     }
   } catch (error) {
     const note = document.createElement('p');
-    note.textContent = error.message || 'Could not open your account.';
+    note.textContent = transient(error) ? 'Could not reconnect to your account. Check your connection and retry. Your session has not been cleared by PaperStish.' : (error.message || 'Could not open your account.');
     const retry = document.createElement('button');
     retry.textContent = 'Retry';
     retry.onclick = () => location.reload();
