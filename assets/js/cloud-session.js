@@ -16,6 +16,12 @@
   const authUrl = new URL('auth.html', document.baseURI).href;
   const homeUrl = config.cleanRoutes ? '/home' : 'index.html';
   const loginUrl = config.cleanRoutes ? '/login' : authUrl;
+  const returnKey = 'paperstish-auth-return:' + config.url;
+  const routes = new Set(['/home','/home/editor','/home/analytics','/home/settings','/home/my-page']);
+  function afterLogin() {
+    if (!config.cleanRoutes) return homeUrl;
+    try { const route = sessionStorage.getItem(returnKey); sessionStorage.removeItem(returnKey); return routes.has(route) ? route : homeUrl; } catch { return homeUrl; }
+  }
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -53,10 +59,14 @@
         : 'Sign-in could not be completed. Start a new sign-in attempt.';
       history.replaceState(null, '', authUrl);
     }
-    if (authPage && active) return location.replace(homeUrl);
-    if (!authPage && !active) return location.replace(loginUrl);
+    if (authPage && active) return location.replace(afterLogin());
+    if (!authPage && !active) {
+      if (config.cleanRoutes) { const path = incoming.pathname.replace(/\/$/, ''); const next = page === 'profile-editor.html' ? '/home/editor' : routes.has(path) ? path : '/home'; try { sessionStorage.setItem(returnKey, next); } catch {} }
+      return location.replace(loginUrl);
+    }
+    if (config.cleanRoutes && page === 'profile-editor.html' && location.pathname !== '/home/editor') history.replaceState(null, '', '/home/editor');
     const owner = active?.user.id;
-    window.PaperStishCloud = {auth: client.auth, authUrl, signInNotice, owner, providers: active?.user.app_metadata?.providers || []};
+    window.PaperStishCloud = {auth: client.auth, authUrl, signInNotice, afterLogin, owner, providers: active?.user.app_metadata?.providers || []};
     if (!authPage) {
       // A null INITIAL_SESSION is not an explicit logout. Re-check the SDK
       // after its callback has returned, without clearing valid credentials.
