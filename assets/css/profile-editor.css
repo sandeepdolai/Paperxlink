@@ -534,3 +534,55 @@ body.preview .scroll{padding-bottom:110px}
 .bar i{display:block;height:8px;border-radius:999px;background:linear-gradient(90deg,#8a5bf6,#c4b5fd);transition:width .4s}
 .vr{display:flex;align-items:center;gap:8px;margin:12px 0}.vr div{flex:1;min-width:0}.vr b{display:block;font-size:15px}.vr small{color:var(--mut);font-size:12px}
 @media (prefers-reduced-motion:reduce){.pl[class*="lfx-"]{animation:none}}
+
+
+/* Sticker tools keep the live profile visible. Only this sheet has the light library treatment. */
+#scroll{position:relative;isolation:isolate}
+#scroll .ps-sticker{position:absolute;display:block;max-width:none;margin:0;height:auto;max-height:none;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#scroll .ps-sticker-edit{pointer-events:auto;touch-action:none;cursor:grab}
+#scroll .ps-sticker-selected{outline:1px dashed #5b73ff;outline-offset:3px}
+#scroll .ps-sticker-edit:active{cursor:grabbing}
+#sheet.ps-sticker-sheet{background:#fff;color:#151515;border:0}
+#sheet.ps-sticker-sheet .sh{border-bottom:1px solid #ededed;padding-top:18px}
+#sheet.ps-sticker-sheet .sh h2{color:#141414;font-size:24px;font-weight:700;letter-spacing:-.6px}
+#sheet.ps-sticker-sheet #sx{background:#f2f2f2;color:#222;border:0;border-radius:50%}
+#sheet.ps-sticker-sheet #sb{color:#151515;padding:0 16px 20px;overflow-y:auto;overscroll-behavior:contain}
+.ps-sticker-sheet button{font:inherit;color:inherit}
+.ps-sk-search{position:sticky;top:0;background:#fff;padding:12px 0 8px;z-index:2}
+.ps-sk-search input{width:100%;border:1px solid #dedede;border-radius:999px;background:#fff;color:#151515;padding:12px 18px;font:inherit;font-size:16px;outline-offset:3px}
+.ps-sk-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #e5e5e5}
+.ps-sk-tabs button{padding:13px 4px;border:0;background:none;color:#6c6c6c;font-weight:600;border-bottom:3px solid transparent}
+.ps-sk-tabs button[aria-pressed=true]{border-color:#151515;color:#151515}
+.ps-sk-actions{display:flex;justify-content:space-between;gap:8px;padding:12px 0}
+.ps-sk-actions button,.ps-sk-back{border:0;border-radius:999px;background:#f2f2f2;padding:10px 12px;font-size:13px;font-weight:600}
+.ps-sk-pack{padding:4px 0 15px}
+.ps-sk-pack-title{width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;text-align:left;font-size:18px!important;font-weight:700!important;padding:8px 0 10px}
+.ps-sk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ps-sk-tile{position:relative;aspect-ratio:1;background:#f5f5f5;border-radius:13px;overflow:hidden}
+.ps-sk-tile>button:first-child{width:100%;height:100%;padding:8px;border:0;background:none;display:grid;place-items:center}
+.ps-sk-tile img{display:block;width:100%;height:100%;object-fit:contain}
+.ps-sk-tile .ps-sk-star{position:absolute;right:0;top:0;min-width:26px;min-height:26px;border:0;background:rgba(255,255,255,.9);border-radius:0 0 0 10px;color:#565656;font-size:16px;line-height:1}
+.ps-sk-tile .ps-sk-star[aria-pressed=true]{color:#171717}
+.ps-sk-empty{color:#6c6c6c;text-align:center;font-size:14px;padding:20px 0}
+.ps-sk-selected{display:flex;gap:12px;align-items:center;padding:10px;background:#f5f5f5;border-radius:14px;margin:0 0 16px}
+.ps-sk-selected img{width:54px;height:54px;object-fit:contain}
+.ps-sk-selected strong,.ps-sk-selected small{display:block}
+.ps-sk-selected small{color:#666;font-size:12px;margin-top:4px}
+.ps-sk-range{display:block;margin:12px 0;font-size:14px;font-weight:600}
+.ps-sk-range output{float:right;color:#666;font-variant-numeric:tabular-nums}
+.ps-sk-range input{display:block;width:100%;margin:10px 0 15px;accent-color:#171717}
+.ps-sk-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ps-sk-tools button{padding:13px 4px;border:1px solid #e6e6e6;border-radius:12px;background:white;font-size:12px;font-weight:600}
+.ps-sk-tools [data-sk-op=delete]{color:#b42318}
+.ps-sk-layers{display:flex;flex-direction:column;gap:8px}
+.ps-sk-layers button{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:0;border-radius:12px;background:#f4f4f4;text-align:left}
+.ps-sk-layers img{width:42px;height:42px;object-fit:contain}
+.ps-sk-layers button span:last-child{margin-left:auto}
+@media(max-width:819px){
+ #stage.ps-sticker-open.open .card{transform:scale(.90)}
+ #sheet.ps-sticker-sheet.show{height:52vh;max-height:65%;border-radius:28px 28px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.10)}
+ #sheet.ps-sticker-sheet .sh::before{content:"";position:absolute;width:36px;height:4px;border-radius:99px;background:#d0d0d0;top:6px;left:calc(50% - 18px)}
+ #stage.ps-sticker-open .scroll{padding-bottom:58vh}
+}
+@media(max-width:370px){.ps-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:820px){.ps-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
