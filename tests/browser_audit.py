@@ -244,11 +244,24 @@ def check_dashboard(page, label, check, out):
         frame=page.frame_locator('#ps-subscription-dialog iframe')
         expect(frame.locator('#screen-upgrade')).to_be_visible()
         width=page.viewport_size['width']
+        upgrade=frame.locator('#screen-upgrade')
+        expect(upgrade).to_have_css('display','grid' if width>=768 else 'flex')
+        geometry=upgrade.evaluate("""el=>{
+            const r=el.getBoundingClientRect(), a=el.children[0].getBoundingClientRect(), b=el.children[1].getBoundingClientRect();
+            return {w:r.width, left:a.width, right:b.width, gapX:b.left-a.right, gapY:b.top-a.bottom, top:b.top-a.top, bottom:b.bottom-a.bottom, overflow:el.scrollWidth-el.clientWidth};
+        }""")
+        if width>=768:
+            assert abs(geometry['gapX'])<=1 and abs(geometry['top'])<=1 and abs(geometry['bottom'])<=1, f'Desktop panel alignment: {geometry}'
+            assert abs(geometry['left']/geometry['w']-.44)<.01 and abs(geometry['right']/geometry['w']-.56)<.01, f'Incorrect reference split: {geometry}'
+        else:
+            assert abs(geometry['gapY'])<=1 and abs(geometry['left']-geometry['w'])<=1 and abs(geometry['right']-geometry['w'])<=1, f'Mobile panel alignment: {geometry}'
+        assert geometry['overflow']<=1, f'Horizontal overflow: {geometry}'
         showcase=frame.locator('#socialProofWrap')
         if width>=768:
             expect(showcase).to_be_visible()
             expect(showcase.locator('#creator-marquee img')).to_have_count(8)
             expect(showcase).to_contain_text('The link in bio trusted by')
+            assert showcase.evaluate("""el=>{const shell=document.querySelector('#appShell').getBoundingClientRect(), r=el.getBoundingClientRect();return r.top>=shell.bottom && Math.abs(r.left-shell.left)<=1 && Math.abs(r.width-shell.width)<=1}"""), 'Creator strip must align below the complete card'
         else:
             expect(showcase).not_to_be_visible()
         expect(frame.locator('#marquee-toggle')).to_have_count(0)
