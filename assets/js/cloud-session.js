@@ -68,7 +68,8 @@
         if (response.status === 410) throw Object.assign(new Error('A draft file needs to be uploaded again. Please retry.'), {status: 410});
         throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
       }
-      return response.json();
+      const body = await response.text();
+      return body ? JSON.parse(body) : null;
     }
 
     const rpc = (name, args = {}) => request('rpc/' + name, {method: 'POST', body: JSON.stringify(args)});
@@ -96,10 +97,10 @@
       PaperStishCloud.profiles = {
         list: async () => {
           const [original, additional] = await Promise.all([
-            request('profile_drafts?select=name:document->dashboard->>name,username:document->dashboard->>username&owner_id=eq.' + encodeURIComponent(owner)),
-            request('additional_profile_drafts?select=profile_id,label,name:document->dashboard->>name,username:document->dashboard->>username&order=created_at.asc')
+            request('profile_drafts?select=revision,name:document->dashboard->>name,username:document->dashboard->>username&owner_id=eq.' + encodeURIComponent(owner)),
+            request('additional_profile_drafts?select=profile_id,revision,label,name:document->dashboard->>name,username:document->dashboard->>username&order=created_at.asc')
           ]);
-          return [{profile_id: null, name: original[0]?.name || 'My page', username: original[0]?.username || ''}, ...additional];
+          return [{profile_id: null, revision: original[0]?.revision ?? 0, name: original[0]?.name || 'My page', username: original[0]?.username || ''}, ...additional];
         },
         create: async (id, name, username) => {
           const dashboard = {...PaperStishProject.defaults('dashboard'), name, username};
@@ -111,6 +112,13 @@
           if (created !== id) throw new Error('Unexpected profile creation response.');
           return created;
         },
+        rename: (id, label) => rpc('rename_additional_profile', {p_profile_id:id,p_label:label}),
+        duplicate: async (source, id, label) => {
+          const result = await rpc('duplicate_profile_draft', {p_source_id:source,p_new_id:id,p_label:label});
+          if (result !== id) throw new Error('Unexpected duplicate response.');
+          return result;
+        },
+        remove: (id, revision) => rpc('delete_additional_profile', {p_profile_id:id,p_expected_revision:revision}),
         select: selectProfile
       };
     }
