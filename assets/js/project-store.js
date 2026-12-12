@@ -150,5 +150,30 @@ function save(view,state,revision){
  root.localStorage.setItem(KEY,JSON.stringify(r));
  return {revision:r.revision,state:copy(r[view])};
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,defaults:view=>copy(view==='dashboard'?D:E)});
+// Derived avatars are presentation only: never written into draft fields or uploaded.
+function avatarInitials(name){
+ const words=String(name??'').trim().split(/\s+/u).filter(word=>/[\p{L}\p{N}]/u.test(word));
+ const initial=word=>{
+  const first=word.match(/[\p{L}\p{N}]/u);
+  if(!first)return '';
+  const rest=word.slice(first.index);
+  const grapheme=typeof Intl.Segmenter==='function'
+   ?new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(rest)[Symbol.iterator]().next().value.segment
+   :Array.from(rest)[0];
+  return grapheme.toUpperCase();
+ };
+ return words.length?initial(words[0])+(words.length>1?initial(words[words.length-1]):''):'';
+}
+function avatar(image,name){
+ const photo=safeImage(image);
+ if(photo)return photo;
+ const initials=avatarInitials(name);
+ const escapeXML=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+ const art=initials
+  ?'<text x="64" y="64" dy=".34em" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(Array.from(initials).length>2?36:46)+'" font-weight="500" fill="#353537">'+escapeXML(initials)+'</text>'
+  :'<circle cx="64" cy="45" r="19" fill="#929398"/><path d="M17 119v-5c0-26 21-44 47-44s47 18 47 44v5z" fill="#929398"/>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" fill="#e5e5e7"/>'+art+'</svg>';
+ return 'data:image/svg+xml,'+encodeURIComponent(svg).replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+}
+root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,avatarInitials,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);
