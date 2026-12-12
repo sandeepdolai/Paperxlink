@@ -176,3 +176,20 @@ body #editor[data-reference=links] .ref-bottom,body #editor[data-reference=conte
 .ps-profile-form .ps-profile-note{margin-top:-8px}
 .ps-profile-error{color:#a20e17;font-size:14px;line-height:1.4;margin:0}
 .ps-profile-error[hidden]{display:none}
+
+/* Profile management actions, scoped to My Profiles. */
+.ps-profile-entry{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ededed}
+.ps-profile-entry .ps-profile-row{border:0;flex:1;min-width:0}
+.ps-profile-menu{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px}
+.ps-profile-menu:hover{background:#f4f4f4}
+.ps-profile-menu svg{width:20px;height:20px}
+.ps-profile-summary{padding:8px 0 16px;border-bottom:1px solid #ededed;overflow-wrap:anywhere}
+.ps-profile-summary strong{display:block;font:600 23px/1.25 var(--serif);margin-bottom:6px}
+.ps-profile-manage-actions{display:grid;gap:0}
+.ps-profile-manage-actions button{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid #ededed;text-align:left;font-size:15px}
+.ps-profile-manage-actions button span{flex:1}
+.ps-profile-manage-actions button svg{width:19px;height:19px}
+.ps-profile-danger{color:#a20e17}
+.ps-profile-delete{background:#a20e17}
+.ps-profile-form>p{margin:0;overflow-wrap:anywhere}
+.ps-profile-form>button.ps-profile-signin{text-align:center;min-height:44px}
