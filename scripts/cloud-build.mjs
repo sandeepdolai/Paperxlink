@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { loadingShell } from './loading-shell.mjs';
 
 const sdk = 'https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.0.tgz';
 const digest = 'OYTEJXaNElU3rx1lyIIsaA2kiGGN0yKDCWRhoYfL528hHyHAjiHaQw8Hulte+xRTaUkYLOCs2USyaGiL9xgRlA==';
@@ -41,14 +42,18 @@ export async function configureCloud(output, pages) {
   for (const page of pages) {
     const target = path.join(output, page);
     let html = await readFile(target, 'utf8');
-    if (process.env.PAPERSTISH_CLEAN_ROUTES === '1') html = html.replace(/<head>/i, '<head><base href="/">');
+    const clean = process.env.PAPERSTISH_CLEAN_ROUTES === '1';
+    // The auth source has an implicit head/body; normalize it before inserting the shell.
+    if (page === 'auth.html') html = html.replace(/(<html[^>]*>)/i, '$1<head>').replace('<main id="app">','</head><body><main id="app">').replace('</html>','</body></html>');
+    html = html.replace(/<head>/i, '<head>' + (clean ? '<base href="/">' : '') + '<link rel="stylesheet" href="assets/css/skeleton.css">');
+    html = html.replace(/<body>/i, '<body data-ps-loading>' + loadingShell(page, clean));
     const scripts = [];
     const stripped = html.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (_, src) => {
       scripts.push(src);
       return '';
     });
-    const boot = '<script src="assets/cloud/config.js"></script><script src="assets/cloud/supabase.js"></script>' +
-      '<script src="assets/js/cloud-session.js" data-page="' + page + '" data-scripts="' + scripts.join(' ') + '"></script>';
+    const boot = '<script src="assets/cloud/config.js" onerror="window.psBootError()"></script><script src="assets/cloud/supabase.js" onerror="window.psBootError()"></script>' +
+      '<script src="assets/js/cloud-session.js" onerror="window.psBootError()" data-page="' + page + '" data-scripts="' + scripts.join(' ') + '"></script>';
     await writeFile(target, stripped.replace(/<\/(body|html)>/i, boot + '$&'));
   }
 }
