@@ -4,12 +4,23 @@ export const skeletonHTML = "<div id=\"ps-preloader\" role=\"status\" aria-live=
 export const skeletonJS = "// ==================== YOUTUBE-STYLE SKELETON LIFECYCLE ====================\nconst preloaderEl = document.getElementById('ps-preloader');\nconst loaderStartTime = performance.now();\nlet loaderDismissed = false;\n\nfunction showPreloader() {\n  if (!preloaderEl) return;\n  loaderDismissed = false;\n  preloaderEl.classList.remove('ps-hidden', 'ps-exit');\n  preloaderEl.setAttribute('aria-hidden', 'false');\n  document.body.classList.add('ps-loading');\n  document.body.classList.remove('ps-ready');\n}\n\nfunction dismissPreloader() {\n  if (loaderDismissed || !preloaderEl) return;\n  loaderDismissed = true;\n  document.body.classList.remove('ps-loading');\n  document.body.classList.add('ps-ready');\n  preloaderEl.classList.add('ps-exit');\n  preloaderEl.setAttribute('aria-hidden', 'true');\n  setTimeout(() => {\n    if (loaderDismissed) preloaderEl.classList.add('ps-hidden');\n  }, 420);\n}\n\nfunction finishInitialLoad() {\n  const minDisplayMs = 680;\n  const elapsed = performance.now() - loaderStartTime;\n  const waitMs = Math.max(0, minDisplayMs - elapsed);\n  setTimeout(dismissPreloader, waitMs);\n}\n\nconst fontsReady = (document.fonts && document.fonts.ready)\n  ? document.fonts.ready.catch(() => {})\n  : Promise.resolve();\nconst windowLoaded = document.readyState === 'complete'\n  ? Promise.resolve()\n  : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));\n\nPromise.all([windowLoaded, fontsReady]).then(finishInitialLoad);\n// Hard 4s safety cap so slow networks never trap the user\nsetTimeout(dismissPreloader, 4000);";
 
 // Add only the loader to the rendered subscription page. Existing source,
-// styles, checkout, pricing and auth code remain unchanged.
+// styles, checkout, pricing and auth code remain unchanged. Font delivery is
+// non-blocking so the inline skeleton can paint while the font CSS is pending.
+// Start the safety timer before the large embedded artwork is parsed.
 export function addSubscriptionLoader(source){
  const anchors=['</head>','<body>','<main class="app-shell" id="appShell">','window.PaperStishUpgrade = {'];
  for(const anchor of anchors)if(!source.includes(anchor))throw new Error('Missing subscription loader anchor: '+anchor);
+ const fontLink=/<link href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]+" rel="stylesheet" \/>/;
+ if(!fontLink.test(source))throw new Error('Missing original font stylesheet');
+ // Wait for actual font usage after the stylesheet has been applied and load
+ // has fired, rather than capturing a prematurely resolved FontFaceSet.
+ const lifecycle=skeletonJS.replace(
+  'Promise.all([windowLoaded, fontsReady]).then(finishInitialLoad);',
+  'windowLoaded.then(() => { document.documentElement.getBoundingClientRect(); return document.fonts?.ready?.catch(() => {}); }).then(finishInitialLoad);'
+ );
  return source
+ .replace(fontLink,tag=>tag.replace('rel="stylesheet"','rel="stylesheet" media="print" onload="this.media=\'all\'"'))
  .replace('</head>',()=>'<style id="ps-skeleton-style">'+skeletonCSS+'</style></head>')
- .replace('<body>',()=>'<body class="ps-loading">\n'+skeletonHTML)
- .replace('window.PaperStishUpgrade = {',()=>skeletonJS+'\n\n      window.PaperStishUpgrade = {\n        showLoader: showPreloader,\n        hideLoader: dismissPreloader,');
+ .replace('<body>',()=>'<body class="ps-loading">\n'+skeletonHTML+'\n<script>'+lifecycle+'</script>\n')
+ .replace('window.PaperStishUpgrade = {',()=>'window.PaperStishUpgrade = {\n        showLoader: showPreloader,\n        hideLoader: dismissPreloader,');
 }
