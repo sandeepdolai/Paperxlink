@@ -103,6 +103,7 @@ function psProfiles(){
  if(psProfilesCache)showRows();else{
   list.setAttribute('aria-busy','true');
   list.innerHTML='<div aria-hidden="true" class="ps-profile-loading-delayed">'+Array.from({length:3},()=>'<div class="ps-sk-row"><span class="ps-skeleton"></span><div><span class="ps-skeleton"></span><span class="ps-skeleton"></span></div></div>').join('')+'</div>';
+  setTimeout(()=>list.querySelector('.ps-profile-loading-delayed')?.classList.remove('ps-profile-loading-delayed'),150);
  }
   list.addEventListener('click',async event=>{
    const menu=event.target.closest('[data-profile-menu]');
