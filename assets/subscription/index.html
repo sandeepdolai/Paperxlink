@@ -249,6 +249,8 @@
     :focus-visible { outline: 2px solid #2762EE; outline-offset: 2px; }
     footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
     .plans-carousel { position: relative; }
+    /* Keep the original 48px CTA size even when a short viewport needs scrolling. */
+    #btn-subscribe-pro, #btn-view-all-plans, #btn-get-started { height:48px; min-height:48px; flex-shrink:0; }
   </style>
 </head>
 <body>
