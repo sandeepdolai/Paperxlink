@@ -424,6 +424,72 @@ def main():
         page.go_forward()
         expect(page).to_have_url(base + '/home/analytics')
         expect(page.locator('#analyticsView')).to_be_visible()
+        # Verify protected Settings destinations in the root-domain build.
+        settings = '/home/settings'
+        settings_pages = [
+            ('account','Account Details','Profile'),
+            ('security','Security','Security'),
+            ('subscription-info','Subscription Information','Subscription Information'),
+            ('profiles','My Profiles','My Profiles'),
+            ('create-profile','Create New Profile','Create New Profile'),
+            ('domain','Custom Domain','Custom Domain'),
+            ('qr-code','QR Code','QR Code'),
+            ('embed','Embed','Embed'),
+            ('appearance','Appearance','Appearance'),
+            ('language','Language','Language'),
+            ('support','Help & Support','Help & Support'),
+            ('privacy','Privacy Policy','Privacy Policy'),
+            ('terms','Terms of Service','Terms of Service'),
+        ]
+        for slug, label, title in settings_pages:
+            page.goto(base + settings)
+            expect(page.locator('#panelTitle')).to_have_text('Settings')
+            page.get_by_role('button', name=label, exact=True).click()
+            expect(page).to_have_url(base + settings + '/' + slug)
+            expect(page.locator('#panelTitle')).to_have_text(title)
+            expect(page.locator('#mobileNav [data-nav="Account"]')).to_have_attribute('aria-current','page')
+            page.reload()
+            expect(page.locator('#panelTitle')).to_have_text(title)
+            expect(page).to_have_url(base + settings + '/' + slug)
+        page.goto(base + settings)
+        page.get_by_role('button',name='Security',exact=True).click()
+        page.go_back()
+        expect(page.locator('#panelTitle')).to_have_text('Settings')
+        expect(page).to_have_url(base + settings)
+        page.go_forward()
+        expect(page.locator('#panelTitle')).to_have_text('Security')
+        expect(page).to_have_url(base + settings + '/security')
+        page.goto(base + settings)
+        page.get_by_role('button',name='Subscription',exact=True).click()
+        expect(page).to_have_url(base + settings + '/subscription')
+        modal=page.locator('#ps-subscription-dialog')
+        frame=page.frame_locator('#ps-subscription-dialog iframe')
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        page.go_back()
+        expect(modal).to_have_count(0)
+        expect(page).to_have_url(base + settings)
+        page.go_forward()
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        expect(page).to_have_url(base + settings + '/subscription')
+        page.reload()
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        frame.locator('#btn-close-upgrade').click()
+        expect(modal).to_have_count(0)
+        expect(page).to_have_url(base + settings)
+        page.goto(base + settings + '/subscription-info')
+        page.get_by_role('button',name='View plans',exact=True).click()
+        expect(page).to_have_url(base + settings + '/subscription')
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        page.reload()
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        frame.locator('#btn-close-upgrade').click()
+        expect(page).to_have_url(base + settings + '/subscription-info')
+        expect(page.locator('#panelTitle')).to_have_text('Subscription Information')
+        page.goto(base + settings + '/subscription/')
+        expect(page).to_have_url(base + settings + '/subscription')
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        frame.locator('#btn-close-upgrade').click()
+        expect(page).to_have_url(base + settings)
         # Warm reopen must render the previously confirmed save even while
         # revalidation is blocked; tab changes must not mount a skeleton.
         cache_key = 'paperstish-dashboard-cache-v1:' + endpoint
