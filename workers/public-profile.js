@@ -1,9 +1,10 @@
+import {beginVisit,signClick,clickResponse,analyticsRPC} from './public-analytics.js';
 // Public pages are separate from the signed-in application. The response is
 // always scriptless and sandboxed, including if a malicious publisher supplies
 // HTML directly to the RPC. Never execute uploaded markup on the app origin.
 const reserved=new Set(['admin','api','app','assets','auth','callback','dashboard','editor','help','home','index','login','logout','my-page','pricing','privacy','profile','profile-editor','register','resources','settings','signin','signup','static','support','terms','www']);
 const tags=new Set('div main section article span p a img h1 h2 h3 h4 h5 h6 ul ol li b i u strong em br hr small blockquote code pre figure figcaption svg g path rect circle ellipse line polyline polygon text defs lineargradient radialgradient stop use title desc'.split(' '));
-const attrs=new Set('id class style title alt role width height viewbox xmlns d x y x1 x2 y1 y2 cx cy r rx ry points fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray fill-rule clip-rule opacity transform text-anchor font-size font-weight font-family offset stop-color stop-opacity gradientunits gradienttransform fx fy data-lid data-bid data-cid data-sticker-id'.split(' '));
+const attrs=new Set('id class style title alt role width height viewbox xmlns d x y x1 x2 y1 y2 cx cy r rx ry points fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray fill-rule clip-rule opacity transform text-anchor font-size font-weight font-family offset stop-color stop-opacity gradientunits gradienttransform fx fy data-lid data-bid data-cid data-sticker-id data-analytics-label'.split(' '));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function profileSlug(pathname){
  const m=/^\/([a-z0-9_-]{3,30})\/?$/i.exec(pathname);
@@ -28,8 +29,9 @@ function errorPage(origin,status,message){
  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PaperStish</title><body style="font:16px system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#202020"><main style="padding:24px;text-align:center"><h1 style="font-size:24px">'+esc(message)+'</h1><p>PaperStish</p></main></body></html>',{status,headers:publicHeaders(origin)});
 }
 function cleanCss(s){return String(s||'').replace(/</g,'\\3c ')}
-async function safeMarkup(markup,origin){
- const rewritten=new HTMLRewriter().on('*',{element(e){
+async function safeMarkup(markup,origin,visit,secret){
+ let ordinal=0;
+ const rewritten=new HTMLRewriter().on('*',{async element(e){
   const tag=e.tagName.toLowerCase();
   if(!tags.has(tag)){e.remove();return}
   for(const [name] of Array.from(e.attributes)){
@@ -38,7 +40,17 @@ async function safeMarkup(markup,origin){
   }
   if(tag==='a'){
    const url=outboundUrl(e.getAttribute('href')||'');
-   if(url){e.setAttribute('href',url);e.setAttribute('target','_blank');e.setAttribute('rel','noopener noreferrer nofollow ugc')}
+   if(url){
+    let href=url;
+    if(visit&&/^https?:/i.test(url)&&url.length<=2048){
+     const id=e.getAttribute('data-lid'), n=++ordinal;
+     const key=id&&/^[0-9]+$/.test(id)?'link:'+id:'outbound:'+n;
+     const label=(e.getAttribute('data-analytics-label')||e.getAttribute('aria-label')||new URL(url).hostname).slice(0,160);
+     try{href=origin+'/api/public-click/'+await signClick(secret,{...visit,key,label,url})}catch{}
+    }
+    e.removeAttribute('data-analytics-label');
+    e.setAttribute('href',href);e.setAttribute('target','_blank');e.setAttribute('rel','noopener noreferrer nofollow ugc')
+   }
    else e.removeAttribute('href');
   }
   if(tag==='img'){
@@ -63,8 +75,16 @@ export function renderDocument(snapshot,markup,origin){
  const css='html,body{height:auto;min-height:100%;overflow:auto;background:#202020}body{display:block;margin:0}body.public-profile #page{position:relative;inset:auto;width:100%;max-width:none;min-height:100dvh;height:auto;border-radius:0;margin:0;box-shadow:none;transform:none}body.public-profile #scroll{width:100%;max-width:600px;min-height:100dvh;height:auto;margin:0 auto;overflow:visible;position:relative;padding-bottom:40px;container-type:inline-size}body.public-profile #scroll .stg{cursor:default}body.public-profile #scroll a{cursor:pointer}';
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="'+(snapshot.noindex?'noindex,nofollow':'index,follow')+'"><title>'+esc(snapshot.title||'PaperStish profile')+'</title><link rel="stylesheet" href="'+origin+'/assets/css/design-system.css"><link rel="stylesheet" href="'+origin+'/assets/css/profile-editor.css"><style>'+font+css+cleanCss(snapshot.css)+'</style></head><body class="preview public-profile">'+markup+'</body></html>';
 }
-export default {async fetch(request,env){
+export default {async scheduled(event,env,ctx){
+ if(!env.PS_ANALYTICS_SECRET)return;
+ const request=new Request('https://paperstish.online/');
+ ctx.waitUntil(configFor(request,env).then(cfg=>analyticsRPC(cfg,env.PS_ANALYTICS_SECRET,'prune_analytics',{})).catch(()=>console.warn('Analytics retention cleanup failed')));
+},async fetch(request,env,ctx){
  const url=new URL(request.url),slug=profileSlug(url.pathname);
+ if(url.pathname.startsWith('/api/public-click/')){
+  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});
+  try{return await clickResponse(request,await configFor(request,env),env.PS_ANALYTICS_SECRET,url.pathname.slice('/api/public-click/'.length),ctx)}catch{return new Response('Link temporarily unavailable',{status:503})}
+ }
  if(!slug)return env.ASSETS.fetch(request);
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});
  try{
@@ -74,7 +94,8 @@ export default {async fetch(request,env){
   const snapshot=await result.json();
   if(!snapshot)return errorPage(url.origin,404,'This profile is not published.');
   if(typeof snapshot.markup!=='string'||snapshot.markup.length>25165824)throw Error('Invalid snapshot');
-  const markup=await safeMarkup(snapshot.markup,url.origin);
+  const visit=await beginVisit(request,cfg,env.PS_ANALYTICS_SECRET,slug);
+  const markup=await safeMarkup(snapshot.markup,url.origin,visit,env.PS_ANALYTICS_SECRET);
   return new Response(request.method==='HEAD'?null:renderDocument(snapshot,markup,url.origin),{headers:publicHeaders(url.origin)});
  }catch(error){console.error('Public profile unavailable',String(error));return errorPage(url.origin,503,'This profile is temporarily unavailable.')}
 }};
