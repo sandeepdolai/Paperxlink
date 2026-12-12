@@ -72,6 +72,49 @@
     }
 
     const rpc = (name, args = {}) => request('rpc/' + name, {method: 'POST', body: JSON.stringify(args)});
+    // The active profile is tab-local and account-scoped. Every write captures the
+    // selected ID at boot, so another tab cannot silently redirect a pending save.
+    const profileKey = 'paperstish-active-profile:' + config.url + ':' + owner;
+    let profileId = null;
+    if (!authPage) {
+      const saved = sessionStorage.getItem(profileKey);
+      if (saved && /^[0-9a-f-]{36}$/i.test(saved)) {
+        const rows = await request('additional_profile_drafts?select=profile_id&profile_id=eq.' + encodeURIComponent(saved));
+        if (rows.length === 1) profileId = saved;
+        else sessionStorage.removeItem(profileKey);
+      }
+      const selectProfile = async id => {
+        if (id !== null) {
+          if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Invalid profile.');
+          const rows = await request('additional_profile_drafts?select=profile_id&profile_id=eq.' + encodeURIComponent(id));
+          if (rows.length !== 1) throw new Error('Profile unavailable. Refresh your profiles.');
+          sessionStorage.setItem(profileKey, id);
+        } else sessionStorage.removeItem(profileKey);
+        location.replace('index.html');
+      };
+      PaperStishCloud.profileId = profileId;
+      PaperStishCloud.profiles = {
+        list: async () => {
+          const [original, additional] = await Promise.all([
+            request('profile_drafts?select=name:document->dashboard->>name,username:document->dashboard->>username&owner_id=eq.' + encodeURIComponent(owner)),
+            request('additional_profile_drafts?select=profile_id,label,name:document->dashboard->>name,username:document->dashboard->>username&order=created_at.asc')
+          ]);
+          return [{profile_id: null, name: original[0]?.name || 'My page', username: original[0]?.username || ''}, ...additional];
+        },
+        create: async (id, name, username) => {
+          const dashboard = {...PaperStishProject.defaults('dashboard'), name, username};
+          const editor = PaperStishProject.defaults('editor');
+          editor.name = name; editor.set = {...editor.set, slug: username};
+          const created = await rpc('create_additional_profile', {
+            p_profile_id: id, p_label: name, p_document: {schema: 1, dashboard, editor}
+          });
+          if (created !== id) throw new Error('Unexpected profile creation response.');
+          return created;
+        },
+        select: selectProfile
+      };
+    }
+
     let cleaning = false;
     async function cleanUnusedFiles() {
       if (cleaning) return;
@@ -105,7 +148,9 @@
           return authorizedFetch(path, options);
         }, name => rpc('draft_asset_upload_name', {p_base: name}));
         async function readLatest() {
-          const rows = await request('profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
+          const rows = await request(profileId
+            ? 'additional_profile_drafts?select=document,revision&profile_id=eq.' + encodeURIComponent(profileId)
+            : 'profile_drafts?select=document,revision&owner_id=eq.' + encodeURIComponent(owner));
           if (!Array.isArray(rows) || rows.length > 1) throw new Error('Unexpected cloud draft response.');
           if (!rows.length) return null;
           const row = rows[0];
@@ -115,7 +160,10 @@
         }
         async function write(revision, document) {
           async function persist() {
-            return rpc('save_profile_draft', {p_expected_revision: revision, p_document: await assets.pack(document)});
+            const packed = await assets.pack(document);
+            return profileId
+              ? rpc('save_additional_profile', {p_profile_id: profileId, p_expected_revision: revision, p_document: packed})
+              : rpc('save_profile_draft', {p_expected_revision: revision, p_document: packed});
           }
           try { return await persist(); }
           catch (error) {
