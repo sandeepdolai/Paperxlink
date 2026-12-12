@@ -96,7 +96,7 @@ function psProfiles(){
    const active=(row.profile_id??null)===(PaperStishCloud.profileId??null), id=row.profile_id||'default';
    const name=row.label||row.name||'My page';
    const sub=[row.label&&row.name&&row.label!==row.name?row.name:'',row.username?'@'+row.username:'Private draft'].filter(Boolean).join(' · ');
-   return '<div class="ps-profile-entry"><button type="button" class="ps-profile-row" data-profile-select="'+esc(id)+'" '+(active?'aria-current="true" disabled':'')+'><span class="ps-profile-avatar"><img alt="" src="'+esc(PaperStishProject.avatar('',row.name||row.label))+'"></span><span class="ps-profile-info"><strong>'+esc(name)+'</strong><small>'+esc(sub)+'</small></span>'+(active?'<span class="ps-profile-active">'+icon('check')+' Active</span>':icon('chevron'))+'</button><button type="button" class="ps-profile-menu" data-profile-menu="'+esc(id)+'" aria-label="Manage '+esc(name)+'">'+icon('more')+'</button></div>';
+   return '<div class="ps-profile-entry"><button type="button" class="ps-profile-row" data-profile-select="'+esc(id)+'" '+(active?'aria-current="true" disabled':'')+'><span class="ps-profile-avatar"><img alt="" src="'+esc(PaperStishProject.avatar(active?state.avatar:PaperStishProject.isPortrait(row.avatar)?row.avatar:''))+'"></span><span class="ps-profile-info"><strong>'+esc(name)+'</strong><small>'+esc(sub)+'</small></span>'+(active?'<span class="ps-profile-active">'+icon('check')+' Active</span>':icon('chevron'))+'</button><button type="button" class="ps-profile-menu" data-profile-menu="'+esc(id)+'" aria-label="Manage '+esc(name)+'">'+icon('more')+'</button></div>';
   }).join('');
 
  }
