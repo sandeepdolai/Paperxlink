@@ -135,21 +135,36 @@ def main():
             a.get_by_role('button', name=provider, exact=True).click()
             expect(a.locator('#message')).to_contain_text(provider + ' sign-in is unavailable')
         login(a, base, owner, password)
+        # Opening the editor may read its saved state; edits must not write it.
+        edit_writes = []
+        def observe_edit_write(request):
+            if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and (
+                    '/storage/v1/object/draft-assets/' in request.url or
+                    '/rest/v1/rpc/save_profile_draft' in request.url or
+                    '/rest/v1/rpc/save_additional_profile' in request.url):
+                edit_writes.append(request.url)
+        a.on('request', observe_edit_write)
         edit_name(a, base, 'First cloud save')
         font = ROOT / 'assets/fonts/manrope-variable.woff2'
         a.locator('#f1').set_input_files(ROOT / 'assets/images/dashboard-1.jpg')
         a.wait_for_function("document.getElementById('f1').files.length === 0")
         a.locator('#f5').set_input_files(font)
         a.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
+        a.wait_for_timeout(700)
+        assert not edit_writes, f'Cloud write before Save: {edit_writes}'
         a.locator('#save').click()
         expect(a.locator('#toast')).to_have_text('Saved')
+        assert any('/storage/v1/object/draft-assets/' in u for u in edit_writes)
+        assert any('/rest/v1/rpc/save_profile_draft' in u for u in edit_writes)
+        a.remove_listener('request', observe_edit_write)
         user_id = a.evaluate('PaperStishCloud.owner')
         def read_owner_row():
             return api(endpoint + '/rest/v1/profile_drafts?select=document&owner_id=eq.' + user_id,
                        headers={'apikey': secret, 'Authorization': 'Bearer ' + secret})[0]
         draft = read_owner_row()['document']
         avatar = draft['dashboard']['avatar']
-        assert avatar == draft['editor']['image'] and re.fullmatch(r'ps-asset:[a-f0-9]{64}\.jpg', avatar)
+        assert avatar == draft['editor']['image']
+        assert avatar == 'ps-asset:' + hashlib.sha256((ROOT / 'assets/images/dashboard-1.jpg').read_bytes()).hexdigest() + '.jpg'
         assert draft['editor']['cfont'] == 'ps-asset:' + hashlib.sha256(font.read_bytes()).hexdigest() + '.woff2'
         assert 'data:image/' not in json.dumps(draft)
         path = '/storage/v1/object/authenticated/draft-assets/' + user_id + '/' + avatar.removeprefix('ps-asset:')
@@ -254,6 +269,72 @@ def main():
         login(c, base, owner, new_password)
         expect(c.locator('#homeName')).to_have_text('Saved on device one')
         verify_cleanup(c, base, user_id, read_owner_row, avatar)
+        # Verify creation and switching in the real account UI.
+        c.goto(base + '/index.html')
+        c.locator('[data-open="account"]:visible').first.click()
+        expect(c.get_by_role('button', name='Connected Accounts')).to_have_count(0)
+        c.get_by_role('button', name='Create New Profile', exact=True).click()
+        c.get_by_label('Profile name').fill('Writing')
+        c.get_by_label('Username').fill('writing-test')
+        c.get_by_role('button', name='Create Profile', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('Writing', timeout=30000)
+        created_id = c.evaluate('PaperStishCloud.profileId')
+        assert created_id
+        edit_name(c, base, 'Writing project')
+        c.locator('#save').click()
+        expect(c.locator('#toast')).to_have_text('Saved')
+        c.goto(base + '/index.html')
+        expect(c.locator('#homeName')).to_have_text('Writing project')
+        c.locator('[data-open="account"]:visible').first.click()
+        c.get_by_role('button', name='My Profiles', exact=True).click()
+        expect(c.locator('[data-profile-select="default"]')).to_contain_text('Saved on device one')
+        c.locator('[data-profile-select="default"]').click()
+        expect(c.locator('#homeName')).to_have_text('Saved on device one')
+        assert c.evaluate('PaperStishCloud.profileId') is None
+        assert read_owner_row()['document']['dashboard']['name'] == 'Saved on device one'
+        c.locator('[data-open="account"]:visible').first.click()
+        c.get_by_role('button', name='My Profiles', exact=True).click()
+        c.locator(f'[data-profile-select="{created_id}"]').click()
+        expect(c.locator('#homeName')).to_have_text('Writing project')
+        c.reload()
+        expect(c.locator('#homeName')).to_have_text('Writing project')
+        # Profile management: rename the private label, copy the draft, cancel
+        # deletion, then remove only the copied profile.
+        def profiles():
+            c.locator('[data-open="account"]:visible').first.click()
+            c.get_by_role('button', name='My Profiles', exact=True).click()
+
+        profiles()
+        c.locator(f'[data-profile-menu="{created_id}"]').click()
+        c.get_by_role('button', name='Rename', exact=True).click()
+        c.get_by_label('Profile label').fill('Writing archive')
+        c.get_by_role('button', name='Rename Profile', exact=True).click()
+        expect(c.locator(f'[data-profile-select="{created_id}"]')).to_contain_text('Writing archive')
+        c.locator(f'[data-profile-menu="{created_id}"]').click()
+        c.get_by_role('button', name='Duplicate', exact=True).click()
+        c.get_by_label('Profile label').fill('Writing copy')
+        c.get_by_role('button', name='Duplicate Profile', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('Writing project')
+        expect(c.locator('#homeDashboard')).to_be_visible()
+        copied_id = c.evaluate('PaperStishCloud.profileId')
+        assert copied_id and copied_id != created_id
+        copied = c.evaluate("PaperStishProject.open('dashboard').state")
+        assert copied['username'] == '' and copied['domain'] == ''
+        profiles()
+        expect(c.locator(f'[data-profile-select="{copied_id}"]')).to_contain_text('Writing copy')
+        c.locator(f'[data-profile-menu="{copied_id}"]').click()
+        c.get_by_role('button', name='Delete Profile', exact=True).click()
+        c.get_by_role('button', name='Cancel', exact=True).click()
+        expect(c.get_by_role('button', name='Delete Profile', exact=True)).to_be_visible()
+        c.get_by_role('button', name='Delete Profile', exact=True).click()
+        c.get_by_role('button', name='Delete Profile', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('Saved on device one')
+        assert c.evaluate('PaperStishCloud.profileId') is None
+        profiles()
+        expect(c.locator(f'[data-profile-select="{copied_id}"]')).to_have_count(0)
+        expect(c.locator(f'[data-profile-select="{created_id}"]')).to_contain_text('Writing archive')
+        c.locator('[data-profile-menu="default"]').click()
+        expect(c.get_by_role('button', name='Delete Profile', exact=True)).to_have_count(0)
         browser.close()
     print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, automatic cleanup and image restoration, both save screens, cross-device reads, cross-device conflict recovery in both editors, account isolation and sign-out.')
 
