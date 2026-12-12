@@ -672,8 +672,90 @@ function syncBar(){
  bar.hidden=!preview||!!S.hideBar;
  if(!bar.hidden)$('sblogo').src=document.querySelector('.chip.l img').src;
 }
+// Capture only the visitor-facing renderer, not the entire private state,
+// editor controls, hidden/scheduled links, stored credentials or draft history.
+function publicationSnapshot(){
+ if(pendingMediaReads||snap()!==savedSnap||projectRevision<1)throw Error('Save your profile before publishing.');
+ const previous={preview,cvOn,selC,playIn};
+ try{
+  preview=true;cvOn=false;selC=null;playIn=false;
+  renderPage();
+  const page=$('page').cloneNode(false), scroll=$('scroll').cloneNode(true);
+  page.classList.remove('play','canvas-on');
+  scroll.querySelectorAll('.sel,.ps-sticker-edit,.ps-sticker-selected').forEach(el=>el.classList.remove('sel','ps-sticker-edit','ps-sticker-selected'));
+  // Percentage sticker positioning is tied to the published scroll width.
+  scroll.querySelectorAll('.ps-sticker').forEach(el=>{
+   const sticker=skList().find(x=>x.id===el.dataset.stickerId);
+   if(sticker)el.style.top=skClamp(sticker.y,0,4000,25)+'cqw';
+  });
+  scroll.querySelectorAll('iframe').forEach(el=>{
+   const link=document.createElement('a');link.href=el.src;link.textContent='Open embedded content';el.replaceWith(link);
+  });
+  scroll.querySelectorAll('.bcd[data-t]').forEach(el=>{
+   const date=new Date(Number(el.dataset.t));const value=el.querySelector('.cdv');
+   if(value&&!Number.isNaN(date.getTime())){value.textContent=date.toISOString().slice(0,10);el.removeAttribute('data-t')}
+  });
+  scroll.querySelectorAll('[data-open], [tabindex], [contenteditable]').forEach(el=>{
+   el.removeAttribute('data-open');el.removeAttribute('tabindex');el.removeAttribute('contenteditable');
+  });
+  page.append(scroll);
+  return {markup:page.outerHTML,title:String(S.set?.title||S.name||'PaperStish profile').slice(0,200),css:ucss.textContent||'',font:S.cfont||'',noindex:!!S.set?.noindex};
+ }finally{
+  ({preview,cvOn,selC,playIn}=previous);renderPage();
+ }
+}
+let publicationRequest=0, publicationBusy=false;
+function showPublicationControls(){
+ const api=window.PaperStishCloud?.publication;
+ if(!api)return;
+ const token=++publicationRequest,status=$('share-status');
+ const root=$('publication-controls')||document.createElement('div');
+ root.id='publication-controls';
+ root.style.cssText='display:grid;gap:10px;margin:16px 0';
+ status.after(root);
+ const button=(label,action)=>{
+  const b=document.createElement('button');b.type='button';b.className='btng';b.textContent=label;b.onclick=action;return b;
+ };
+ const run=async action=>{
+  if(publicationBusy)return;
+  publicationBusy=true;root.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{await action();publicationBusy=false;showPublicationControls()}
+  catch(error){status.textContent=error.message||'Publication request failed. Please retry.';publicationBusy=false;root.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ };
+ status.textContent='Checking publication status…';root.replaceChildren();
+ api.status().then(current=>{
+  if(token!==publicationRequest||$('vsh').hidden)return;
+  const slug=String(S.set?.slug||'').trim().toLowerCase();
+  const clean=window.paperStishConfig?.cleanRoutes;
+  if(current){
+   const url=location.origin+'/'+current.username;
+   status.textContent=current.revision===projectRevision?'Your saved profile is published.':'Your previous version is live. Publish again to update it.';
+   const link=document.createElement('a');link.href=url;link.textContent=url;link.target='_blank';link.rel='noopener noreferrer';
+   root.append(link,button('Copy public link',async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch{toast('Select the public link to copy it.')}}));
+  }else status.textContent='Your profile is private. Publishing will make the visible content of your saved profile available to anyone with its link.';
+  if(!clean){status.textContent='Public publishing is available on the hosted PaperStish website.';return}
+  if(!slug){status.textContent+=' Choose and save a username first.';}
+  const publish=button(current?'Publish latest version':'Publish profile',()=>run(async()=>{
+   if(pendingMediaReads||snap()!==savedSnap||projectRevision<1)throw Error('Save your profile before publishing.');
+   if(!slug)throw Error('Choose and save a username first.');
+   if(!confirm('Make the saved profile at '+location.origin+'/'+slug+' public? Anyone with the link can see its visible content. Check that you are not sharing private information.'))return;
+   const result=await api.publish(projectRevision,publicationSnapshot());
+   if(result!==slug)throw Error('Unexpected publication response. Refresh the status.');
+   toast('Profile published');
+  }));
+  publish.disabled=!slug||projectRevision<1||snap()!==savedSnap;
+  root.append(publish);
+  if(current)root.append(button('Unpublish profile',()=>run(async()=>{
+   if(confirm('Remove this profile from public access? Your saved draft will remain private.')){await api.unpublish();toast('Profile unpublished')}
+  })));
+ }).catch(error=>{
+  if(token!==publicationRequest)return;
+  status.textContent=error.message||'Could not check publication status.';
+  root.replaceChildren(button('Retry',showPublicationControls));
+ });
+}
 function openV(){
- if(window.PaperStishCloud)$('share-status').textContent='This private cloud draft has no public link. You can export an HTML copy from My Page.';
+ if(window.PaperStishCloud?.publication)showPublicationControls();
  $('vmade').hidden=!!S.hideFooter;
  $('vsh').hidden=false;
  $('vx').focus();
@@ -691,6 +773,7 @@ const DEVW={phone:'390px',tablet:'768px',desktop:'4000px'};
 $('devbar').addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;$('stage').style.setProperty('--dw',DEVW[b.dataset.dev]);[].forEach.call($('devbar').children,x=>x.setAttribute('aria-pressed',x===b))});
 window.matchMedia('(min-width:820px)').addEventListener('change',e=>{if(e.matches&&!tab&&!preview)openSheet('design')});
 if(DESK())openSheet('design');
+if(window.PaperStishCloud?.publication&&new URLSearchParams(location.search).get('publish')==='1'){setPreview(true);openV();}
 try{if(!localStorage.getItem(accountKey('pe-coach')))setTimeout(()=>{if(!tab)$('coach').hidden=false},700)}catch(e){}
 $('coachx').onclick=()=>{$('coach').hidden=true;try{localStorage.setItem(accountKey('pe-coach'),'1')}catch(e){}};if(S.cfont)regFont();
 const tbh=()=>document.documentElement.style.setProperty('--tbh',($('tb').offsetHeight+12)+'px');tbh();addEventListener('resize',tbh);
