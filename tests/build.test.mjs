@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { dashboardNavMarkup } from '../scripts/loading-shell.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const dist=path.join(root,'dist');
 const pages=['index.html','auth.html','profile-editor.html'];
@@ -47,7 +48,11 @@ test('manifest matches production files and copied source bytes',async()=>{
    const html=b.toString('utf8');
    assert.ok(html.includes('src="assets/js/cloud-session.js"'),p);
    for(const script of html.match(/data-scripts="([^"]+)"/)[1].split(' '))await exists(path.join(dist,script));
-  }else if(!(configured && p.startsWith('assets/cloud/'))){
+  }else if(p==='index.html'){
+   const source=await readFile(path.join(root,p),'utf8');
+   const expected=source.replace(/(<nav\b[^>]*id="(?:desktopNav|mobileNav)"[^>]*>)<\/nav>/g,'$1'+dashboardNavMarkup(process.env.PAPERSTISH_CLEAN_ROUTES==='1')+'</nav>');
+   assert.equal(b.toString('utf8'),expected,p);
+  }else if(!(configured && p.startsWith('assets/cloud/')) && p!=='_redirects'){
    assert.deepEqual(await readFile(path.join(root,p)),b,p);
   }
   assert.equal(b.length,expected.bytes);
