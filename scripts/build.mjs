@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { configureCloud } from './cloud-build.mjs';
 import { dashboardNavMarkup } from './loading-shell.mjs';
+import { compileSubscription } from './subscription-build.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = path.join(root, 'dist');
 const pages = ['index.html','auth.html','profile-editor.html'];
@@ -16,6 +17,7 @@ for (const p of [...pages,'assets']) await cp(path.join(root,p),path.join(output
 const dashboardPath = path.join(output,'index.html');
 const dashboard = await readFile(dashboardPath,'utf8');
 await writeFile(dashboardPath,dashboard.replace(/(<nav\b[^>]*id="(?:desktopNav|mobileNav)"[^>]*>)<\/nav>/g,'$1'+dashboardNavMarkup(process.env.PAPERSTISH_CLEAN_ROUTES==='1')+'</nav>'));
+await compileSubscription(output);
 await configureCloud(output, pages);
 if (process.env.PAPERSTISH_CLEAN_ROUTES === '1') {
   await writeFile(path.join(output, '_redirects'), [
