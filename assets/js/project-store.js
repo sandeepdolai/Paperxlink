@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 const KEY='paperstish-project-v1', LEGACY_D='paperstish-v1', LEGACY_E='profile-editor-v2';
-const D={"name":"","username":"","bio":"","avatar":"","background":"sky","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
-const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"gradient","a":"#2a2a2e","b":"#000000"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
+const D={"name":"","username":"","bio":"","avatar":"","background":"neutral","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
+const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"solid","a":"#202020"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -58,7 +58,7 @@ function applyD(rec,old,force){
  if(changed('font')){const n=fonts.indexOf(d.font);if(n>=0)e.font=n;else if(d.font==='Times New Roman')e.font=1;else if(d.font==='Verdana')e.font=0}
  if(changed('animation'))e.anim=({rise:'slide',slide:'slide',none:'none',fade:'fade',pop:'pop'})[d.animation]||e.anim;
  if(changed('layout'))e.listLayout=d.layout==='grid'?'grid':'list';
- if(changed('background')){if(backgrounds[d.background])e.wall={type:'image',a:'#000000',img:backgrounds[d.background]};else if(d.background==='dark')e.wall={type:'gradient',a:'#1a1a22',b:'#363c51'};else if(d.background==='light')e.wall={type:'gradient',a:'#bbc2d0',b:'#a28e96'};}
+ if(changed('background')){if(d.background==='neutral')e.wall={type:'solid',a:'#202020'};else if(backgrounds[d.background])e.wall={type:'image',a:'#000000',img:backgrounds[d.background]};else if(d.background==='dark')e.wall={type:'gradient',a:'#1a1a22',b:'#363c51'};else if(d.background==='light')e.wall={type:'gradient',a:'#bbc2d0',b:'#a28e96'};}
  if(['style','shape','color','textColor','font','background'].some(changed))e.theme='custom';
 }
 function applyE(rec,old,force){
@@ -92,7 +92,7 @@ function applyE(rec,old,force){
  if(changed('font'))d.font=fonts[e.font]||d.font;
  if(changed('anim'))d.animation=e.anim==='slide'?'rise':e.anim;
  if(changed('listLayout'))d.layout=e.listLayout==='grid'?'grid':'list';
- if(changed('wall')){d.editorWall=copy(e.wall);d.background=Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
+ if(changed('wall')){d.editorWall=copy(e.wall);d.background=e.wall?.type==='solid'&&e.wall.a==='#202020'?'neutral':Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
 }
 function initial(a=legacy(LEGACY_D),b=legacy(LEGACY_E)){
  const rec={schema:1,revision:0,dashboard:{...copy(D),...(a||{})},editor:{...copy(E),...(b||{})}};
