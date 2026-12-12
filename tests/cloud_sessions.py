@@ -377,7 +377,7 @@ def main():
     subprocess.run(['npm','run','build'], cwd=ROOT, env={**env, 'PAPERSTISH_CLEAN_ROUTES':'1'}, check=True)
     with serve_build(clean_routes=True) as base, sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        page = browser.new_page()
+        page = browser.new_page(viewport={'width':390,'height':844}, reduced_motion='reduce')
         page.goto(base + '/index.html/editor')
         expect(page).to_have_url(base + '/login')
         page.get_by_role('textbox', name='Email address').fill(other)
@@ -425,6 +425,13 @@ def main():
                 break
             page.wait_for_timeout(50)
         assert pending_reads, 'Expected a pending private draft read'
+        # Verify actual approved mobile navigation and Home geometry, not just
+        # visibility. Compare the four card positions and exact icon markup.
+        def bounds(selectors):
+            return [page.locator(selector).first.bounding_box() for selector in selectors]
+        loading_boxes = bounds(['#ps-boot .ps-approved-brand','#ps-boot .ps-boot-hero',
+            '#ps-boot .ps-boot-home .ps-boot-grid','#ps-boot .ps-boot-nav'])
+        loading_icons = page.locator('#ps-boot .ps-boot-nav svg').evaluate_all('(els) => els.map(e => e.outerHTML)')
         page.locator('#ps-boot [data-boot-route="analytics"]').click()
         expect(page).to_have_url(base + '/home/analytics')
         expect(page.locator('#analyticsView')).to_be_visible()
@@ -441,6 +448,20 @@ def main():
         page.locator('#ps-boot').get_by_role('button',name='Retry',exact=True).click()
         expect(page.locator('#homeDashboard')).to_be_visible()
         expect(page.locator('#ps-boot')).to_have_count(0)
+        loaded_boxes = bounds(['#homeDashboard .ps-approved-brand','#homeDashboard .home-hero',
+            '#homeDashboard .home-middle','#mobileNav'])
+        for loading, loaded in zip(loading_boxes, loaded_boxes):
+            assert loading and loaded
+            assert all(abs(loading[k]-loaded[k]) <= 3 for k in ['x','y','width','height']), (loading,loaded)
+        loaded_icons = page.locator('#mobileNav svg').evaluate_all('(els) => els.map(e => e.outerHTML)')
+        assert loading_icons == loaded_icons
+        expect(page.locator('#mobileNav button')).to_have_count(4)
+        expect(page.locator('#homeDashboard .home-shortcut')).to_have_count(3)
+        page.locator('#mobileNav [data-nav="Account"]').click()
+        expect(page).to_have_url(base + '/home/settings')
+        expect(page.locator('#mobileNav')).to_be_visible()
+        page.locator('#mobileNav [data-nav="Home"]').click()
+        expect(page.locator('#homeDashboard')).to_be_visible()
         page.goto(base + '/profile-editor.html')
         expect(page).to_have_url(base + '/home/editor')
         expect(page.locator('#page')).to_be_visible()
