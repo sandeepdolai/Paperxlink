@@ -405,6 +405,35 @@ def main():
         page.go_forward()
         expect(page).to_have_url(base + '/home/analytics')
         expect(page.locator('#analyticsView')).to_be_visible()
+        # Warm reopen must render the previously confirmed save even while
+        # revalidation is blocked; tab changes must not mount a skeleton.
+        cache_key = 'paperstish-dashboard-cache-v1:' + endpoint
+        page.goto(base + '/home')
+        expect(page.locator('#homeDashboard')).to_be_visible()
+        page.wait_for_function("(key) => !!localStorage.getItem(key)", arg=cache_key)
+        pending_refresh = []
+        warm_pattern = re.compile(r'/rest/v1/profile_drafts\?select=document')
+        def hold_refresh(route):
+            pending_refresh.append(route)
+        page.route(warm_pattern, hold_refresh)
+        page.reload(wait_until='domcontentloaded')
+        expect(page.locator('#homeName')).to_have_text('Separate account')
+        expect(page.locator('#ps-boot')).to_have_count(0)
+        for _ in range(100):
+            if pending_refresh:
+                break
+            page.wait_for_timeout(50)
+        assert pending_refresh, 'Expected background revalidation'
+        page.locator('#mobileNav [data-nav="My Page"]').click()
+        expect(page.locator('#myPageView')).to_be_visible()
+        expect(page.locator('#ps-boot')).to_have_count(0)
+        page.locator('#mobileNav [data-nav="Home"]').click()
+        expect(page.locator('#homeDashboard')).to_be_visible()
+        with page.expect_response(lambda response: warm_pattern.search(response.url) is not None):
+            pending_refresh[0].continue_()
+        page.unroute(warm_pattern)
+        # Cold boot: clear only the test snapshot, not auth or actual saved data.
+        page.evaluate("(key) => localStorage.removeItem(key)", cache_key)
         # Hold the first private draft fetch; navigation must still be usable
         # while loading, and switching routes must not render stale content.
         pending_reads = []
@@ -417,6 +446,7 @@ def main():
         page.route(read_pattern, delay_first_read)
         page.goto(base + '/home', wait_until='domcontentloaded')
         expect(page.locator('#ps-boot')).to_be_visible()
+        expect(page.locator('#ps-boot')).to_have_attribute('data-show-skeleton','')
         expect(page.locator('#ps-boot .ps-boot-home .ps-boot-hero')).to_be_visible()
         expect(page.locator('#ps-boot main')).to_have_attribute('aria-busy','true')
         expect(page.locator('#homeDashboard')).to_be_hidden()
@@ -439,6 +469,7 @@ def main():
         page.unroute(read_pattern)
         # A failed request removes the pulsing placeholders, offers retry,
         # and leaves the safe navigation shell available.
+        page.evaluate("(key) => localStorage.removeItem(key)", cache_key)
         page.route(read_pattern, lambda route: route.abort())
         page.goto(base + '/home')
         expect(page.locator('#ps-boot')).to_contain_text('Could not load PaperStish')
