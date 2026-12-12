@@ -135,6 +135,20 @@ def main():
             a.get_by_role('button', name=provider, exact=True).click()
             expect(a.locator('#message')).to_contain_text(provider + ' sign-in is unavailable')
         login(a, base, owner, password)
+        # Reopen in a new browser context with only persisted browser storage,
+        # not the old tab's sessionStorage or JavaScript memory.
+        reopened = browser.new_context(storage_state=first.storage_state())
+        reopened_page = reopened.new_page()
+        reopened_page.goto(base + '/index.html')
+        expect(reopened_page.locator('#homeAddress')).to_have_text('Private cloud draft')
+        reopened_page.goto(base + '/profile-editor.html')
+        expect(reopened_page.locator('#page')).to_be_visible()
+        reopened_page.goto(base + '/auth.html')
+        expect(reopened_page).to_have_url(base + '/index.html')
+        expect(reopened_page.locator('#homeAddress')).to_have_text('Private cloud draft')
+        reopened.close()
+        a.reload()
+        expect(a.locator('#homeAddress')).to_have_text('Private cloud draft')
         # Opening the editor may read its saved state; edits must not write it.
         edit_writes = []
         def observe_edit_write(request):
