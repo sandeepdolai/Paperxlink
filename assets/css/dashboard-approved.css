@@ -110,3 +110,6 @@
 #ps-boot .ps-boot-my-page .ps-boot-actions .ps-skeleton{height:42px;border-radius:14px}
 #ps-boot .ps-boot-my-page .ps-boot-grid{margin:0}
 #ps-boot .ps-boot-group:not(.ps-boot-home) h1{font-size:clamp(28px,3.5vw,36px);line-height:1.15;margin:0 0 26px}
+
+/* Avatar image stays inside the existing profile-row shape. */
+.workspace .ps-profile-avatar img,.workspace .pf-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
