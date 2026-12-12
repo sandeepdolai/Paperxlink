@@ -14,19 +14,19 @@ export function dashboardNavMarkup(clean, loading = false) {
 }
 // Static first-paint shell, inserted only into authenticated builds.
 export function loadingShell(page, clean) {
+ if (page === 'profile-editor.html') return '';
  const url = (route, legacy) => clean ? route : legacy;
 
  const bar=(cls='')=>'<span class="ps-skeleton '+cls+'"></span>';
  const rows=n=>Array.from({length:n},()=>'<div class="ps-sk-row">'+bar()+'<div>'+bar()+bar()+'</div></div>').join('');
  const grid=(n,cls='')=>'<div class="ps-boot-grid '+cls+'">'+Array.from({length:n},()=>bar()).join('')+'</div>';
- const content = page==='profile-editor.html' ? '<section class="ps-boot-group ps-boot-editor"><a class="ps-boot-back" href="'+url('/home','index.html')+'">‹ Home</a><h1>Editor</h1><div class="ps-boot-phone">'+bar('ps-boot-avatar')+bar('ps-boot-line')+bar('ps-boot-line')+Array.from({length:4},()=>bar('ps-boot-link')).join('')+'</div></section>' :
- page==='auth.html' ? '<section class="ps-boot-group ps-boot-auth"><div class="ps-boot-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-line')+bar('ps-boot-link')+bar('ps-boot-link')+'</section>' :
+ const content = page==='auth.html' ? '<section class="ps-boot-group ps-boot-auth"><div class="ps-boot-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-line')+bar('ps-boot-link')+bar('ps-boot-link')+'</section>' :
  '<section class="ps-boot-group ps-boot-home ps-approved-home"><div class="ps-boot-brand ps-approved-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-hero')+grid(4)+'</section>'+
  '<section class="ps-boot-group ps-boot-my-page"><h1>My Page</h1>'+bar('ps-boot-identity')+'<div class="ps-boot-actions">'+Array.from({length:5},()=>bar()).join('')+'</div>'+grid(6)+'</section>'+
  '<section class="ps-boot-group ps-boot-analytics"><h1>Analytics</h1>'+grid(4,'ps-boot-metrics')+bar('ps-boot-chart')+rows(3)+'</section>'+
  '<section class="ps-boot-group ps-boot-settings"><h1>Settings</h1>'+bar('ps-boot-identity')+rows(6)+'</section>';
- const initial=page==='profile-editor.html'?'editor':page==='auth.html'?'auth':'home';
+ const initial=page==='auth.html'?'auth':'home';
  const links=page==='index.html'?'<nav class="ps-boot-nav ps-approved-nav" aria-label="Main navigation">'+dashboardNavMarkup(clean,true)+'</nav>':'';
- return '<div id="ps-boot" data-view="'+initial+'">'+links+'<main class="ps-boot-content" aria-busy="true" aria-label="Loading PaperStish">'+content+'</main></div>'+
- '<script>(function(){var b=document.getElementById("ps-boot");if(b.dataset.view==="home"){var v=location.pathname.split("/").filter(Boolean).pop();if(["my-page","analytics","settings"].includes(v))b.dataset.view=v;else if(["my-page","analytics","settings"].includes(new URLSearchParams(location.search).get("view")))b.dataset.view=new URLSearchParams(location.search).get("view");var a=b.querySelector("[data-boot-route="+b.dataset.view+"]");if(a)a.setAttribute("aria-current","page");}window.psBootError=function(){var m=b.querySelector("main");if(!b.isConnected||!m)return;m.setAttribute("aria-busy","false");m.innerHTML="<h1>Could not load PaperStish</h1><div class=ps-boot-error>Check your connection and try again.<button type=button>Retry</button></div>";m.querySelector("button").onclick=function(){location.reload()};};})();</script>';
+ return '<div id="ps-boot" data-view="'+initial+'" data-ps-pending>'+links+'<main class="ps-boot-content" aria-busy="true" aria-label="Loading PaperStish">'+content+'</main></div>'+
+ '<script>(function(){var b=document.getElementById("ps-boot");if(b.dataset.view==="home"){var v=location.pathname.split("/").filter(Boolean).pop();if(["my-page","analytics","settings"].includes(v))b.dataset.view=v;else if(["my-page","analytics","settings"].includes(new URLSearchParams(location.search).get("view")))b.dataset.view=new URLSearchParams(location.search).get("view");var a=b.querySelector("[data-boot-route="+b.dataset.view+"]");if(a)a.setAttribute("aria-current","page");}var timer=setTimeout(function(){if(b.isConnected)b.removeAttribute("data-ps-pending");},150);window.psBootError=function(){clearTimeout(timer);b.removeAttribute("data-ps-pending");var m=b.querySelector("main");if(!b.isConnected||!m)return;m.setAttribute("aria-busy","false");m.innerHTML="<h1>Could not load PaperStish</h1><div class=ps-boot-error>Check your connection and try again.<button type=button>Retry</button></div>";m.querySelector("button").onclick=function(){location.reload()};};})();</script>';
 }
