@@ -283,6 +283,43 @@ def main():
         expect(c.locator('#homeName')).to_have_text('Writing project')
         c.reload()
         expect(c.locator('#homeName')).to_have_text('Writing project')
+        # Profile management: rename the private label, copy the draft, cancel
+        # deletion, then remove only the copied profile.
+        def profiles():
+            c.locator('[data-open="account"]:visible').first.click()
+            c.get_by_role('button', name='My Profiles', exact=True).click()
+
+        profiles()
+        c.locator(f'[data-profile-menu="{created_id}"]').click()
+        c.get_by_role('button', name='Rename', exact=True).click()
+        c.get_by_label('Profile label').fill('Writing archive')
+        c.get_by_role('button', name='Rename Profile', exact=True).click()
+        expect(c.locator(f'[data-profile-select="{created_id}"]')).to_contain_text('Writing archive')
+        c.locator(f'[data-profile-menu="{created_id}"]').click()
+        c.get_by_role('button', name='Duplicate', exact=True).click()
+        c.get_by_label('Profile label').fill('Writing copy')
+        c.get_by_role('button', name='Duplicate Profile', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('Writing project')
+        expect(c.locator('#homeDashboard')).to_be_visible()
+        copied_id = c.evaluate('PaperStishCloud.profileId')
+        assert copied_id and copied_id != created_id
+        copied = c.evaluate("PaperStishProject.open('dashboard').state")
+        assert copied['username'] == '' and copied['domain'] == ''
+        profiles()
+        expect(c.locator(f'[data-profile-select="{copied_id}"]')).to_contain_text('Writing copy')
+        c.locator(f'[data-profile-menu="{copied_id}"]').click()
+        c.get_by_role('button', name='Delete Profile', exact=True).click()
+        c.get_by_role('button', name='Cancel', exact=True).click()
+        expect(c.get_by_role('button', name='Delete Profile', exact=True)).to_be_visible()
+        c.get_by_role('button', name='Delete Profile', exact=True).click()
+        c.get_by_role('button', name='Delete Profile', exact=True).click()
+        expect(c.locator('#homeName')).to_have_text('Saved on device one')
+        assert c.evaluate('PaperStishCloud.profileId') is None
+        profiles()
+        expect(c.locator(f'[data-profile-select="{copied_id}"]')).to_have_count(0)
+        expect(c.locator(f'[data-profile-select="{created_id}"]')).to_contain_text('Writing archive')
+        c.locator('[data-profile-menu="default"]').click()
+        expect(c.get_by_role('button', name='Delete Profile', exact=True)).to_have_count(0)
         browser.close()
     print('PASS: password sessions, email signup and login codes, password recovery, private image and font storage, automatic cleanup and image restoration, both save screens, cross-device reads, cross-device conflict recovery in both editors, account isolation and sign-out.')
 
