@@ -329,13 +329,11 @@
     .sheet-panel { overscroll-behavior:contain; }
     .sheet-backdrop .sheet-panel > div:first-child { flex-shrink:0; }
     @media(min-width:768px) {
-      #screen-upgrade.active { flex-direction:row; }
-      /* Explicit percentage bases avoid WebKit flex intrinsic sizing overflow.
-         The content pane remains vertically scrollable and text can wrap. */
-      #screen-upgrade > div:first-child { flex:0 0 44%; width:44%; min-width:0; max-height:none; }
-      #screen-upgrade > div:nth-child(2) { flex:0 0 56%; width:56%; min-width:0; max-width:56%; }
-      #screen-upgrade > div:nth-child(2) > div { min-width:0; padding-right:52px; overflow-wrap:anywhere; }
-      #screen-upgrade > div:nth-child(2) > footer { min-width:0; }
+      #screen-upgrade.active { display:grid; grid-template-columns:minmax(0,44fr) minmax(0,56fr); grid-template-rows:minmax(0,1fr); flex-direction:row; width:100%; min-width:0; overflow:hidden; }
+      #screen-upgrade > div:first-child { width:100%; min-width:0; max-height:none; }
+      #screen-upgrade > div:nth-child(2) { width:100%; min-width:0; max-width:100%; overflow:hidden; }
+      #screen-upgrade > div:nth-child(2) > div { width:100%; min-width:0; padding-right:52px; overflow-wrap:anywhere; overflow-x:hidden; }
+      #screen-upgrade > div:nth-child(2) > footer { width:100%; min-width:0; }
       #screen-upgrade [role="radio"] { min-width:0; }
       #screen-upgrade .hero-reveal { max-width:100%; }
       #screen-upgrade > div:nth-child(2) > div > * { max-width:100%; }
