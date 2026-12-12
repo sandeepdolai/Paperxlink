@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { dashboardNavMarkup, loadingShell } from '../scripts/loading-shell.mjs';
 import { integrateSubscription } from '../scripts/subscription-build.mjs';
+import { skeletonCSS, skeletonHTML, skeletonJS } from '../scripts/subscription-loader.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const dist=path.join(root,'dist');
 const pages=['index.html','auth.html','profile-editor.html'];
@@ -92,7 +93,24 @@ test('uploaded subscription source and artwork are exact; checkout remains isola
  assert.match(html,/if \(false && params.get\('upgrade'\) === 'success'\)/);
  assert.doesNotMatch(html,/<script src="https:\/\//);
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
- assert.equal(scripts.length,2);
+ assert.equal(scripts.length,3);
  for(const script of scripts)assert.doesNotThrow(()=>new Script(script[1]));
  assert.match(await read('assets/js/dashboard.js'),/frame\.setAttribute\('sandbox','allow-scripts'\)/);
+});
+
+test('subscription skeleton is inline before artwork, with exact supplied styles and markup',async()=>{
+ const html=await read('assets/subscription/index.html');
+ const source=await readFile(path.join(root,'assets/subscription/index.html'),'utf8');
+ assert.ok(html.includes('<style id="ps-skeleton-style">'+skeletonCSS+'</style>'));
+ assert.ok(html.includes('<body class="ps-loading">\n'+skeletonHTML));
+ assert.ok(html.indexOf('id="ps-preloader"')<html.indexOf('id="appShell"'));
+ assert.ok(html.indexOf('setTimeout(dismissPreloader, 4000)')<html.indexOf('id="appShell"'));
+ assert.match(html,/const minDisplayMs = 680/);
+ assert.match(html,/showLoader: showPreloader,\s*hideLoader: dismissPreloader/);
+ assert.match(html,/rel="stylesheet" media="print" onload="this.media='all'"/);
+ // The original app script is unchanged except for the previous verified
+ // checkout guard and the addition of the two loader API properties.
+ const original=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+ const rendered=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+ assert.equal(rendered,original.replace("if (params.get('upgrade') === 'success') {","if (false && params.get('upgrade') === 'success') {").replace('window.PaperStishUpgrade = {','window.PaperStishUpgrade = {\n        showLoader: showPreloader,\n        hideLoader: dismissPreloader,'));
 });
