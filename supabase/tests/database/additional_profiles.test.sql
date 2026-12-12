@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(21);
+select plan(24);
 
 insert into auth.users(id) values
  ('00000000-0000-4000-8000-000000000021'), ('00000000-0000-4000-8000-000000000022');
@@ -10,8 +10,8 @@ values ('draft-assets','00000000-0000-4000-8000-000000000021/' || repeat('a',64)
 
 create function pg_temp.multi_doc(n text) returns jsonb language sql as $$
  select jsonb_build_object('schema',1,
-  'dashboard',jsonb_build_object('name',n,'username','original','domain','example.com','links','[]'::jsonb),
-  'editor',jsonb_build_object('name',n,'links','[]'::jsonb,'set',jsonb_build_object('slug','original','domain','example.com')))
+  'dashboard',jsonb_build_object('name',n,'username',case when n='Original' then 'original' when n='Copy' then 'copy-test' else 'second-test' end,'domain','example.com','links','[]'::jsonb),
+  'editor',jsonb_build_object('name',n,'links','[]'::jsonb,'set',jsonb_build_object('slug',case when n='Original' then 'original' when n='Copy' then 'copy-test' else 'second-test' end,'domain','example.com')))
 $$;
 select ok(not has_table_privilege('anon','public.additional_profile_drafts','SELECT'),'no anonymous reading');
 select ok(not has_table_privilege('authenticated','public.additional_profile_drafts','INSERT'),'no bypass of create RPC');
@@ -19,6 +19,9 @@ select ok(not has_function_privilege('anon','public.create_additional_profile(uu
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000021","role":"authenticated"}';
 select is(public.save_profile_draft(0,pg_temp.multi_doc('Original')),1::bigint,'original remains supported');
+select throws_ok($$select public.create_additional_profile('10000000-0000-4000-8000-000000000004','Conflict',pg_temp.multi_doc('Original'))$$,'PT422','This username is already taken.','same-account username collision refused');
+select is(public.username_available('ORIGINAL'),false,'case-insensitive reservation');
+select is(public.username_available('admin'),false,'reserved routes unavailable');
 select is(public.create_additional_profile('10000000-0000-4000-8000-000000000001','Second',pg_temp.multi_doc('Second')),
  '10000000-0000-4000-8000-000000000001'::uuid,'create independent draft');
 select is(public.create_additional_profile('10000000-0000-4000-8000-000000000001','Second',pg_temp.multi_doc('Second')),
