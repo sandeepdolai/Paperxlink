@@ -35,3 +35,6 @@ body[data-ps-loading] > :not(#ps-boot):not(script){visibility:hidden!important;p
 @media(max-width:760px){.ps-boot-nav{position:fixed;z-index:1;bottom:0;left:0;right:0;justify-content:space-around;background:white;border-top:1px solid #eee;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}.ps-boot-nav a{flex:1;flex-direction:column;gap:4px;font-size:11px;padding:7px 2px}.ps-boot-content{padding:23px 19px 100px}.ps-boot-brand{margin-bottom:26px}}
 #ps-boot[data-view="editor"] .ps-boot-nav,#ps-boot[data-view="auth"] .ps-boot-nav{display:none}
 @media(prefers-reduced-motion:reduce){.ps-skeleton{animation:none}}
+
+/* No skeleton flash for fast reads; navigation and static headings remain available. */
+#ps-boot[data-ps-pending] .ps-skeleton{visibility:hidden;animation:none}
