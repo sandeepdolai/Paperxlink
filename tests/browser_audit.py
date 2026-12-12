@@ -245,8 +245,13 @@ def check_dashboard(page, label, check, out):
         expect(frame.locator('#screen-upgrade')).to_be_visible()
         width=page.viewport_size['width']
         upgrade=frame.locator('#screen-upgrade')
-        expect(upgrade).to_have_css('flex-direction','row' if width>=768 else 'column')
+        expect(upgrade).to_have_css('display','grid' if width>=768 else 'flex')
         assert upgrade.evaluate("el => el.scrollWidth <= el.clientWidth+1"), 'Upgrade horizontal overflow'
+        if width>=768:
+            assert upgrade.evaluate("""el => {
+                const a=el.children[0].getBoundingClientRect(), b=el.children[1].getBoundingClientRect(), r=el.getBoundingClientRect();
+                return a.width>0 && b.width>0 && Math.abs(a.right-b.left)<=1 && Math.abs(a.top-b.top)<=1 && b.right<=r.right+1;
+            }"""), 'Upgrade columns must fit side by side'
         hero=frame.locator('#screen-upgrade img')
         expect(hero).to_have_js_property('naturalWidth',800)
         expect(hero).to_have_js_property('naturalHeight',484)
