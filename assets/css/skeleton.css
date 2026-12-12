@@ -38,3 +38,6 @@ body[data-ps-loading] > :not(#ps-boot):not(script){visibility:hidden!important;p
 
 /* No skeleton flash for fast reads; navigation and static headings remain available. */
 #ps-boot[data-ps-pending] .ps-skeleton{visibility:hidden;animation:none}
+
+/* Fast loads keep the stable navigation and headings, without flashing placeholders. */
+#ps-boot[data-delay-skeleton]:not([data-show-skeleton]) .ps-skeleton{visibility:hidden;animation:none}
