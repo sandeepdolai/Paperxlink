@@ -51,7 +51,7 @@ async function authenticate(action){
   }
   if(result.error)throw result.error;
   if(action==='verify'&&resetPassword){go('password');return}
-  if(['verify','login','set-password'].includes(action)){location.replace(window.paperStishConfig?.cleanRoutes?'/home':'index.html');return}
+  if(['verify','login','set-password'].includes(action)){location.replace(cloud.afterLogin());return}
   if(!['google','apple'].includes(action))go('code');
  }catch(error){msg(error.message||'Could not sign in. Please retry.')}
  finally{if(form)form.inert=false}
