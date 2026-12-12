@@ -64,6 +64,11 @@
     async function request(route, options = {}) {
       const response = await authorizedFetch('/rest/v1/' + route, {...options, headers: {'Content-Type': 'application/json'}});
       if (!response.ok) {
+        if (response.status === 422) {
+          const problem = await response.json().catch(() => ({}));
+          const messages = ['This username is already taken.', 'Invalid or reserved username.', 'Username fields do not match.'];
+          throw Object.assign(new Error(messages.includes(problem.message) ? problem.message : 'The profile could not be saved. Check your details.'), {status: 422});
+        }
         if (response.status === 409) throw Object.assign(new Error('Another session saved again. Your edits are still open. Save to review the latest changes.'), {status: 409});
         if (response.status === 410) throw Object.assign(new Error('A draft file needs to be uploaded again. Please retry.'), {status: 410});
         throw new Error('The cloud draft request failed (' + response.status + '). Please retry.');
@@ -119,6 +124,7 @@
           return result;
         },
         remove: (id, revision) => rpc('delete_additional_profile', {p_profile_id:id,p_expected_revision:revision}),
+        usernameAvailable: name => rpc('username_available', {p_name:name}),
         select: selectProfile
       };
     }
