@@ -135,21 +135,36 @@ def main():
             a.get_by_role('button', name=provider, exact=True).click()
             expect(a.locator('#message')).to_contain_text(provider + ' sign-in is unavailable')
         login(a, base, owner, password)
+        # Opening the editor may read its saved state; edits must not write it.
+        edit_writes = []
+        def observe_edit_write(request):
+            if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and (
+                    '/storage/v1/object/draft-assets/' in request.url or
+                    '/rest/v1/rpc/save_profile_draft' in request.url or
+                    '/rest/v1/rpc/save_additional_profile' in request.url):
+                edit_writes.append(request.url)
+        a.on('request', observe_edit_write)
         edit_name(a, base, 'First cloud save')
         font = ROOT / 'assets/fonts/manrope-variable.woff2'
         a.locator('#f1').set_input_files(ROOT / 'assets/images/dashboard-1.jpg')
         a.wait_for_function("document.getElementById('f1').files.length === 0")
         a.locator('#f5').set_input_files(font)
         a.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
+        a.wait_for_timeout(700)
+        assert not edit_writes, f'Cloud write before Save: {edit_writes}'
         a.locator('#save').click()
         expect(a.locator('#toast')).to_have_text('Saved')
+        assert any('/storage/v1/object/draft-assets/' in u for u in edit_writes)
+        assert any('/rest/v1/rpc/save_profile_draft' in u for u in edit_writes)
+        a.remove_listener('request', observe_edit_write)
         user_id = a.evaluate('PaperStishCloud.owner')
         def read_owner_row():
             return api(endpoint + '/rest/v1/profile_drafts?select=document&owner_id=eq.' + user_id,
                        headers={'apikey': secret, 'Authorization': 'Bearer ' + secret})[0]
         draft = read_owner_row()['document']
         avatar = draft['dashboard']['avatar']
-        assert avatar == draft['editor']['image'] and re.fullmatch(r'ps-asset:[a-f0-9]{64}\.jpg', avatar)
+        assert avatar == draft['editor']['image']
+        assert avatar == 'ps-asset:' + hashlib.sha256((ROOT / 'assets/images/dashboard-1.jpg').read_bytes()).hexdigest() + '.jpg'
         assert draft['editor']['cfont'] == 'ps-asset:' + hashlib.sha256(font.read_bytes()).hexdigest() + '.woff2'
         assert 'data:image/' not in json.dumps(draft)
         path = '/storage/v1/object/authenticated/draft-assets/' + user_id + '/' + avatar.removeprefix('ps-asset:')
