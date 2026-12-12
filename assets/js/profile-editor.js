@@ -698,6 +698,10 @@ function publicationSnapshot(){
   scroll.querySelectorAll('[data-open], [tabindex], [contenteditable]').forEach(el=>{
    el.removeAttribute('data-open');el.removeAttribute('tabindex');el.removeAttribute('contenteditable');
   });
+  scroll.querySelectorAll('a[href]').forEach(el=>{
+   const label=el.querySelector('span')?.textContent||el.getAttribute('aria-label')||el.textContent;
+   if(label?.trim())el.setAttribute('data-analytics-label',label.trim().slice(0,160));
+  });
   page.append(scroll);
   return {markup:page.outerHTML,title:String(S.set?.title||S.name||'PaperStish profile').slice(0,200),css:ucss.textContent||'',font:S.cfont||'',noindex:!!S.set?.noindex};
  }finally{
