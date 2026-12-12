@@ -22,9 +22,9 @@ export function loadingShell(page, clean) {
  const content = page==='profile-editor.html' ? '<section class="ps-boot-group ps-boot-editor"><a class="ps-boot-back" href="'+url('/home','index.html')+'">‹ Home</a><h1>Editor</h1><div class="ps-boot-phone">'+bar('ps-boot-avatar')+bar('ps-boot-line')+bar('ps-boot-line')+Array.from({length:4},()=>bar('ps-boot-link')).join('')+'</div></section>' :
  page==='auth.html' ? '<section class="ps-boot-group ps-boot-auth"><div class="ps-boot-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-line')+bar('ps-boot-link')+bar('ps-boot-link')+'</section>' :
  '<section class="ps-boot-group ps-boot-home ps-approved-home"><div class="ps-boot-brand ps-approved-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-hero')+grid(4)+'</section>'+
- '<section class="ps-boot-group ps-boot-my-page"><h1>My Page</h1>'+rows(1)+grid(6)+'</section>'+
+ '<section class="ps-boot-group ps-boot-my-page"><h1>My Page</h1>'+bar('ps-boot-identity')+'<div class="ps-boot-actions">'+Array.from({length:5},()=>bar()).join('')+'</div>'+grid(6)+'</section>'+
  '<section class="ps-boot-group ps-boot-analytics"><h1>Analytics</h1>'+grid(4,'ps-boot-metrics')+bar('ps-boot-chart')+rows(3)+'</section>'+
- '<section class="ps-boot-group ps-boot-settings"><h1>Settings</h1>'+rows(6)+'</section>';
+ '<section class="ps-boot-group ps-boot-settings"><h1>Settings</h1>'+bar('ps-boot-identity')+rows(6)+'</section>';
  const initial=page==='profile-editor.html'?'editor':page==='auth.html'?'auth':'home';
  const links=page==='index.html'?'<nav class="ps-boot-nav ps-approved-nav" aria-label="Main navigation">'+dashboardNavMarkup(clean,true)+'</nav>':'';
  return '<div id="ps-boot" data-view="'+initial+'">'+links+'<main class="ps-boot-content" aria-busy="true" aria-label="Loading PaperStish">'+content+'</main></div>'+
