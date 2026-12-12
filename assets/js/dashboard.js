@@ -88,8 +88,12 @@ function psProfiles(){
  const list=body.querySelector('.ps-profile-list');
  if(!api){list.innerHTML='<p class="ps-profile-note">Sign in to manage cloud profiles.</p><a class="ps-profile-signin" href="auth.html">Go to sign in</a>';return;}
  list.setAttribute('aria-busy','true');
- list.innerHTML='<div aria-hidden="true">'+Array.from({length:3},()=>'<div class="ps-sk-row"><span class="ps-skeleton"></span><div><span class="ps-skeleton"></span><span class="ps-skeleton"></span></div></div>').join('')+'</div>';
+ const showSkeleton = setTimeout(()=>{
+  if(!list.isConnected||list.getAttribute('aria-busy')!=='true')return;
+  list.innerHTML='<div aria-hidden="true">'+Array.from({length:3},()=>'<div class="ps-sk-row"><span class="ps-skeleton"></span><div><span class="ps-skeleton"></span><span class="ps-skeleton"></span></div></div>').join('')+'</div>';
+ },150);
  api.list().then(rows=>{
+  clearTimeout(showSkeleton);
   if(!list.isConnected)return;
   list.setAttribute('aria-busy','false');
   list.innerHTML=rows.map(row=>{
@@ -107,6 +111,7 @@ function psProfiles(){
    catch(err){buttons.forEach(b=>b.disabled=false);notify(err.message||'Could not switch profiles.')}
   });
  }).catch(err=>{
+  clearTimeout(showSkeleton);
   if(!list.isConnected)return;
   list.setAttribute('aria-busy','false');
   list.innerHTML='<p class="ps-profile-note">'+esc(err.message||'Could not load profiles.')+'</p><button class="ps-profile-signin" data-ps-page="profiles">Try again</button>';
