@@ -92,22 +92,34 @@ test('fresh profiles use a neutral solid background, while explicitly saved wall
  assert.equal(api.open('dashboard').state.background,'sky');
 });
 
-test('derived default avatars use silhouette, safe Unicode initials, and uploaded photos take priority',()=>{
+test('classical portraits are explicit choices; ordinary photos and saved profile images remain intact',async()=>{
  const {api,values}=make();
- const svg=value=>decodeURIComponent(value.replace('data:image/svg+xml,',''));
- const empty=api.avatar('','');
- assert.match(svg(empty),/<circle/);
- assert.doesNotMatch(svg(empty),/<text/);
- assert.equal(api.avatarInitials('  Sandip   Dolai  '),'SD');
- assert.equal(api.avatarInitials('single'),'S');
- assert.equal(api.avatarInitials('✨'),'');
- assert.equal(api.avatarInitials('সন্দীপ দোলাই'),'সদো');
- assert.match(svg(api.avatar('','Ada Lovelace')),/>AL<\/text>/);
- assert.doesNotMatch(svg(api.avatar('','<script> alert(1) </script>')),/<script>/);
+ const [male,female]=api.portraits.map(p=>p.path);
+ assert.equal(male,'assets/images/avatar-portrait-male.webp');
+ assert.equal(female,'assets/images/avatar-portrait-female.webp');
+ assert.equal(api.isPortrait(male),true);
+ assert.equal(api.isPortrait('arbitrary.webp'),false);
+ assert.match(decodeURIComponent(api.avatar('','')),/<circle/);
+ assert.equal(api.avatar('','Ada Lovelace'),api.avatar('',''));
+ assert.equal(values.has(api.key),false);
+ api.connect(null,async revision=>revision+1);
+ let d=api.open('dashboard');
+ d.state.avatar=male;
+ await api.save('dashboard',d.state,d.revision);
+ let e=api.open('editor');
+ assert.equal(e.state.image,male);
+ e.state.image=female;
+ await api.save('editor',e.state,e.revision);
+ d=api.open('dashboard');
+ assert.equal(d.state.avatar,female);
  const uploaded='data:image/png;base64,YWJj';
- assert.equal(api.avatar(uploaded,'Ada Lovelace'),uploaded);
- assert.equal(api.avatar('assets/images/dashboard-1.jpg','Ada'),'assets/images/dashboard-1.jpg');
+ d.state.avatar=uploaded;
+ await api.save('dashboard',d.state,d.revision);
+ e=api.open('editor');
+ assert.equal(e.state.image,uploaded);
+ assert.equal(api.avatar(uploaded),uploaded);
+ e.state.image='';
+ await api.save('editor',e.state,e.revision);
  assert.equal(api.open('dashboard').state.avatar,'');
- assert.equal(api.open('editor').state.image,'');
  assert.equal(values.has(api.key),false);
 });
