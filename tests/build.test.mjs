@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { dashboardNavMarkup } from '../scripts/loading-shell.mjs';
+import { dashboardNavMarkup, loadingShell } from '../scripts/loading-shell.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const dist=path.join(root,'dist');
 const pages=['index.html','auth.html','profile-editor.html'];
@@ -58,4 +58,14 @@ test('manifest matches production files and copied source bytes',async()=>{
   assert.equal(b.length,expected.bytes);
   assert.equal(createHash('sha256').update(b).digest('hex'),expected.sha256);
  }
+});
+
+test('standalone profile editor never receives the dashboard skeleton',async()=>{
+ assert.equal(loadingShell('profile-editor.html',true),'');
+ const editor=await read('profile-editor.html');
+ assert.doesNotMatch(editor,/id="ps-boot"|data-ps-loading|assets\/css\/skeleton\.css/);
+ const dashboard=loadingShell('index.html',true);
+ assert.match(dashboard,/data-ps-pending/);
+ assert.match(dashboard,/setTimeout\(/);
+ assert.match(dashboard,/,150\)/);
 });
