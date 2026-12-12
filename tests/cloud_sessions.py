@@ -462,9 +462,23 @@ def main():
         expect(page.locator('#mobileNav')).to_be_visible()
         page.locator('#mobileNav [data-nav="Home"]').click()
         expect(page.locator('#homeDashboard')).to_be_visible()
-        page.goto(base + '/profile-editor.html')
+        # Editor startup must never show a dashboard skeleton, even on slow data.
+        editor_reads = []
+        def hold_editor_read(route):
+            editor_reads.append(route)
+        page.route(read_pattern, hold_editor_read)
+        page.goto(base + '/profile-editor.html', wait_until='domcontentloaded')
+        for _ in range(100):
+            if editor_reads:
+                break
+            page.wait_for_timeout(50)
+        assert editor_reads, 'Expected a pending editor draft read'
+        expect(page.locator('#ps-boot')).to_have_count(0)
+        expect(page.locator('link[href="assets/css/skeleton.css"]')).to_have_count(0)
+        editor_reads[0].continue_()
         expect(page).to_have_url(base + '/home/editor')
         expect(page.locator('#page')).to_be_visible()
+        page.unroute(read_pattern)
         page.goto(base + '/auth.html')
         expect(page).to_have_url(base + '/home')
         guest = browser.new_page()
