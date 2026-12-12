@@ -137,10 +137,22 @@ function psCreateProfile(){
  psHead('Create New Profile','plus','Settings','settings-detail',false);
  const api=window.PaperStishCloud?.profiles;
  const body=$('#panelBody');
- body.innerHTML='<form class="ps-profile-page ps-profile-form"><label class="field">Profile name<input name="name" required maxlength="80" placeholder="Profile name" autocomplete="off"></label><label class="field">Username<input name="username" required minlength="3" maxlength="30" pattern="[a-z0-9_\\-]{3,30}" placeholder="username" autocomplete="off" autocapitalize="none" spellcheck="false"></label><p class="ps-profile-note">Your username is a draft until you publish.</p><p class="ps-profile-error" role="status" hidden></p><button type="submit" class="ps-profile-create">Create Profile</button>'+(api?'':'<p class="ps-profile-note">Sign in to create a cloud profile.</p><a class="ps-profile-signin" href="auth.html">Go to sign in</a>')+'</form>';
+ body.innerHTML='<form class="ps-profile-page ps-profile-form"><label class="field">Profile name<input name="name" required maxlength="80" placeholder="Profile name" autocomplete="off"></label><label class="field">Username<input name="username" required minlength="3" maxlength="30" pattern="[a-z0-9_\\-]{3,30}" placeholder="username" autocomplete="off" autocapitalize="none" spellcheck="false"></label><p class="ps-profile-note">Your username is reserved as soon as you create this profile, even before publishing.</p><p class="ps-profile-note" data-username-status aria-live="polite"></p><p class="ps-profile-error" role="status" hidden></p><button type="submit" class="ps-profile-create">Create Profile</button>'+(api?'':'<p class="ps-profile-note">Sign in to create a cloud profile.</p><a class="ps-profile-signin" href="auth.html">Go to sign in</a>')+'</form>';
  const form=body.querySelector('form'), button=form.querySelector('[type=submit]'), message=form.querySelector('[role=status]');
  if(!api){button.disabled=true;return}
- let attempt=null, busy=false;
+ let attempt=null, busy=false, usernameTimer, usernameVersion=0;
+ const usernameStatus=form.querySelector('[data-username-status]');
+ form.elements.username.addEventListener('input',()=>{
+  clearTimeout(usernameTimer);
+  const version=++usernameVersion, value=form.elements.username.value.trim().toLowerCase();
+  usernameStatus.textContent='';
+  if(!/^[a-z0-9_-]{3,30}$/.test(value))return;
+  usernameStatus.textContent='Checking username…';
+  usernameTimer=setTimeout(async()=>{
+   try{const free=await api.usernameAvailable(value);if(version===usernameVersion&&form.isConnected)usernameStatus.textContent=free?'Username available':'Username unavailable'}
+   catch{if(version===usernameVersion&&form.isConnected)usernameStatus.textContent='Availability will be checked when you create the profile.'}
+  },300);
+ });
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(busy)return;
   const name=form.elements.name.value.trim(), username=form.elements.username.value.trim().toLowerCase();
