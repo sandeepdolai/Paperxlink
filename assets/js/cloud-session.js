@@ -49,7 +49,7 @@
   const homeUrl = config.cleanRoutes ? '/home' : 'index.html';
   const loginUrl = config.cleanRoutes ? '/login' : authUrl;
   const returnKey = 'paperstish-auth-return:' + config.url;
-  const routes = new Set(['/home','/home/editor','/home/analytics','/home/settings','/home/my-page']);
+  const routes = new Set(["/home","/home/editor","/home/analytics","/home/settings","/home/my-page","/home/settings/account","/home/settings/security","/home/settings/subscription","/home/settings/subscription-info","/home/settings/profiles","/home/settings/create-profile","/home/settings/domain","/home/settings/qr-code","/home/settings/embed","/home/settings/appearance","/home/settings/language","/home/settings/support","/home/settings/privacy","/home/settings/terms"]);
   function afterLogin() {
     if (!config.cleanRoutes) return homeUrl;
     try { const route = sessionStorage.getItem(returnKey); sessionStorage.removeItem(returnKey); return routes.has(route) ? route : homeUrl; } catch { return homeUrl; }
