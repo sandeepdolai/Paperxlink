@@ -72,3 +72,22 @@ test('cloud mode keeps local records separate and advances only after a confirme
  assert.equal(calls[1].document.revision,undefined);
  assert.equal(values.has(api.key),false);
 });
+
+test('fresh profiles use a neutral solid background, while explicitly saved wallpapers survive',async()=>{
+ const {api}=make();
+ assert.equal(api.defaults('dashboard').background,'neutral');
+ eq(api.defaults('editor').wall,{type:'solid',a:'#202020'});
+ assert.equal(api.open('dashboard').state.background,'neutral');
+ eq(api.open('editor').state.wall,{type:'solid',a:'#202020'});
+ api.connect(null,async revision=>revision+1);
+ eq(api.open('editor').state.wall,{type:'solid',a:'#202020'});
+ const d=api.open('dashboard');
+ d.state.background='sky';
+ await api.save('dashboard',d.state,d.revision);
+ const selected=api.open('editor');
+ eq(selected.state.wall,{type:'image',a:'#000000',img:'assets/images/dashboard-8.jpg'});
+ const document={schema:1,dashboard:api.open('dashboard').state,editor:selected.state};
+ api.connect({revision:1,document},async revision=>revision+1);
+ eq(api.open('editor').state.wall,selected.state.wall);
+ assert.equal(api.open('dashboard').state.background,'sky');
+});
