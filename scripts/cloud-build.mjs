@@ -37,10 +37,11 @@ export async function configureCloud(output, pages) {
     }
   } finally { await rm(temp, { recursive: true, force: true }); }
 
-  await writeFile(path.join(assets, 'config.js'), 'window.paperStishConfig = ' + JSON.stringify({ url: endpoint.origin, key }) + ';\n');
+  await writeFile(path.join(assets, 'config.js'), 'window.paperStishConfig = ' + JSON.stringify({ url: endpoint.origin, key, cleanRoutes: process.env.PAPERSTISH_CLEAN_ROUTES === '1' }) + ';\n');
   for (const page of pages) {
     const target = path.join(output, page);
-    const html = await readFile(target, 'utf8');
+    let html = await readFile(target, 'utf8');
+    if (process.env.PAPERSTISH_CLEAN_ROUTES === '1') html = html.replace(/<head>/i, '<head><base href="/">');
     const scripts = [];
     const stripped = html.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (_, src) => {
       scripts.push(src);
