@@ -17,6 +17,7 @@
   // Never use the cache before the SDK has restored an authenticated session.
   const cacheKey = 'paperstish-dashboard-cache-v1:' + config.url;
   const cacheTTL = 5 * 60 * 1000, cacheLimit = 1024 * 1024;
+  let departing = false;
   function clearDashboardCache() { try { localStorage.removeItem(cacheKey); } catch {} }
   function readDashboardCache(owner, profileId) {
     try {
@@ -35,6 +36,7 @@
     } catch { clearDashboardCache(); return undefined; }
   }
   function saveDashboardCache(owner, profileId, row) {
+    if (departing) return;
     try {
       const value = JSON.stringify({owner, profileId, savedAt: Date.now(), row});
       if (value.length > cacheLimit) { clearDashboardCache(); return; }
@@ -111,6 +113,7 @@
       // after its callback has returned, without clearing valid credentials.
       let checkingSession = false;
       const leave = () => {
+        departing = true;
         clearDashboardCache();
         document.body.inert = true;
         document.body.replaceChildren();
@@ -310,17 +313,19 @@
         if (dashboardPage) {
           if (cached === undefined) saveDashboardCache(owner, profileId, initial);
           const refreshDashboard = async (force = false) => {
-            if (refreshPending || writing || (!force && Date.now() - lastRefresh < 30000)) return;
+            if (departing || refreshPending || writing || (!force && Date.now() - lastRefresh < 30000)) return;
             refreshPending = true; lastRefresh = Date.now();
             const generation = writeGeneration;
             try {
               const latest = await readLatest();
-              if (generation !== writeGeneration || writing) return;
+              if (departing || generation !== writeGeneration || writing) return;
               saveDashboardCache(owner, profileId, latest);
               window.PaperStishCloud.acceptDashboardRefresh?.(latest, () => PaperStishProject.connect(latest, writer));
               window.PaperStishCloud.dashboardConnection?.(true);
             } catch (error) {
+              if (departing) return;
               if (error.status === 401 || error.status === 403) {
+                departing = true;
                 clearDashboardCache();
                 document.body.inert = true;
                 document.body.replaceChildren();
