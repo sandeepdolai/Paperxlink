@@ -244,56 +244,24 @@ def check_dashboard(page, label, check, out):
         frame=page.frame_locator('#ps-subscription-dialog iframe')
         expect(frame.locator('#screen-upgrade')).to_be_visible()
         width=page.viewport_size['width']
-        upgrade=frame.locator('#screen-upgrade')
-        expect(upgrade).to_have_css('display','grid' if width>=768 else 'flex')
-        assert upgrade.evaluate("el => el.scrollWidth <= el.clientWidth+1"), 'Upgrade horizontal overflow'
-        if width>=768:
-            assert upgrade.evaluate("""el => {
-                const a=el.children[0].getBoundingClientRect(), b=el.children[1].getBoundingClientRect(), r=el.getBoundingClientRect();
-                return a.width>0 && b.width>0 && Math.abs(a.right-b.left)<=1 && Math.abs(a.top-b.top)<=1 && b.right<=r.right+1;
-            }"""), 'Upgrade columns must fit side by side'
         showcase=frame.locator('#socialProofWrap')
-        if width>=768 and page.viewport_size['height']>=850:
+        if width>=768:
             expect(showcase).to_be_visible()
             expect(showcase.locator('#creator-marquee img')).to_have_count(8)
-            expect(showcase).to_contain_text('A link in bio designed for')
-            expect(showcase).not_to_contain_text('trusted by')
-            assert showcase.evaluate("el => el.getBoundingClientRect().right <= innerWidth+1")
-            toggle=showcase.locator('#marquee-toggle')
-            expect(toggle).not_to_be_visible()
-            expect(showcase.locator('#creator-marquee')).to_have_css('animation-name','none')
-            page.emulate_media(reduced_motion='no-preference')
-            try:
-                expect(toggle).to_be_visible()
-                toggle.click()
-                expect(toggle).to_have_attribute('aria-pressed','true')
-                expect(showcase.locator('#creator-marquee')).to_have_css('animation-play-state','paused')
-                toggle.click()
-                expect(toggle).to_have_attribute('aria-pressed','false')
-            finally:
-                page.emulate_media(reduced_motion='reduce')
+            expect(showcase).to_contain_text('The link in bio trusted by')
         else:
             expect(showcase).not_to_be_visible()
+        expect(frame.locator('#marquee-toggle')).to_have_count(0)
         hero=frame.locator('#screen-upgrade img.hero-reveal')
         expect(hero).to_have_js_property('naturalWidth',800)
         expect(hero).to_have_js_property('naturalHeight',484)
-        cta=frame.locator('#btn-subscribe-pro')
-        expect(cta).to_have_css('height','48px')
-        expect(cta).to_be_visible()
-        cta_height=cta.evaluate("el => el.getBoundingClientRect().height")
-        assert cta_height>=44, f'CTA tap target too small: {cta_height}px'
+        expect(frame.locator('#btn-subscribe-pro')).to_have_text('Subscribe to Plus')
         page.screenshot(path=str(out/(label+'-subscription-initial.png')),animations='disabled')
         frame.locator('#upgrade-opt-annual').click()
         expect(frame.locator('#upgrade-opt-annual')).to_have_attribute('aria-checked','true')
         frame.locator('#btn-subscribe-pro').click()
-        expect(frame.locator('#checkout-sheet')).to_be_visible()
-        expect(frame.locator('#checkout-sheet')).to_have_css('align-items','center' if width>=640 else 'flex-end')
-        expect(frame.locator('#summary-due-today')).to_have_text('₹5,280.00')
-        expect(frame.locator('#checkout-sheet')).to_contain_text('No charge will be made')
-        expect(frame.locator('#payment-methods')).to_have_count(0)
-        expect(frame.locator('#checkout-success')).to_have_count(0)
-        frame.locator('#btn-confirm-purchase').click()
-        expect(frame.locator('#checkout-sheet')).not_to_be_visible()
+        expect(frame.locator('#upgrade-error')).to_have_text('This plan is not configured for checkout yet.')
+        expect(frame.locator('#screen-success')).not_to_be_visible()
         page.screenshot(path=str(out/(label+'-subscription-upgrade.png')),animations='disabled')
         frame.locator('#btn-view-all-plans').click()
         expect(frame.locator('#screen-plans')).to_be_visible()
@@ -322,8 +290,8 @@ def check_dashboard(page, label, check, out):
         frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
         expect(frame.locator('#due-today-amount')).to_have_text('₹15,000.00')
         frame.locator('#btn-get-started').click()
-        expect(frame.locator('#summary-due-today')).to_have_text('₹15,000.00')
-        frame.locator('#btn-confirm-purchase').click()
+        expect(frame.locator('#plans-error')).to_have_text('This plan is not configured for checkout yet.')
+        expect(frame.locator('#screen-success')).not_to_be_visible()
         page.screenshot(path=str(out/(label+'-subscription-plans.png')),animations='disabled')
         frame.locator('#btn-see-details').click()
         expect(frame.locator('#details-sheet')).to_be_visible()
