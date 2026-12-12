@@ -598,6 +598,40 @@ def main():
         page.unroute(read_pattern)
         page.goto(base + '/auth.html')
         expect(page).to_have_url(base + '/home')
+        # Publication runs against a synthetic profile in this disposable stack.
+        # Saving never changes public state, and a guest can read only the
+        # explicit snapshot, not the source draft or account metadata.
+        slug = 'pub-' + uuid4().hex[:20]
+        def public_snapshot():
+            headers={'apikey':public_key}
+            if public_key.count('.') == 2:
+                headers['Authorization']='Bearer '+public_key
+            return api(endpoint+'/rest/v1/rpc/get_published_profile',{'p_username':slug},headers)
+        page.goto(base+'/home/settings/account')
+        expect(page.locator('#pfUsername')).to_be_visible()
+        page.locator('#pfUsername').fill(slug)
+        page.locator('.pf-save').click()
+        expect(page.locator('#panelTitle')).to_have_text('Settings')
+        assert public_snapshot() is None
+        page.goto(base+'/home/my-page')
+        page.locator('[data-action="publish"]:visible').first.click()
+        expect(page).to_have_url(base+'/home/editor?publish=1')
+        expect(page.locator('#vsh')).to_be_visible()
+        expect(page.locator('#share-status')).to_contain_text('Your profile is private')
+        page.once('dialog',lambda dialog:dialog.accept())
+        page.get_by_role('button',name='Publish profile',exact=True).click()
+        expect(page.locator('#share-status')).to_contain_text('Your saved profile is published')
+        expect(page.locator('#publication-controls a')).to_have_attribute('href',base+'/'+slug)
+        snapshot=public_snapshot()
+        assert snapshot and 'Separate account' in snapshot['markup']
+        assert set(snapshot)=={'markup','title','css','font','noindex'}
+        assert 'id="sheet"' not in snapshot['markup'] and 'id="tb"' not in snapshot['markup']
+        page.reload()
+        expect(page.locator('#share-status')).to_contain_text('Your saved profile is published')
+        page.once('dialog',lambda dialog:dialog.accept())
+        page.get_by_role('button',name='Unpublish profile',exact=True).click()
+        expect(page.locator('#share-status')).to_contain_text('Your profile is private')
+        assert public_snapshot() is None
         guest = browser.new_page()
         guest.goto(base + '/home/settings/subscription')
         expect(guest).to_have_url(base + '/login')
