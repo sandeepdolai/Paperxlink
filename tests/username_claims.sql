@@ -13,7 +13,7 @@ begin
     named := jsonb_set(jsonb_set(d,'{dashboard,username}',to_jsonb(n)),'{editor,set}',jsonb_build_object('slug',n));
     upper_named := jsonb_set(jsonb_set(d,'{dashboard,username}',to_jsonb(upper(n))),'{editor,set}',jsonb_build_object('slug',upper(n)));
     renamed := jsonb_set(jsonb_set(d,'{dashboard,username}',to_jsonb(m)),'{editor,set}',jsonb_build_object('slug',m));
-    insert into public.profile_drafts(owner_id,document) values(a,named);
+    insert into public.profile_drafts(owner_id,revision,document) values(a,1,named);
     perform set_config('request.jwt.claim.sub',a::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',a::text,'role','authenticated')::text,true);
     if public.username_available(upper(n)) is distinct from false then raise exception 'Claimed username available'; end if;
