@@ -405,6 +405,37 @@ def main():
         page.go_forward()
         expect(page).to_have_url(base + '/home/analytics')
         expect(page.locator('#analyticsView')).to_be_visible()
+        # Hold the first private draft fetch; navigation must still be usable
+        # while loading, and switching routes must not render stale content.
+        pending_reads = []
+        read_pattern = re.compile(r'/rest/v1/profile_drafts\?select=document')
+        def delay_first_read(route):
+            if not pending_reads:
+                pending_reads.append(route)
+            else:
+                route.continue_()
+        page.route(read_pattern, delay_first_read)
+        page.goto(base + '/home', wait_until='domcontentloaded')
+        expect(page.locator('#ps-boot')).to_be_visible()
+        expect(page.locator('#ps-boot .ps-boot-home .ps-boot-hero')).to_be_visible()
+        expect(page.locator('#ps-boot main')).to_have_attribute('aria-busy','true')
+        expect(page.locator('#homeDashboard')).to_be_hidden()
+        page.locator('#ps-boot [data-boot-route="analytics"]').click()
+        expect(page).to_have_url(base + '/home/analytics')
+        expect(page.locator('#analyticsView')).to_be_visible()
+        expect(page.locator('#ps-boot')).to_have_count(0)
+        page.unroute(read_pattern)
+        # A failed request removes the pulsing placeholders, offers retry,
+        # and leaves the safe navigation shell available.
+        page.route(read_pattern, lambda route: route.abort())
+        page.goto(base + '/home')
+        expect(page.locator('#ps-boot')).to_contain_text('Could not load PaperStish')
+        expect(page.locator('#ps-boot main')).to_have_attribute('aria-busy','false')
+        expect(page.locator('#ps-boot .ps-skeleton')).to_have_count(0)
+        page.unroute(read_pattern)
+        page.locator('#ps-boot').get_by_role('button',name='Retry',exact=True).click()
+        expect(page.locator('#homeDashboard')).to_be_visible()
+        expect(page.locator('#ps-boot')).to_have_count(0)
         page.goto(base + '/profile-editor.html')
         expect(page).to_have_url(base + '/home/editor')
         expect(page.locator('#page')).to_be_visible()
