@@ -30,7 +30,7 @@ function syncDashboardRoute(mode){
  const route=mode==='editor'&&(['account','domain','domain-next'].includes(section)||section?.startsWith('ps-'))?'/home/settings':currentView==='Analytics'?'/home/analytics':currentView==='My Page'?'/home/my-page':'/home';
  if(location.pathname===route)return;
  // On initial load and popstate normalize aliases without adding history.
- history[restoringDashboardRoute?'replaceState':'pushState'](null,'',route);
+ window.history[restoringDashboardRoute?'replaceState':'pushState'](null,'',route);
 }
 
 function clearMessages(){for(const id of ['editorMessage','pageMessage']){$('#'+id).textContent='';$('#'+id).classList.add('hidden')}}
@@ -242,7 +242,7 @@ window.addEventListener('popstate',()=>{
  if(!Object.hasOwn(dashboardRoutes,route))return;
  if(pendingAvatarReads||dashboardDirty()||(draft&&JSON.stringify(draft)!==JSON.stringify(state))){
    // Preserve unsaved work if the user cancels navigation.
-   if(!confirm('Leave this section without saving changes?')){const current=screenMode==='editor'&&(['account','domain','domain-next'].includes(section)||section?.startsWith('ps-'))?'/home/settings':currentView==='Analytics'?'/home/analytics':currentView==='My Page'?'/home/my-page':'/home';history.pushState(null,'',current);return}
+   if(!confirm('Leave this section without saving changes?')){const current=screenMode==='editor'&&(['account','domain','domain-next'].includes(section)||section?.startsWith('ps-'))?'/home/settings':currentView==='Analytics'?'/home/analytics':currentView==='My Page'?'/home/my-page':'/home';window.history.pushState(null,'',current);return}
  }
  restoringDashboardRoute=true;
  try{go(dashboardRoutes[route])}finally{restoringDashboardRoute=false}
