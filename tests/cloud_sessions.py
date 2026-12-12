@@ -150,6 +150,22 @@ def main():
         a.wait_for_function("document.getElementById('f1').files.length === 0")
         a.locator('#f5').set_input_files(font)
         a.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
+        # Sticker library stays inside the live editor; built-ins and uploads are staged locally.
+        a.locator('[data-tab="stickers"]').click()
+        expect(a.locator('#sheet')).to_have_class(re.compile('ps-sticker-sheet'))
+        expect(a.locator('#page')).to_be_visible()
+        a.get_by_role('searchbox', name='Search stickers').fill('Liquid heart')
+        a.get_by_role('button', name='Star Liquid heart', exact=True).click()
+        a.get_by_role('button', name='Starred', exact=True).click()
+        a.get_by_role('button', name='Add Liquid heart', exact=True).click()
+        expect(a.locator('#scroll .ps-sticker')).to_have_count(1)
+        a.get_by_role('button', name='Duplicate', exact=True).click()
+        expect(a.locator('#scroll .ps-sticker')).to_have_count(2)
+        a.get_by_role('button', name='Delete', exact=True).click()
+        expect(a.locator('#scroll .ps-sticker')).to_have_count(1)
+        a.get_by_role('button', name='‹ Library', exact=True).click()
+        a.locator('input[type=file][accept="image/png,image/jpeg,image/gif,image/webp"]').set_input_files(ROOT / 'assets/images/dashboard-3.jpg')
+        expect(a.locator('#scroll .ps-sticker')).to_have_count(2)
         a.wait_for_timeout(700)
         assert not edit_writes, f'Cloud write before Save: {edit_writes}'
         a.locator('#save').click()
@@ -166,6 +182,11 @@ def main():
         assert avatar == draft['editor']['image']
         assert avatar == 'ps-asset:' + hashlib.sha256((ROOT / 'assets/images/dashboard-1.jpg').read_bytes()).hexdigest() + '.jpg'
         assert draft['editor']['cfont'] == 'ps-asset:' + hashlib.sha256(font.read_bytes()).hexdigest() + '.woff2'
+        assert len(draft['editor']['stickers']) == 2
+        assert draft['editor']['stickers'][0]['asset'] == 'heart'
+        assert draft['editor']['stickers'][0]['src'] == ''
+        assert draft['editor']['stickers'][1]['src'] == 'ps-asset:' + hashlib.sha256((ROOT / 'assets/images/dashboard-3.jpg').read_bytes()).hexdigest() + '.jpg'
+        assert draft['editor']['starredStickers'] == ['heart']
         assert 'data:image/' not in json.dumps(draft)
         path = '/storage/v1/object/authenticated/draft-assets/' + user_id + '/' + avatar.removeprefix('ps-asset:')
         try:
@@ -178,6 +199,8 @@ def main():
         expect(b.locator('#homeName')).to_have_text('First cloud save')
         assert b.evaluate("PaperStishProject.open('dashboard').state.avatar.startsWith('data:image/jpeg;base64,')")
         edit_name(b, base, 'Older unsaved edit')
+        expect(b.locator('#scroll .ps-sticker')).to_have_count(2)
+        assert b.evaluate("PaperStishProject.open('editor').state.stickers[1].src.startsWith('data:image/jpeg;base64,')")
         b.wait_for_function("Array.from(document.fonts).some(f => f.family === 'UserFont' && f.status === 'loaded')")
         edit_name(a, base, 'Saved on device one')
         a.locator('#save').click()
