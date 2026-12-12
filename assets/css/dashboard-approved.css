@@ -154,3 +154,43 @@
 .workspace .ps-sub-link:focus-visible{outline:2px solid #666;outline-offset:3px}
 @media(max-width:860px){.workspace .ps-plan-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.workspace .ps-subscription{padding-bottom:28px}.workspace #editor[data-reference="settings-detail"] #panelTitle{overflow-wrap:anywhere}.workspace .ps-billing-row{font-size:13px}}
+
+/* Approved Subscription Information mockup. Scoped to this page only. */
+.workspace .ps-billing-info{gap:20px;max-width:880px}
+.workspace .ps-billing-info .ps-billing-summary{position:relative;display:block;overflow:hidden;isolation:isolate;padding:18px 20px;background:#f5f5f4;border-radius:22px}
+.workspace .ps-billing-copy{position:relative;z-index:1;width:64%;display:grid;justify-items:start;gap:9px}
+.workspace .ps-billing-copy h2{font-size:clamp(21px,5vw,30px);letter-spacing:-.045em;font-weight:750;line-height:1.12}
+.workspace .ps-billing-copy p{font-size:14px;color:#444;line-height:1.4}
+.workspace .ps-billing-copy .ps-plan-tag{font-size:12px;color:#151515;background:#eaeae8;border-radius:999px}
+.workspace .ps-billing-copy .ps-sub-link{width:100%;justify-content:center;font-size:14px;min-height:42px;padding:10px 12px;margin-top:4px;border-radius:14px;background:#111}
+.workspace .ps-billing-art{position:absolute;inset:0 0 0 auto;width:44%;display:grid;place-items:center;pointer-events:none;background:#efefed;border-radius:100% 0 0 0;z-index:0}
+.workspace .ps-billing-art:after{content:"";position:absolute;right:-22%;bottom:-65%;width:150%;height:100%;border-radius:50%;background:#e8e8e5;z-index:-1}
+.workspace .ps-billing-art svg{width:48px;height:48px;color:#151515;stroke-width:1.15}
+.workspace .ps-included{width:100%;font-size:13px}
+.workspace .ps-included summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:650;padding:4px 0;list-style:none}
+.workspace .ps-included summary::-webkit-details-marker{display:none}
+.workspace .ps-included summary:focus-visible{outline:2px solid #666;outline-offset:2px}
+.workspace .ps-included ul{list-style:none;padding:4px 0 0;margin:0;display:grid;gap:8px}
+.workspace .ps-included li{display:flex;align-items:flex-start;gap:7px;line-height:1.4}
+.workspace .ps-included li svg{width:15px;height:15px;flex:none}
+.workspace .ps-billing-info .ps-billing-section{gap:10px}
+.workspace .ps-billing-info .ps-billing-section h2{font-size:17px;letter-spacing:-.035em}
+.workspace .ps-billing-info .ps-billing-section dl{padding:0 16px;border-radius:18px}
+.workspace .ps-billing-info .ps-billing-row{align-items:center;padding:12px 0;font-size:13px;gap:8px}
+.workspace .ps-billing-info .ps-billing-row dt{display:flex;align-items:center;gap:12px}
+.workspace .ps-billing-info .ps-billing-row dt svg{width:20px;height:20px;flex:none;stroke-width:1.6}
+.workspace .ps-billing-info .ps-billing-row dd{font-weight:650;color:#151515}
+.workspace .ps-billing-info .ps-billing-empty{display:grid;justify-items:center;gap:10px;padding:20px;border-radius:18px;color:#151515;text-align:center}
+.workspace .ps-billing-empty-icon{display:grid;place-items:center;background:#eaeae8;border-radius:14px;width:42px;height:42px}
+.workspace .ps-billing-info .ps-billing-empty-icon svg{width:25px;height:25px;stroke-width:1.6}
+.workspace .ps-billing-info .ps-billing-empty strong{font-size:16px;letter-spacing:-.025em}
+.workspace .ps-billing-manage{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:#f5f5f4}
+.workspace .ps-billing-manage svg{width:24px;height:24px;flex:none;stroke-width:1.6}
+.workspace .ps-billing-manage p{font-size:13px;line-height:1.5;color:#444;margin:0;padding-left:12px;border-left:1px solid #e2e2df}
+@media(max-width:760px){
+ body[data-screen="editor"][data-ps-special="settings-detail"]:has(#editor:not(.hidden) .ps-billing-info) #mobileNav.ps-approved-nav{display:flex!important}
+ body[data-screen="editor"][data-ps-special="settings-detail"]:has(#editor:not(.hidden) .ps-billing-info) .workspace{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+ .workspace #editor:has(.ps-billing-info) #panelTitle{font-size:clamp(18px,5.3vw,25px)!important;line-height:1.2!important;letter-spacing:-.045em}
+ .workspace #editor:has(.ps-billing-info) #panelTitle svg{width:23px;height:23px;flex:none}
+}
+@media(max-width:350px){.workspace .ps-billing-info .ps-billing-summary{padding:16px}.workspace .ps-billing-copy{width:73%}.workspace .ps-billing-art{width:34%}.workspace .ps-billing-art svg{width:36px;height:36px}}
