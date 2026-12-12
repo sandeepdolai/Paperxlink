@@ -272,8 +272,9 @@ function renderPage(){
  const img=`style="background-image:url('${esc(avatar)}')"`;
  // The existing Hero layout uses a full-width real photo. For an empty
  // profile keep its layout, but center the small default avatar instead.
- const heroImg=S.image?img:'style="background:none;position:relative;mask-image:none;-webkit-mask-image:none"';
- const heroFallback=S.image?'':`<img alt="" src="${esc(avatar)}" style="width:120px;height:120px;object-fit:cover;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">`;
+ const portraitMode=!S.image||PaperStishProject.isPortrait(S.image);
+ const heroImg=!portraitMode?img:'style="background:none;position:relative;mask-image:none;-webkit-mask-image:none"';
+ const heroFallback=!portraitMode?'':`<img alt="" src="${esc(avatar)}" style="width:120px;height:120px;object-fit:cover;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">`;
 const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b.at||0,N)===i).map(b=>`<li class="stg wide" data-open="blocks" data-bid="${b.id}">${blk(b)}</li>`).join(''),items=bAt(0)+S.links.map((l,li)=>{const d=PL(l.type),st=l.hide?'Hidden':l.from&&now<new Date(l.from).getTime()?'Scheduled':(l.to&&now>new Date(l.to).getTime()?'Expired':'');
  if(preview&&(st||!l.url?.trim()))return bAt(li+1);const sty=(l.bg?`background:${l.bg};--cut:${l.bg};`:'')+(l.tx?`color:${l.tx};`:'')+(l.r?`border-radius:${l.r};`:'');
  return `<li class="stg"${liSty(l)}><a class="pl${l.feat?' feat':''} al-${l.al||S.btnAlign||'left'} ip-${l.ip||S.iconPos||'left'}${l.fx?' lfx-'+l.fx:''}${st?' dim':''}" style="${sty}" href="${esc(href(l))}" target="_blank" rel="noopener" data-open="links" data-lid="${l.id}">${l.thumb?`<img class="th" src="${l.thumb}" alt="">`:`<i class="pic">${iconOf(l)}</i>`}<span>${esc(l.label||d[0])}</span>${l.badge?`<em class="bdg" style="background:${l.bc||'#8a5bf6'}">${esc(l.badge)}</em>`:''}${st?`<em class="sch">${st}</em>`:''}</a></li>`+bAt(li+1)}).join('');
@@ -325,6 +326,7 @@ const SHEETS={
   const IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>';
   return ['Header',`<div class="lbl">Layout</div><div class="hs">${tabs.map(([v,n])=>`<button class="bx" ${pr(S.layout===v)} data-act="layout" data-v="${v}"><i class="lp ${v}" style="${bg}"></i>${n}</button>`).join('')}</div>
   <div class="fr"><span>Profile image</span><button class="pimg" data-act="upimg" aria-label="Change profile image" style="${bg}"><em>✎</em></button></div>
+  <div class="lbl">Classical portraits</div><div class="ps-portrait-options" role="group" aria-label="Choose a portrait">${PaperStishProject.portraits.map(p=>`<button type="button" data-act="portrait" data-v="${p.path}" aria-pressed="${S.image===p.path}"><img src="${p.path}" alt=""><span>${p.label}</span></button>`).join('')}</div>
   ${S.image?'<button class="btng" data-act="rmimg">Remove image</button>':''}
   <div class="lbl">Title style</div><div class="two"><button class="bx big" ${pr(S.titleStyle==='text')} data-act="tstyle" data-v="text"><b style="font-size:24px;font-weight:400">Aa</b>Text</button><button class="bx big" ${pr(S.titleStyle==='logo')} data-act="tstyle" data-v="logo">${IMG}Logo</button></div>
   ${S.titleStyle==='logo'?`<div class="row" style="margin-top:12px"><button class="btnp" data-act="uplogo">${S.logo?'Change logo':'Upload logo'}</button></div>`:''}
@@ -502,7 +504,7 @@ function shuffle(){const o=THEMES.filter(t=>t.id!==S.theme),t=o[Math.floor(Math.
 const fi=el=>{const c=el.closest('.lk');if(!c)return -1;const id=+c.dataset.id;return S.links.findIndex(l=>l.id===id)};
 $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
  if(a==='upimg')return $('f1').click();if(a==='upwall')return $('f2').click();
- if(a==='theme'){applyTheme(v);playIn=true}else if(a==='layout')S.layout=v;else if(a==='rmimg')S.image='';
+ if(a==='theme'){applyTheme(v);playIn=true}else if(a==='layout')S.layout=v;else if(a==='portrait'){if(!PaperStishProject.isPortrait(v))return;S.image=v}else if(a==='rmimg')S.image='';
  else if(a==='wtype'){S.wall.type=v;if(!S.wall.b)S.wall.b=S.wall.a;if(v==='gradient'&&S.wall.b===S.wall.a)S.wall.b=lighten(S.wall.a)}
  else if(a==='wsolid')S.wall={type:'solid',a:v};else if(a==='wgrad')S.wall={type:'gradient',a:b.dataset.a,b:b.dataset.b};
  else if(a==='font')S.font=+v;else if(a==='ns')S.ns=v;else if(a==='bstyle')S.btnStyle=v;else if(a==='shape'){S.shape=v;S.fine=S.fine||{};S.fine.rad=null}
@@ -562,7 +564,7 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  if(!['theme','shuffle','custom','ttab','add','up','down','del','layout','rmimg','anim','fx','replay','tstyle','altfont','tfont','hidefooter','lstyle','lshape','lfx','lfeat','lthumb','lthumbrm','lreset','llay','fineReset','upfont','ccount','creset','vsave','vrestore','vdel','bnon','socon','noidx','copylink','sadd','sback','spick','scustom','sdel','sicon','siconrm','hidelogo','hideshare','hidebar','socst','qadd','fpreview','fshare','tmood','galign','gicon','lsort','lrev','lresetall','lposall','lal','lip','lja','lbadge','lhide','lposreset','lapply','ldup','ltop','trn','trx','try','trs','trr','cvsnap','lico','sico','ladd','cvon','trreset','trall','csson','cssins','cssex','eopen','esg','ereset','wc3','badd','bopen','bdel','bdup','bseg','bimg','bimgrm'].includes(a))S.theme='custom';
  refresh()});
 $('sb').addEventListener('input',e=>{const t=e.target;
- if(t.id==='inm'){S.name=t.value;if(!S.image){const photo=document.querySelector('.pimg');if(photo)photo.style.backgroundImage=`url('${PaperStishProject.avatar('',S.name)}')`}return light()}if(t.id==='ibio'){S.bio=t.value;return light()}
+ if(t.id==='inm'){S.name=t.value;return light()}if(t.id==='ibio'){S.bio=t.value;return light()}
  if(t.id==='cssta'){S.css=t.value.slice(0,8000);light();const cs=$('csstat');if(cs)cs.textContent=cssStat();return}
  if(t.dataset.tr){const k=t.dataset.tr;if(!selC)return;S.tr=S.tr||{};const o=S.tr[selC]=S.tr[selC]||{x:0,y:0,s:100,r:0};o[k]=+t.value;rngUpd(t);return light()}
  if(t.dataset.bf){const m=t.dataset.bf.match(/^(\d+):(.+)$/),b=m&&(S.blocks||[]).find(x=>x.id==m[1]);if(b){setP(b,m[2],t.value);light()}return}
