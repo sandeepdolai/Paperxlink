@@ -13,6 +13,27 @@ await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 for (const p of [...pages,'assets']) await cp(path.join(root,p),path.join(output,p),{recursive:true});
 await configureCloud(output, pages);
+if (process.env.PAPERSTISH_CLEAN_ROUTES === '1') {
+  await writeFile(path.join(output, '_redirects'), [
+  '/ /home 302',
+  '/index.html/editor /home/editor 302',
+  '/home /index.html 200',
+  '/home/ /index.html 200',
+  '/home/editor /profile-editor.html 200',
+  '/home/editor/ /profile-editor.html 200',
+  '/home/analytics /index.html 200',
+  '/home/analytics/ /index.html 200',
+  '/home/settings /index.html 200',
+  '/home/settings/ /index.html 200',
+  '/home/my-page /index.html 200',
+  '/home/my-page/ /index.html 200',
+  '/login /auth.html 200',
+  '/login/ /auth.html 200',
+  '/signup /auth.html 200',
+  '/signup/ /auth.html 200',
+  ''
+].join('\n'));
+}
 async function walk(dir) {
  const result=[];
  for(const e of await readdir(dir,{withFileTypes:true})){
