@@ -7,5 +7,10 @@
     "html_handling": "none",
     "binding": "ASSETS"
   },
-  "main": "workers/public-profile.js"
+  "main": "workers/public-profile.js",
+  "triggers": {
+    "crons": [
+      "17 3 * * *"
+    ]
+  }
 }
