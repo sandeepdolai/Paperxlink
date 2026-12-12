@@ -420,6 +420,11 @@ def main():
         expect(page.locator('#ps-boot .ps-boot-home .ps-boot-hero')).to_be_visible()
         expect(page.locator('#ps-boot main')).to_have_attribute('aria-busy','true')
         expect(page.locator('#homeDashboard')).to_be_hidden()
+        for _ in range(100):
+            if pending_reads:
+                break
+            page.wait_for_timeout(50)
+        assert pending_reads, 'Expected a pending private draft read'
         page.locator('#ps-boot [data-boot-route="analytics"]').click()
         expect(page).to_have_url(base + '/home/analytics')
         expect(page.locator('#analyticsView')).to_be_visible()
