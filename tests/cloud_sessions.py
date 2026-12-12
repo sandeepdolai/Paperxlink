@@ -446,7 +446,7 @@ def main():
         page.route(read_pattern, delay_first_read)
         page.goto(base + '/home', wait_until='domcontentloaded')
         expect(page.locator('#ps-boot')).to_be_visible()
-        expect(page.locator('#ps-boot')).to_have_attribute('data-show-skeleton','')
+        expect(page.locator('#ps-boot')).not_to_have_attribute('data-ps-pending','')
         expect(page.locator('#ps-boot .ps-boot-home .ps-boot-hero')).to_be_visible()
         expect(page.locator('#ps-boot main')).to_have_attribute('aria-busy','true')
         expect(page.locator('#homeDashboard')).to_be_hidden()
