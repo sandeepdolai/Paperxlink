@@ -243,6 +243,10 @@ def check_dashboard(page, label, check, out):
         expect(dialog.locator('iframe')).to_have_attribute('sandbox','allow-scripts')
         frame=page.frame_locator('#ps-subscription-dialog iframe')
         expect(frame.locator('#screen-upgrade')).to_be_visible()
+        width=page.viewport_size['width']
+        upgrade=frame.locator('#screen-upgrade')
+        expect(upgrade).to_have_css('flex-direction','row' if width>=768 else 'column')
+        assert upgrade.evaluate("el => el.scrollWidth <= el.clientWidth+1"), 'Upgrade horizontal overflow'
         hero=frame.locator('#screen-upgrade img')
         expect(hero).to_have_js_property('naturalWidth',800)
         expect(hero).to_have_js_property('naturalHeight',484)
@@ -256,6 +260,7 @@ def check_dashboard(page, label, check, out):
         expect(frame.locator('#upgrade-opt-annual')).to_have_attribute('aria-checked','true')
         frame.locator('#btn-subscribe-pro').click()
         expect(frame.locator('#checkout-sheet')).to_be_visible()
+        expect(frame.locator('#checkout-sheet')).to_have_css('align-items','center' if width>=640 else 'flex-end')
         expect(frame.locator('#summary-due-today')).to_have_text('₹5,280.00')
         expect(frame.locator('#checkout-sheet')).to_contain_text('No charge will be made')
         expect(frame.locator('#payment-methods')).to_have_count(0)
@@ -268,12 +273,23 @@ def check_dashboard(page, label, check, out):
         expect(frame.locator('.plan-card')).to_have_count(3)
         expect(frame.locator('.plan-card.is-active h3')).to_have_text('Plus')
         expect(frame.locator('#due-today-amount')).to_have_text('₹5,280.00')
-        frame.locator('.dot-btn[data-index="0"]').click()
+        carousel=frame.locator('#plans-carousel')
+        expect(carousel).to_have_css('display','grid' if width>=900 else 'flex')
+        if width>=900:
+            expect(frame.locator('#carousel-dots')).not_to_be_visible()
+            assert carousel.evaluate("el => [...el.querySelectorAll('.plan-card')].every(c=>c.getBoundingClientRect().left >= el.getBoundingClientRect().left-1 && c.getBoundingClientRect().right <= el.getBoundingClientRect().right+1)"), 'Desktop plan grid overflows'
+            frame.locator('.plan-card[data-plan-index="0"] h3').click()
+        else:
+            expect(frame.locator('#carousel-dots')).to_be_visible()
+            frame.locator('.dot-btn[data-index="0"]').click()
         expect(frame.locator('.plan-card.is-active h3')).to_have_text('Starter')
         expect(frame.locator('#due-today-amount')).to_have_text('₹360.00')
         frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
         expect(frame.locator('#due-today-amount')).to_have_text('₹2,640.00')
-        frame.locator('.dot-btn[data-index="2"]').click()
+        if width>=900:
+            frame.locator('.plan-card[data-plan-index="2"] h3').click()
+        else:
+            frame.locator('.dot-btn[data-index="2"]').click()
         expect(frame.locator('.plan-card.is-active h3')).to_have_text('Studio')
         expect(frame.locator('#due-today-amount')).to_have_text('₹1,450.00')
         frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
@@ -287,7 +303,7 @@ def check_dashboard(page, label, check, out):
         frame.locator('#btn-got-it-details').click()
         frame.locator('#btn-back-to-upgrade').click()
         expect(frame.locator('#screen-upgrade')).to_be_visible()
-        frame.locator('#btn-close-upgrade').click()
+        frame.locator('#btn-close-upgrade-desktop' if width>=768 else '#btn-close-upgrade').click()
         expect(dialog).to_have_count(0)
         expect(info).to_be_visible()
         info.click()
@@ -311,7 +327,7 @@ def check_dashboard(page, label, check, out):
         page.screenshot(path=str(out/(label+'-subscription-information.png')),animations='disabled',full_page=True)
         page.get_by_role('button',name='View plans').click()
         expect(frame.locator('#screen-upgrade')).to_be_visible()
-        frame.locator('#btn-close-upgrade').click()
+        frame.locator('#btn-close-upgrade-desktop' if width>=768 else '#btn-close-upgrade').click()
         expect(dialog).to_have_count(0)
         expect(page.locator('#panelTitle')).to_have_text('Subscription Information')
         return True
