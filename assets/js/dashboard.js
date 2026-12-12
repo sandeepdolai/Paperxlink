@@ -60,7 +60,10 @@ function restoreDashboardRoute(route){
     if(parent===settingsSectionRoutes['ps-subscription-info'])openPanel('ps-subscription-info');
     psOpenSubscription();
    }else openPanel(target);
-  }else go(dashboardRoutes[route]||'Home');
+  }else{
+   if(route===settingsRouteBase){screenMode='main';currentView='Home';section=undefined;draft=undefined}
+   go(dashboardRoutes[route]||'Home');
+  }
   const canonical=dashboardRoute();
   if(location.pathname!==canonical)window.history.replaceState(null,'',canonical);
  }finally{restoringDashboardRoute=false}
@@ -363,7 +366,12 @@ const settingsBack=backScreen;
 backScreen=function(){
  const route=dashboardRoute();
  returningDashboardRoute=route.startsWith(settingsRouteBase+'/');
- try{return settingsBack()}finally{returningDashboardRoute=false}
+ try{return settingsBack()}finally{
+  // Settings overview is not an editable draft. Do not retain the snapshot
+  // that preceded a successful Account Details save when history restores it.
+  if(screenMode==='editor'&&section==='account')draft=clone(state);
+  returningDashboardRoute=false;
+ }
 };
 render();const initialRoute=location.pathname.replace(/\/$/,'');
 if(window.paperStishConfig?.cleanRoutes)restoreDashboardRoute(initialRoute);
