@@ -579,10 +579,9 @@ body.preview .scroll{padding-bottom:110px}
 .ps-sk-layers img{width:42px;height:42px;object-fit:contain}
 .ps-sk-layers button span:last-child{margin-left:auto}
 @media(max-width:819px){
- #stage.ps-sticker-open.open .card{transform:scale(.90)}
- #sheet.ps-sticker-sheet.show{height:52vh;max-height:65%;border-radius:28px 28px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.10)}
+ /* Reuse the shared card scale, sheet height, easing and toolbar transition. */
+ #sheet.ps-sticker-sheet{box-shadow:0 -6px 28px rgba(0,0,0,.10)}
  #sheet.ps-sticker-sheet .sh::before{content:"";position:absolute;width:36px;height:4px;border-radius:99px;background:#d0d0d0;top:6px;left:calc(50% - 18px)}
- #stage.ps-sticker-open .scroll{padding-bottom:58vh}
 }
 @media(max-width:370px){.ps-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:820px){.ps-sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
