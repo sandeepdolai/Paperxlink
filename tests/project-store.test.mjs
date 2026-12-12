@@ -72,3 +72,54 @@ test('cloud mode keeps local records separate and advances only after a confirme
  assert.equal(calls[1].document.revision,undefined);
  assert.equal(values.has(api.key),false);
 });
+
+test('fresh profiles use a neutral solid background, while explicitly saved wallpapers survive',async()=>{
+ const {api}=make();
+ assert.equal(api.defaults('dashboard').background,'neutral');
+ eq(api.defaults('editor').wall,{type:'solid',a:'#202020'});
+ assert.equal(api.open('dashboard').state.background,'neutral');
+ eq(api.open('editor').state.wall,{type:'solid',a:'#202020'});
+ api.connect(null,async revision=>revision+1);
+ eq(api.open('editor').state.wall,{type:'solid',a:'#202020'});
+ const d=api.open('dashboard');
+ d.state.background='sky';
+ await api.save('dashboard',d.state,d.revision);
+ const selected=api.open('editor');
+ eq(selected.state.wall,{type:'image',a:'#000000',img:'assets/images/dashboard-8.jpg'});
+ const document={schema:1,dashboard:api.open('dashboard').state,editor:selected.state};
+ api.connect({revision:1,document},async revision=>revision+1);
+ eq(api.open('editor').state.wall,selected.state.wall);
+ assert.equal(api.open('dashboard').state.background,'sky');
+});
+
+test('classical portraits are explicit choices; ordinary photos and saved profile images remain intact',async()=>{
+ const {api,values}=make();
+ const [male,female]=api.portraits.map(p=>p.path);
+ assert.equal(male,'assets/images/avatar-portrait-male.webp');
+ assert.equal(female,'assets/images/avatar-portrait-female.webp');
+ assert.equal(api.isPortrait(male),true);
+ assert.equal(api.isPortrait('arbitrary.webp'),false);
+ assert.match(decodeURIComponent(api.avatar('','')),/<circle/);
+ assert.equal(api.avatar('','Ada Lovelace'),api.avatar('',''));
+ assert.equal(values.has(api.key),false);
+ api.connect(null,async revision=>revision+1);
+ let d=api.open('dashboard');
+ d.state.avatar=male;
+ await api.save('dashboard',d.state,d.revision);
+ let e=api.open('editor');
+ assert.equal(e.state.image,male);
+ e.state.image=female;
+ await api.save('editor',e.state,e.revision);
+ d=api.open('dashboard');
+ assert.equal(d.state.avatar,female);
+ const uploaded='data:image/png;base64,YWJj';
+ d.state.avatar=uploaded;
+ await api.save('dashboard',d.state,d.revision);
+ e=api.open('editor');
+ assert.equal(e.state.image,uploaded);
+ assert.equal(api.avatar(uploaded),uploaded);
+ e.state.image='';
+ await api.save('editor',e.state,e.revision);
+ assert.equal(api.open('dashboard').state.avatar,'');
+ assert.equal(values.has(api.key),false);
+});

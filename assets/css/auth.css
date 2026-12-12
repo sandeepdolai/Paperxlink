@@ -80,3 +80,31 @@ main.signup,main.login,main.onboard{display:block!important;min-height:100svh}
 }
 
 .login{--ps-focus:#fff29d}
+
+/* Approved clean application typography and controls, scoped to authentication only. */
+body:has(#app){background:#fff!important;color:#151515!important;font-family:var(--ps-font-ui,Arial,sans-serif)}
+#app{background:#fff!important;color:#151515!important}
+#app .panel{color:#151515;pointer-events:auto}
+#app .panel:after,#app.welcome:before,#app .mark{display:none!important}
+#app .brand{font-family:var(--ps-font-ui,Arial,sans-serif);font-size:24px;font-weight:700;letter-spacing:-.025em}
+#app .panel h1{font-family:var(--ps-font-ui,Arial,sans-serif);font-size:clamp(36px,5vw,54px);line-height:1.05;letter-spacing:-.045em;font-weight:700;margin-bottom:20px}
+#app .panel p{font-size:15px;line-height:1.5;color:#555;letter-spacing:0}
+#app .panel .lead{font-size:18px;font-weight:650;color:#151515}
+#app .panel .pill{border:0;background:#151515;color:white;border-radius:16px;min-height:50px;font-weight:600;font-size:14px;box-shadow:none}
+#app .panel .pill.light,#app .panel .pill.outline{color:#151515;background:#f5f5f4;border:1px solid #e8e8e6}
+#app .form input{border:1px solid #e8e8e6;background-color:#f5f5f4!important;background-image:none!important;padding:14px 16px;color:#151515;border-radius:16px;min-height:50px}
+#app .panel .link{color:#333;font-weight:600}
+#app .panel .small,#app .panel .note{font-size:12px;color:#686866}
+#app .art{background:#f5f5f4!important;border-radius:24px}
+#app .art .blob,#app .art:before{display:none}
+#app .promo{color:#151515}
+#app .promo h2{font-family:var(--ps-font-ui,Arial,sans-serif);color:#151515;font-weight:700;letter-spacing:-.045em}
+#app .promo-features span{color:#333;border-color:#ddd;background:#fff}
+#app .category{border:1px solid #e8e8e6;background:#f5f5f4!important;border-radius:20px}
+#app .panel .back{color:#151515}
+@media(max-width:760px),(max-width:1000px) and (orientation:portrait){
+ #app .panel h1{font-size:40px}
+ #app.welcome{padding:26px 19px 22px}
+ #app.welcome .actions{margin-top:28px!important}
+ #app .panel:not(:has(.actions)){padding-inline:24px}
+}

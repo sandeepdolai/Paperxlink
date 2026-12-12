@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import re
 import shutil
 import sys
 from contextlib import contextmanager
@@ -18,16 +20,34 @@ VIEWPORTS = [(320, 720), (390, 844), (768, 1024), (1440, 900)]
 
 
 @contextmanager
-def serve_build():
+def serve_build(clean_routes=False):
     # Serve only the build under a project prefix, as on GitHub Pages.
     with TemporaryDirectory() as directory:
-        shutil.copytree(ROOT / 'dist', Path(directory) / 'Paperxlink')
-        handler = partial(SimpleHTTPRequestHandler, directory=directory)
+        destination = Path(directory) if clean_routes else Path(directory) / 'Paperxlink'
+        shutil.copytree(ROOT / 'dist', destination, dirs_exist_ok=clean_routes)
+        if clean_routes:
+            rules = dict((src, (dst, int(code))) for src, dst, code in (line.split() for line in (destination / '_redirects').read_text().splitlines() if line.strip()))
+            class RouteHandler(SimpleHTTPRequestHandler):
+                def do_GET(self):
+                    from urllib.parse import urlsplit
+                    route = urlsplit(self.path).path
+                    if route in rules:
+                        target, status = rules[route]
+                        if status == 302:
+                            self.send_response(status)
+                            self.send_header('Location', target)
+                            self.end_headers()
+                            return
+                        self.path = target
+                    super().do_GET()
+            handler = partial(RouteHandler, directory=directory)
+        else:
+            handler = partial(SimpleHTTPRequestHandler, directory=directory)
         with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                yield f'http://127.0.0.1:{server.server_port}/Paperxlink'
+                yield f'http://127.0.0.1:{server.server_port}' + ('' if clean_routes else '/Paperxlink')
             finally:
                 server.shutdown()
                 thread.join()
@@ -140,6 +160,7 @@ def check_dashboard(page, label, check, out):
             page.emulate_media(reduced_motion='reduce')
     check(label+' dashboard button motion with standard preferences', dashboard_motion)
     check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
+    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle') }"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def analytics_empty():
         page.locator('.home-stat').click(timeout=5000)
@@ -155,6 +176,15 @@ def check_dashboard(page, label, check, out):
         return True
 
     check(label+' My Page navigation', my_page_navigation)
+    check(label+' clean My Page tiles and navigation', lambda: page.evaluate('''() => {
+        const tiles = [...document.querySelectorAll('#tiles .tile')];
+        const nav = document.querySelector(innerWidth <= 760 ? '#mobileNav' : '#desktopNav');
+        return tiles.length === 6 && tiles.every(tile =>
+            Math.abs(tile.getBoundingClientRect().height - 104) <= 1 &&
+            getComputedStyle(tile.querySelector('.art')).display === 'none'
+        ) && nav.querySelectorAll('button svg').length === 4 &&
+            [...nav.querySelectorAll('button')].map(b => b.textContent.trim()).join('|') === 'Home|My Page|Analytics|Account';
+    }'''))
     check(label+' My Page banner and tile layout', lambda: page.evaluate('''() => {
         const box = selector => document.querySelector(selector).getBoundingClientRect();
         const banner = box('#myPageView .identity'), grid = box('#tiles');
@@ -183,11 +213,161 @@ def check_dashboard(page, label, check, out):
             return tokens == '#151515' and offline.locator('article.public').is_visible() and offline.locator('.p-avatar').evaluate('(img) => img.complete && img.naturalWidth > 0')
         finally:
             offline.close()
+    def choose_portrait():
+        page.locator('#idName').click()
+        male = page.get_by_role('button', name='Male portrait', exact=True)
+        female = page.get_by_role('button', name='Female portrait', exact=True)
+        expect(male).to_be_visible()
+        for option in (male,female):
+            assert option.locator('img').evaluate("async img => { await img.decode(); return img.naturalWidth === 768 && img.naturalHeight === 768 }")
+        male.click()
+        expect(male).to_have_attribute('aria-pressed','true')
+        expect(page.locator('.pf-avatar img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar") == ''
+        page.locator('.pf-save').click()
+        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        return True
+
+    check(label+' choose and save classical portrait',choose_portrait)
     check(label+' self-contained HTML export',export_html)
+
+    def subscription_pages():
+        page.locator('[data-nav="Account"]:visible').first.click()
+        plans=page.get_by_role('button',name='Subscription',exact=True)
+        info=page.get_by_role('button',name='Subscription Information',exact=True)
+        expect(plans).to_be_visible()
+        expect(info).to_be_visible()
+        plans.click()
+        dialog=page.locator('#ps-subscription-dialog')
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('iframe')).to_have_attribute('sandbox','allow-scripts')
+        frame=page.frame_locator('#ps-subscription-dialog iframe')
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        expect(frame.locator('#ps-preloader')).not_to_be_visible(timeout=5500)
+        expect(frame.locator('body')).to_have_class('ps-ready')
+        width=page.viewport_size['width']
+        upgrade=frame.locator('#screen-upgrade')
+        expect(upgrade).to_have_css('display','grid' if width>=768 else 'flex')
+        geometry=upgrade.evaluate("""el=>{
+            const r=el.getBoundingClientRect(), a=el.children[0].getBoundingClientRect(), b=el.children[1].getBoundingClientRect();
+            return {w:r.width, left:a.width, right:b.width, gapX:b.left-a.right, gapY:b.top-a.bottom, top:b.top-a.top, bottom:b.bottom-a.bottom, overflow:el.scrollWidth-el.clientWidth};
+        }""")
+        if width>=768:
+            assert abs(geometry['gapX'])<=1 and abs(geometry['top'])<=1 and abs(geometry['bottom'])<=1, f'Desktop panel alignment: {geometry}'
+            assert abs(geometry['left']/geometry['w']-.44)<.01 and abs(geometry['right']/geometry['w']-.56)<.01, f'Incorrect reference split: {geometry}'
+        else:
+            assert abs(geometry['gapY'])<=1 and abs(geometry['left']-geometry['w'])<=1 and abs(geometry['right']-geometry['w'])<=1, f'Mobile panel alignment: {geometry}'
+        assert geometry['overflow']<=1, f'Horizontal overflow: {geometry}'
+        showcase=frame.locator('#socialProofWrap')
+        if width>=768:
+            expect(showcase).to_be_visible()
+            expect(showcase.locator('#creator-marquee img')).to_have_count(8)
+            expect(showcase).to_contain_text('The link in bio trusted by')
+            assert showcase.evaluate("""el=>{const shell=document.querySelector('#appShell').getBoundingClientRect(), r=el.getBoundingClientRect();return r.top>=shell.bottom && Math.abs(r.left-shell.left)<=1 && Math.abs(r.width-shell.width)<=1}"""), 'Creator strip must align below the complete card'
+        else:
+            expect(showcase).not_to_be_visible()
+        expect(frame.locator('#marquee-toggle')).to_have_count(0)
+        hero=frame.locator('#screen-upgrade img.hero-reveal')
+        expect(hero).to_have_js_property('naturalWidth',800)
+        expect(hero).to_have_js_property('naturalHeight',484)
+        expect(frame.locator('#btn-subscribe-pro')).to_have_text('Subscribe to Plus')
+        page.screenshot(path=str(out/(label+'-subscription-initial.png')),animations='disabled')
+        frame.locator('#upgrade-opt-annual').click()
+        expect(frame.locator('#upgrade-opt-annual')).to_have_attribute('aria-checked','true')
+        frame.locator('#btn-subscribe-pro').click()
+        expect(frame.locator('#upgrade-error')).to_have_text('This plan is not configured for checkout yet.')
+        expect(frame.locator('#screen-success')).not_to_be_visible()
+        page.screenshot(path=str(out/(label+'-subscription-upgrade.png')),animations='disabled')
+        frame.locator('#btn-view-all-plans').click()
+        expect(frame.locator('#screen-plans')).to_be_visible()
+        expect(frame.locator('.plan-card')).to_have_count(3)
+        expect(frame.locator('.plan-card.is-active h3')).to_have_text('Plus')
+        expect(frame.locator('#due-today-amount')).to_have_text('₹5,280.00')
+        carousel=frame.locator('#plans-carousel')
+        expect(carousel).to_have_css('display','grid' if width>=900 else 'flex')
+        if width>=900:
+            expect(frame.locator('#carousel-dots')).not_to_be_visible()
+            assert carousel.evaluate("el => [...el.querySelectorAll('.plan-card')].every(c=>c.getBoundingClientRect().left >= el.getBoundingClientRect().left-1 && c.getBoundingClientRect().right <= el.getBoundingClientRect().right+1)"), 'Desktop plan grid overflows'
+            frame.locator('.plan-card[data-plan-index="0"] h3').click()
+        else:
+            expect(frame.locator('#carousel-dots')).to_be_visible()
+            frame.locator('.dot-btn[data-index="0"]').click()
+        expect(frame.locator('.plan-card.is-active h3')).to_have_text('Starter')
+        expect(frame.locator('#due-today-amount')).to_have_text('₹360.00')
+        frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
+        expect(frame.locator('#due-today-amount')).to_have_text('₹2,640.00')
+        if width>=900:
+            frame.locator('.plan-card[data-plan-index="2"] h3').click()
+        else:
+            frame.locator('.dot-btn[data-index="2"]').click()
+        expect(frame.locator('.plan-card.is-active h3')).to_have_text('Studio')
+        expect(frame.locator('#due-today-amount')).to_have_text('₹1,450.00')
+        frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
+        expect(frame.locator('#due-today-amount')).to_have_text('₹15,000.00')
+        frame.locator('#btn-get-started').click()
+        expect(frame.locator('#plans-error')).to_have_text('This plan is not configured for checkout yet.')
+        expect(frame.locator('#screen-success')).not_to_be_visible()
+        page.screenshot(path=str(out/(label+'-subscription-plans.png')),animations='disabled')
+        frame.locator('#btn-see-details').click()
+        expect(frame.locator('#details-sheet')).to_be_visible()
+        frame.locator('#btn-got-it-details').click()
+        frame.locator('#btn-back-to-upgrade').click()
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        frame.locator('#btn-close-upgrade-desktop' if width>=768 else '#btn-close-upgrade').click()
+        expect(dialog).to_have_count(0)
+        expect(info).to_be_visible()
+        info.click()
+        expect(page.locator('#panelTitle')).to_have_text('Subscription Information')
+        expect(page.locator('.ps-billing-summary')).to_contain_text('You’re on Free')
+        expect(page.locator('.ps-billing-row')).to_have_count(4)
+        expect(page.locator('.ps-billing-row dd')).to_have_text(['Free','Active','—','—'])
+        expect(page.locator('.ps-billing-empty')).to_have_text('No payments yet')
+        expect(page.locator('.ps-billing-info')).not_to_contain_text('Receipts will appear here')
+        expect(page.locator('.ps-billing-info')).not_to_contain_text('Not available')
+        assert page.locator('.ps-subscription a').count()==0
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        nav=page.locator('#mobileNav' if page.viewport_size['width'] <= 760 else '#desktopNav')
+        expect(nav).to_be_visible()
+        expect(nav.locator('[data-nav="Account"]')).to_have_attribute('aria-current','page')
+        page.locator('.ps-included summary').click()
+        expect(page.locator('.ps-included ul')).to_be_visible()
+        expect(page.locator('.ps-included ul')).to_contain_text('Link page editor')
+        page.locator('.ps-included summary').click()
+        expect(page.locator('.ps-included ul')).not_to_be_visible()
+        page.screenshot(path=str(out/(label+'-subscription-information.png')),animations='disabled',full_page=True)
+        page.get_by_role('button',name='View plans').click()
+        expect(frame.locator('#screen-upgrade')).to_be_visible()
+        frame.locator('#btn-close-upgrade-desktop' if width>=768 else '#btn-close-upgrade').click()
+        expect(dialog).to_have_count(0)
+        expect(page.locator('#panelTitle')).to_have_text('Subscription Information')
+        return True
+
+    check(label+' subscription catalog and separate billing information',subscription_pages)
+
 
 
 def check_editor(page, label, check, results, base):
     check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
+    def switch_portrait():
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click()
+        page.locator('#scroll .hero').click()
+        female=page.get_by_role('button',name='Female portrait',exact=True)
+        expect(female).to_be_visible()
+        female.click()
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        assert page.locator('#scroll .hero img').evaluate("async img => { await img.decode(); return img.naturalWidth === 768 }")
+        assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
+        page.locator('#save').click()
+        page.reload(wait_until='domcontentloaded')
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        assert page.evaluate("PaperStishProject.open('dashboard').state.avatar").endswith('avatar-portrait-female.webp')
+        return True
+
+    check(label+' editor switches and persists classical portrait',switch_portrait)
     def open_preview():
         page.get_by_role('button', name='Preview as a visitor').click()
         expect(page.locator('#pvback')).to_be_visible()
@@ -255,7 +435,63 @@ def check_editor(page, label, check, results, base):
     except Exception as e:
         results.append({'test':label+' editor interaction setup','status':'ERROR','detail':str(e)})
 
+def check_subscription_loader(browser, base, out, width, height):
+    # Test standalone asset in a fresh context with a deliberately delayed
+    # font stylesheet. No accounts, checkout, or external network required.
+    context = browser.new_context(viewport={'width':width,'height':height}, reduced_motion='no-preference')
+    page = context.new_page()
+    held = []
+    pattern = '**/fonts.googleapis.com/css2?*'
+    page.route(pattern, lambda route: held.append(route))
+    try:
+        page.goto(base + '/assets/subscription/index.html',wait_until='domcontentloaded',timeout=15000)
+        loader=page.locator('#ps-preloader')
+        expect(loader).to_be_visible()
+        expect(page.locator('body')).to_have_class('ps-loading')
+        expect(page.locator('#appShell')).to_have_css('opacity','0')
+        expect(loader.locator('.sk-card')).to_have_css('flex-direction','row' if width>=768 else 'column')
+        expect(loader.locator('.sk-hero')).to_have_css('background-color','rgb(232, 240, 254)')
+        expect(loader.locator('.sk-hero-art')).to_have_css('animation-name','psYoutubeShimmer')
+        expect(loader.locator('.sk-hero-art')).to_have_css('animation-duration','1.4s')
+        expect(loader.locator('.sk-marquee-wrap')).to_have_css('display','flex' if width>=768 else 'none')
+        expect(loader.locator('.sk-radio-card')).to_have_count(2)
+        expect(loader.locator('.sk-btn')).to_have_count(2)
+        page.screenshot(path=str(out/(f'subscription-loader-{width}x{height}.png')),timeout=5000)
+        assert held, 'Expected the font stylesheet request to remain pending'
+        # One viewport exercises the real four-second fallback. The other
+        # releases the font request and verifies the normal load path.
+        if width>=768:
+            held[0].fulfill(status=200,content_type='text/css',body='/* font network released */')
+        expect(loader).to_have_class(re.compile(r'ps-exit'),timeout=5000)
+        expect(page.locator('body')).to_have_class('ps-ready')
+        elapsed=page.evaluate('performance.now()-loaderStartTime')
+        assert elapsed>=600, f'Loader dismissed too early: {elapsed}'
+        assert elapsed<5500, f'Loader exceeded fallback: {elapsed}'
+        if width<768:
+            assert elapsed>=3900, f'Fallback fired too early: {elapsed}'
+        else:
+            assert elapsed<3900, f'Normal font-ready path reached the fallback: {elapsed}'
+        expect(loader).to_be_hidden(timeout=1500)
+        expect(page.locator('#appShell')).to_have_css('opacity','1')
+        if width<768:
+            held[0].fulfill(status=200,content_type='text/css',body='/* font network released after fallback */')
+        page.evaluate("window.PaperStishUpgrade.showLoader()")
+        expect(loader).to_be_visible()
+        expect(page.locator('body')).to_have_class('ps-loading')
+        page.emulate_media(reduced_motion='reduce')
+        expect(loader.locator('.sk-hero-art')).to_have_css('animation-name','none')
+        page.evaluate("window.PaperStishUpgrade.hideLoader()")
+        expect(loader).to_be_hidden(timeout=1500)
+        expect(page.locator('#appShell')).to_have_css('opacity','1')
+        return True
+    finally:
+        context.close()
+
+
 def run(browser_name, base, out):
+    # The skeleton audit deliberately stalls font downloads. A screenshot
+    # must capture the currently painted frame, not wait for those fonts.
+    os.environ['PW_TEST_SCREENSHOT_NO_FONTS_READY']='1'
     results = []
 
     def check(name, fn):
@@ -270,6 +506,8 @@ def run(browser_name, base, out):
 
     with sync_playwright() as playwright:
         browser = getattr(playwright, browser_name).launch()
+        for width,height in [(390,844),(1440,900)]:
+            check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         for width, height in VIEWPORTS:
             context = browser.new_context(viewport={'width':width, 'height':height},
                                           device_scale_factor=3 if width == 390 else 1,

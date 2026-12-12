@@ -99,6 +99,7 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
       await field(row, 'img');
       await field(row, 'thumb');
     }
+    for (const row of editor?.stickers || []) await field(row, 'src');
     known = next;
     return output;
   }

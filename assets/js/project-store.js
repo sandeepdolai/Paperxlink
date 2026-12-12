@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 const KEY='paperstish-project-v1', LEGACY_D='paperstish-v1', LEGACY_E='profile-editor-v2';
-const D={"name":"","username":"","bio":"","avatar":"","background":"sky","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
-const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"gradient","a":"#2a2a2e","b":"#000000"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
+const D={"name":"","username":"","bio":"","avatar":"","background":"neutral","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
+const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"solid","a":"#202020"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -58,7 +58,7 @@ function applyD(rec,old,force){
  if(changed('font')){const n=fonts.indexOf(d.font);if(n>=0)e.font=n;else if(d.font==='Times New Roman')e.font=1;else if(d.font==='Verdana')e.font=0}
  if(changed('animation'))e.anim=({rise:'slide',slide:'slide',none:'none',fade:'fade',pop:'pop'})[d.animation]||e.anim;
  if(changed('layout'))e.listLayout=d.layout==='grid'?'grid':'list';
- if(changed('background')){if(backgrounds[d.background])e.wall={type:'image',a:'#000000',img:backgrounds[d.background]};else if(d.background==='dark')e.wall={type:'gradient',a:'#1a1a22',b:'#363c51'};else if(d.background==='light')e.wall={type:'gradient',a:'#bbc2d0',b:'#a28e96'};}
+ if(changed('background')){if(d.background==='neutral')e.wall={type:'solid',a:'#202020'};else if(backgrounds[d.background])e.wall={type:'image',a:'#000000',img:backgrounds[d.background]};else if(d.background==='dark')e.wall={type:'gradient',a:'#1a1a22',b:'#363c51'};else if(d.background==='light')e.wall={type:'gradient',a:'#bbc2d0',b:'#a28e96'};}
  if(['style','shape','color','textColor','font','background'].some(changed))e.theme='custom';
 }
 function applyE(rec,old,force){
@@ -92,7 +92,7 @@ function applyE(rec,old,force){
  if(changed('font'))d.font=fonts[e.font]||d.font;
  if(changed('anim'))d.animation=e.anim==='slide'?'rise':e.anim;
  if(changed('listLayout'))d.layout=e.listLayout==='grid'?'grid':'list';
- if(changed('wall')){d.editorWall=copy(e.wall);d.background=Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
+ if(changed('wall')){d.editorWall=copy(e.wall);d.background=e.wall?.type==='solid'&&e.wall.a==='#202020'?'neutral':Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
 }
 function initial(a=legacy(LEGACY_D),b=legacy(LEGACY_E)){
  const rec={schema:1,revision:0,dashboard:{...copy(D),...(a||{})},editor:{...copy(E),...(b||{})}};
@@ -150,5 +150,18 @@ function save(view,state,revision){
  root.localStorage.setItem(KEY,JSON.stringify(r));
  return {revision:r.revision,state:copy(r[view])};
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,defaults:view=>copy(view==='dashboard'?D:E)});
+// Built-in portraits use ordinary asset references in the existing image fields.
+// No gender inference, duplicate uploads, or schema migration.
+const portraits=Object.freeze([
+ Object.freeze({label:'Male portrait',path:'assets/images/avatar-portrait-male.webp'}),
+ Object.freeze({label:'Female portrait',path:'assets/images/avatar-portrait-female.webp'})
+]);
+const isPortrait=path=>portraits.some(p=>p.path===path);
+function avatar(image){
+ const photo=safeImage(image);
+ if(photo)return photo.startsWith('assets/images/')&&root.document?.baseURI?new URL(photo,root.document.baseURI).href:photo;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" fill="#e5e5e7"/><circle cx="64" cy="45" r="19" fill="#929398"/><path d="M17 119v-5c0-26 21-44 47-44s47 18 47 44v5z" fill="#929398"/></svg>';
+ return 'data:image/svg+xml,'+encodeURIComponent(svg).replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+}
+root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

@@ -1,0 +1,201 @@
+/* Approved skeleton reference: identical navigation and home geometry before/after data. */
+.ps-approved-nav :is(button,a){
+ display:flex;align-items:center;justify-content:center;gap:8px;color:#6a6a68;
+ font-family:var(--ps-font-ui,Arial,sans-serif);font-weight:600;text-decoration:none;
+ padding:12px;border:0;border-radius:14px;background:transparent;box-shadow:none;
+}
+.ps-approved-nav :is(button,a) svg{width:24px;height:24px;flex:none;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important}
+.ps-approved-nav :is(button,a)[aria-current="page"]{color:#111;background:#f2f2f1;box-shadow:none}
+.ps-approved-nav :is(button,a):focus-visible{outline:2px solid #333;outline-offset:-2px}
+.ps-approved-home .ps-approved-brand{font-family:var(--ps-font-ui,Arial,sans-serif);font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.025em;margin:0 0 24px}
+.ps-approved-home :is(.home-name,.ps-boot-line){height:20px;min-height:20px;margin:18px 0;line-height:20px}
+.ps-approved-home .home-name{font-family:var(--ps-font-ui,Arial,sans-serif)!important;font-size:20px!important;font-weight:600!important;letter-spacing:-.025em!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0!important}
+.ps-approved-home :is(.ps-approved-hero,.ps-boot-hero){height:clamp(184px,40vw,255px);min-height:0;border-radius:24px;margin:16px 0}
+.ps-approved-home .ps-approved-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px;background:linear-gradient(0deg,#171925b3,transparent 75%),url('../images/dashboard-5.jpg') center/cover;color:white}
+.ps-hero-more{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:#ffffff29;color:#fff}
+.ps-hero-more svg{width:24px;height:24px}
+.ps-hero-info{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.ps-approved-home .hero-address{display:flex;align-self:auto;margin:0;color:white;font-size:12px}
+.ps-approved-home .hero-buttons{display:flex;align-self:flex-end;margin:0;gap:6px;flex:none}
+.ps-approved-home .hero-button{min-height:40px;padding:0 12px;font-size:13px;border-radius:14px;color:#fff;background:#ffffff29;white-space:nowrap}
+.ps-approved-home .hero-button.primary{background:#fff;color:#151515}
+.ps-approved-home .hero-button.share{width:40px;padding:0}
+.ps-approved-home .hero-button svg{width:18px;height:18px}
+.ps-approved-home :is(.ps-approved-grid,.ps-boot-grid){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.ps-approved-home .home-shortcuts{display:contents}
+.ps-approved-home :is(.home-stat,.home-shortcut){height:104px;min-height:104px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;margin:0;background:#f5f5f4;box-shadow:none;text-align:center;color:#222;order:initial;overflow:hidden}
+.ps-approved-home :is(.home-stat,.home-shortcut) svg{width:27px;height:27px;stroke-width:1.7}
+.ps-approved-home :is(.home-stat,.home-shortcut) span{font-size:15px;font-weight:600}
+.ps-approved-home .home-stat div{display:grid;gap:3px}
+.ps-approved-home .home-stat small{font-size:11px;color:#777;font-weight:500;white-space:nowrap}
+.ps-approved-home .home-stat-number{display:inline;font:inherit;color:inherit;letter-spacing:0}
+.ps-approved-home .home-shortcut:hover{scale:1;filter:brightness(.98)}
+@media(min-width:761px){
+ body #desktopNav.ps-approved-nav button{justify-content:flex-start;color:#6a6a68;background:transparent;box-shadow:none;padding:12px;border-radius:14px;gap:8px;font-size:15px}
+ body #desktopNav.ps-approved-nav button[aria-current="page"]{color:#111;background:#f2f2f1;box-shadow:none}
+ body #homeDashboard.ps-approved-home{max-width:860px;margin:0 auto}
+}
+@media(max-width:760px){
+ body #mobileNav.ps-approved-nav,#ps-boot .ps-approved-nav{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;justify-content:space-around;gap:8px;background:#fff;border:0;border-top:1px solid #eee;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:none;border-radius:0;backdrop-filter:none}
+ body #mobileNav.ps-approved-nav button,#ps-boot .ps-approved-nav a{flex:1 1 0;width:auto;height:auto;min-width:0;flex-direction:column;gap:4px;font-size:11px;line-height:normal;padding:7px 2px;border-radius:14px}
+ body #mobileNav.ps-approved-nav button:not([aria-current="page"]){background:transparent;color:#6a6a68}
+ body[data-screen="main"] #mobileNav.ps-approved-nav,body[data-ps-special="account"] #mobileNav.ps-approved-nav{display:flex!important}
+ body[data-screen="editor"]:not([data-ps-special="account"]) #mobileNav.ps-approved-nav,body[data-screen="preview"] #mobileNav.ps-approved-nav{display:none!important}
+ body:has(#homeDashboard:not(.hidden)) .mobile-top{display:none!important}
+ body:has(#homeDashboard:not(.hidden)) .workspace{padding:23px 19px 100px!important;max-width:920px;margin:auto;box-shadow:none;border-radius:0}
+ body[data-ps-special="account"] .workspace{padding-bottom:100px!important}
+ .ps-approved-home .ps-approved-brand{margin-bottom:26px}
+}
+@media(max-width:350px){.ps-approved-home .ps-approved-hero{padding:12px;gap:6px}.ps-approved-home .hero-button{padding:0 9px}.ps-approved-home .hero-button.share{width:35px}.ps-approved-home .hero-address{font-size:11px}}
+
+/* Workspace-only cleanup. These selectors never target the standalone profile editor or public preview. */
+.workspace :is(.heading h1,.screen h1,.analytics-head h1,.ps-analytics-head h1){
+ font-family:var(--ps-font-ui,Arial,sans-serif)!important;font-size:clamp(28px,3.5vw,36px)!important;font-weight:700!important;letter-spacing:-.045em!important;line-height:1.15!important
+}
+.workspace :is(.heading,.analytics-head,.ps-analytics-head){margin:0 0 26px}
+.workspace #myPageView .identity{height:104px;min-height:104px;margin:0 0 16px;padding:16px;background:#f5f5f4!important;box-shadow:none!important;color:#151515!important;border:0;border-radius:20px;gap:14px}
+.workspace #myPageView .identity .id-pic{width:64px;height:64px;border-radius:16px;background:var(--avatar) center/cover no-repeat!important;border:0;box-shadow:none}
+.workspace #myPageView .identity .id-name{font:650 20px/1.2 var(--ps-font-ui,Arial,sans-serif)!important;letter-spacing:-.025em;color:#151515!important}
+.workspace #myPageView .identity .address{font-size:12px;color:#686866!important;gap:5px}
+.workspace #myPageView .identity .mobile-eye{background:white;color:#222;border-radius:14px}
+.workspace #myPageView .identity:before,.workspace #myPageView .identity:after{display:none}
+.workspace #tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workspace #tiles .tile{height:104px;min-height:104px;border-radius:20px;box-shadow:none;background:#f5f5f4;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;transform:none}
+.workspace #tiles .tile-label{display:flex;flex-direction:column;justify-content:center;gap:10px;font:600 15px/1.2 var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+.workspace #tiles .tile-label>svg{width:27px;height:27px;stroke-width:1.7}
+.workspace #tiles .tile-label .arrow,.workspace #tiles .art{display:none}
+.workspace :is(#mobileActions,#desktopActions) .action{min-height:42px;border-radius:14px;gap:6px;box-shadow:none;padding-inline:12px;font-weight:600;font-size:13px;background:#f5f5f4}
+.workspace :is(#mobileActions,#desktopActions) .action.dark{background:#151515;color:white}
+.workspace :is(#mobileActions,#desktopActions) .action svg{width:18px;height:18px}
+.workspace .analytics-metric,.workspace .ps-metric{background:#f5f5f4!important;border:0;box-shadow:none;border-radius:20px;min-height:80px;padding:12px}
+.workspace .analytics-metric b,.workspace .ps-metric b{font:650 25px/1.1 var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+.workspace :is(.analytics-chart,.analytics-detail,.ps-chart,.ps-analytics-card){background:#f8f8f7;box-shadow:none;border:0;border-radius:20px}
+.workspace :is(.analytics-title,.analytics-detail h2,.ps-analytics-card h2,.ps-settings-group h2){font-family:var(--ps-font-ui,Arial,sans-serif);font-size:17px;font-weight:650;letter-spacing:-.025em}
+.workspace .analytics-head select,.workspace .ps-analytics-head select{border-radius:14px;background:#f5f5f4;border:0;color:#333;padding:10px;max-width:44%}
+.workspace .ps-settings-hero{background:#f5f5f4;color:#151515;border-radius:20px;min-height:104px;padding:16px;margin-bottom:20px;box-shadow:none}
+.workspace .ps-settings-hero img{width:64px;height:64px;border-radius:16px;border:0}
+.workspace .ps-settings-hero strong{font:650 20px/1.2 var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+.workspace .ps-settings-hero em{font:400 13px/1.4 var(--ps-font-ui,Arial,sans-serif);color:#686866}
+.workspace .ps-settings-list{border-radius:20px;background:#f5f5f4;padding:0 14px;box-shadow:none}
+.workspace .ps-settings-row{min-height:52px;font-size:14px;font-weight:550}
+.workspace .ps-settings-row>svg:first-child{width:22px;height:22px;stroke-width:1.7}
+.workspace .ps-settings-row+.ps-settings-row{border-color:#e7e7e5}
+.workspace .ps-settings-group{margin:0 0 20px}
+.workspace .ps-domain-hero{background:#f5f5f4;box-shadow:none;color:#222}
+.workspace #editor .screen-back .circle,.workspace #editor .ref-more{border-radius:14px;background:#f5f5f4;box-shadow:none}
+.workspace #editor .screen-body{gap:16px}
+.workspace #editor :is(.ps-domain-card,.ps-profile-entry,.ref-contentcard,.choice,.field input,.field textarea,.field select,.pf-fields,.pf-address){border-radius:16px;box-shadow:none}
+.workspace #editor :is(.ps-domain-card,.ref-contentcard,.choice){border-color:#e8e8e6}
+.workspace #editor :is(.field input,.field textarea,.field select,.pf-fields,.pf-address){background:#f5f5f4;color:#151515}
+.workspace #editor :is(.ref-editor-nav button,.ref-tabs button){border-radius:14px}
+.workspace #editor :is(.screen-footer .action,.ps-profile-create,.ps-profile-signin){border-radius:14px;box-shadow:none}
+@media(max-width:760px){
+ body[data-screen="main"] .workspace{padding:23px 19px 100px!important;max-width:920px;margin:auto}
+ body[data-screen="main"] .mobile-top{display:none!important}
+ body[data-ps-special="account"] .workspace{padding:23px 19px 100px!important}
+ .workspace #myPageView .heading{margin-bottom:26px}
+ .workspace #myPageView .identity{margin-bottom:16px}
+ .workspace #myPageView .mobile-actions{margin:0 0 20px;gap:6px}
+ .workspace #myPageView .mobile-actions .action{padding-inline:8px}
+ .workspace #myPageView .mobile-actions .action.icon{width:34px}
+ .workspace #myPageView .mobile-actions .action svg{width:17px;height:17px}
+ .workspace #tiles{margin:0}
+ .workspace #analyticsView .ps-back{margin-bottom:14px}
+ .workspace #editor[data-reference="account"] .screen-back{display:none}
+}
+@media(max-width:360px){.workspace #myPageView .mobile-actions .action{padding-inline:3px;font-size:11px}}
+/* Align actual My Page placeholder heights with the same compact workspace. */
+#ps-boot :is(.ps-boot-my-page,.ps-boot-settings) .ps-boot-identity{height:104px;margin:0 0 16px;border-radius:20px}
+#ps-boot .ps-boot-my-page .ps-boot-actions{height:42px;margin:0 0 20px;display:grid;grid-template-columns:1fr 34px 34px 1.1fr 1.1fr;gap:6px}
+#ps-boot .ps-boot-my-page .ps-boot-actions .ps-skeleton{height:42px;border-radius:14px}
+#ps-boot .ps-boot-my-page .ps-boot-grid{margin:0}
+#ps-boot .ps-boot-group:not(.ps-boot-home) h1{font-size:clamp(28px,3.5vw,36px);line-height:1.15;margin:0 0 26px}
+
+/* Avatar image stays inside the existing profile-row shape. */
+.workspace .ps-profile-avatar img,.workspace .pf-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+/* Classical portraits use the exact uploaded artwork, not decorative frames. */
+.workspace .ps-portrait-picker{display:grid;gap:12px;margin:12px 0 20px}
+.workspace .ps-portrait-title{font-size:14px;font-weight:600;color:#333}
+.workspace .ps-portrait-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workspace .ps-portrait-options button{display:flex;flex-direction:column;align-items:center;gap:8px;background:#f5f5f4;border:2px solid transparent;border-radius:16px;padding:12px 8px;font:inherit;font-size:13px;color:#222;min-width:0}
+.workspace .ps-portrait-options button[aria-pressed="true"]{border-color:#202020}
+.workspace .ps-portrait-options img{display:block;width:min(100%,96px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+.workspace .ps-portrait-remove{background:none;color:#666;font:inherit;font-size:13px;justify-self:start;padding:8px 0}
+
+/* Subscription pages only: shared Settings surface, compact mobile typography. */
+.workspace .ps-subscription{width:100%;max-width:880px;margin:0 auto;display:grid;gap:16px;color:#151515}
+.workspace .ps-sub-intro{font-size:15px;line-height:1.5;margin:0;color:#4d4d4b}
+.workspace .ps-sub-notice,.workspace .ps-sub-footnote{font-size:13px;line-height:1.55;color:#626260;margin:0;overflow-wrap:anywhere}
+.workspace .ps-sub-notice{padding:14px 16px;border-radius:16px;background:#f5f5f4}
+.workspace .ps-plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.workspace .ps-plan-card{display:flex;flex-direction:column;gap:14px;border:1px solid #e9e9e7;background:#f7f7f6;border-radius:20px;padding:20px;min-width:0}
+.workspace .ps-plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.workspace .ps-plan-head h2,.workspace .ps-billing-section h2,.workspace .ps-billing-summary h2{font-size:18px;font-weight:700;letter-spacing:-.035em;line-height:1.25;margin:0}
+.workspace .ps-plan-tag{font-size:11px;font-weight:600;padding:5px 9px;border-radius:8px;background:#eaeae8;color:#555}
+.workspace .ps-plan-price{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.05em}
+.workspace .ps-plan-price small{font-size:13px;font-weight:500;letter-spacing:0;color:#666;margin-left:4px}
+.workspace .ps-plan-card p,.workspace .ps-billing-summary p{margin:0;font-size:14px;line-height:1.5;color:#626260}
+.workspace .ps-plan-card ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.workspace .ps-plan-card li{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45}
+.workspace .ps-plan-card li svg{width:17px;height:17px;flex:none;stroke-width:1.7}
+.workspace .ps-plan-footer{margin-top:auto;background:#eaeae8;border-radius:12px;padding:12px;text-align:center;color:#555;font-size:12px;font-weight:600}
+.workspace .ps-billing-summary{display:grid;justify-items:start;gap:12px;background:#f5f5f4;padding:20px;border-radius:20px}
+.workspace .ps-billing-section{display:grid;gap:12px}
+.workspace .ps-billing-section dl{margin:0;background:#f5f5f4;border-radius:20px;padding:0 16px}
+.workspace .ps-billing-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:15px 0;font-size:13px;line-height:1.4}
+.workspace .ps-billing-row+.ps-billing-row{border-top:1px solid #e5e5e3}
+.workspace .ps-billing-row dd{margin:0;color:#626260;text-align:right;overflow-wrap:anywhere}
+.workspace .ps-billing-row dt{min-width:0}
+.workspace .ps-billing-empty{display:flex;align-items:center;gap:12px;background:#f5f5f4;border-radius:16px;padding:16px;color:#626260;font-size:13px}
+.workspace .ps-billing-empty svg,.workspace .ps-sub-link svg{width:20px;height:20px;flex:none}
+.workspace .ps-billing-empty p{margin:0}
+.workspace .ps-sub-link{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#151515;color:white;border:0;border-radius:14px;padding:14px 16px;text-align:left;font-size:14px;font-weight:600;min-height:46px}
+.workspace .ps-sub-link:focus-visible{outline:2px solid #666;outline-offset:3px}
+@media(max-width:860px){.workspace .ps-plan-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.workspace .ps-subscription{padding-bottom:28px}.workspace #editor[data-reference="settings-detail"] #panelTitle{overflow-wrap:anywhere}.workspace .ps-billing-row{font-size:13px}}
+
+/* Approved Subscription Information mockup. Scoped to this page only. */
+.workspace .ps-billing-info{gap:20px;max-width:880px}
+.workspace .ps-billing-info .ps-billing-summary{position:relative;display:block;overflow:hidden;isolation:isolate;padding:18px 20px;background:#f5f5f4;border-radius:22px}
+.workspace .ps-billing-copy{position:relative;z-index:1;width:64%;display:grid;justify-items:start;gap:9px}
+.workspace .ps-billing-copy h2{font-size:clamp(21px,5vw,30px);letter-spacing:-.045em;font-weight:750;line-height:1.12}
+.workspace .ps-billing-copy p{font-size:14px;color:#444;line-height:1.4}
+.workspace .ps-billing-copy .ps-plan-tag{font-size:12px;color:#151515;background:#eaeae8;border-radius:999px}
+.workspace .ps-billing-copy .ps-sub-link{width:100%;justify-content:center;font-size:14px;min-height:42px;padding:10px 12px;margin-top:4px;border-radius:14px;background:#111}
+.workspace .ps-billing-art{position:absolute;inset:0 0 0 auto;width:44%;display:grid;place-items:center;pointer-events:none;background:#efefed;border-radius:100% 0 0 0;z-index:0}
+.workspace .ps-billing-art:after{content:"";position:absolute;right:-22%;bottom:-65%;width:150%;height:100%;border-radius:50%;background:#e8e8e5;z-index:-1}
+.workspace .ps-billing-art svg{width:48px;height:48px;color:#151515;stroke-width:1.15}
+.workspace .ps-included{width:100%;font-size:13px}
+.workspace .ps-included summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:650;padding:4px 0;list-style:none}
+.workspace .ps-included summary::-webkit-details-marker{display:none}
+.workspace .ps-included summary:focus-visible{outline:2px solid #666;outline-offset:2px}
+.workspace .ps-included ul{list-style:none;padding:4px 0 0;margin:0;display:grid;gap:8px}
+.workspace .ps-included li{display:flex;align-items:flex-start;gap:7px;line-height:1.4}
+.workspace .ps-included li svg{width:15px;height:15px;flex:none}
+.workspace .ps-billing-info .ps-billing-section{gap:10px}
+.workspace .ps-billing-info .ps-billing-section h2{font-size:17px;letter-spacing:-.035em}
+.workspace .ps-billing-info .ps-billing-section dl{padding:0 16px;border-radius:18px}
+.workspace .ps-billing-info .ps-billing-row{align-items:center;padding:12px 0;font-size:13px;gap:8px}
+.workspace .ps-billing-info .ps-billing-row dt{display:flex;align-items:center;gap:12px}
+.workspace .ps-billing-info .ps-billing-row dt svg{width:20px;height:20px;flex:none;stroke-width:1.6}
+.workspace .ps-billing-info .ps-billing-row dd{font-weight:650;color:#151515}
+.workspace .ps-billing-info .ps-billing-empty{display:grid;justify-items:center;gap:10px;padding:20px;border-radius:18px;color:#151515;text-align:center}
+.workspace .ps-billing-empty-icon{display:grid;place-items:center;background:#eaeae8;border-radius:14px;width:42px;height:42px}
+.workspace .ps-billing-info .ps-billing-empty-icon svg{width:25px;height:25px;stroke-width:1.6}
+.workspace .ps-billing-info .ps-billing-empty strong{font-size:16px;letter-spacing:-.025em}
+.workspace .ps-billing-manage{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:#f5f5f4}
+.workspace .ps-billing-manage svg{width:24px;height:24px;flex:none;stroke-width:1.6}
+.workspace .ps-billing-manage p{font-size:13px;line-height:1.5;color:#444;margin:0;padding-left:12px;border-left:1px solid #e2e2df}
+@media(max-width:760px){
+ body[data-screen="editor"][data-ps-special="settings-detail"]:has(#editor:not(.hidden) .ps-billing-info) #mobileNav.ps-approved-nav{display:flex!important}
+ body[data-screen="editor"][data-ps-special="settings-detail"]:has(#editor:not(.hidden) .ps-billing-info) .workspace{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+ .workspace #editor:has(.ps-billing-info) #panelTitle{font-size:clamp(18px,5.3vw,25px)!important;line-height:1.2!important;letter-spacing:-.045em}
+ .workspace #editor:has(.ps-billing-info) #panelTitle svg{width:23px;height:23px;flex:none}
+}
+@media(max-width:350px){.workspace .ps-billing-info .ps-billing-summary{padding:16px}.workspace .ps-billing-copy{width:73%}.workspace .ps-billing-art{width:34%}.workspace .ps-billing-art svg{width:36px;height:36px}}
+
+/* Isolated original subscription experience, including mobile full-screen flow. */
+#ps-subscription-dialog{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#f3f4f6;overflow:hidden;overscroll-behavior:contain}
+#ps-subscription-dialog::backdrop{background:#f3f4f6}
+#ps-subscription-dialog iframe{display:block;width:100%;height:100%;border:0;background:white}
