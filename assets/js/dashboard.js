@@ -203,10 +203,33 @@ const psPlanCatalog=Object.freeze([
  {name:'Creator',price:'$9.99',cycle:'/ month',description:'More creative control.',features:['Advanced styling','Custom fonts and themes','Layout styles','Basic analytics (planned)']},
  {name:'Pro',price:'$19.99',cycle:'/ month',description:'For a complete brand identity.',features:['Creator features','Deep visual customization','Custom domain (planned)','Advanced analytics (planned)','Premium effects']}
 ]);
+// Plan browsing is UI state only. It never changes a user's entitlement.
+let psSelectedPlan=1;
+function psPlanArt(index,slot){
+ const id='psfoil-'+slot+'-'+index;
+ if(index===0)return '<svg class="ps-plan-art" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5d7da" stop-opacity=".15"/><stop offset="1" stop-color="#bfc2c7" stop-opacity=".6"/></linearGradient></defs><g transform="translate(205 62) skewY(-23)"><rect width="75" height="82" rx="9" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".9"/><rect x="26" y="39" width="75" height="82" rx="9" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".8"/></g></svg>';
+ if(index===1)return '<svg class="ps-plan-art" viewBox="0 0 320 240" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".58" stop-color="#b9bdc4" stop-opacity=".4"/><stop offset="1" stop-color="#fdfdfe" stop-opacity=".9"/></linearGradient></defs><path d="M320 0C240 48 270 114 167 161S58 195 45 240H320Z" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".85"/><path d="M320 68C250 95 240 138 166 161S98 213 78 240H320Z" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".65"/><path d="M320 0C240 48 270 114 167 161S58 195 45 240" fill="none" stroke="#fff" stroke-width="1.2"/></svg>';
+ return '<svg class="ps-plan-art" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="'+id+'"><stop offset=".72" stop-color="#171719"/><stop offset=".92" stop-color="#343437"/><stop offset=".985" stop-color="#909096"/><stop offset="1" stop-color="#e4e4e7"/></radialGradient></defs><circle cx="330" cy="249" r="184" fill="url(#'+id+')" stroke="#d0d0d3" stroke-opacity=".65" stroke-width=".8"/></svg>';
+}
+function psPlanContents(){
+ const p=psPlanCatalog[psSelectedPlan],kind=p.name.toLowerCase();
+ const price=q=>'<span class="ps-plan-price">'+esc(q.price)+(q.cycle?'<small>'+esc(q.cycle)+'</small>':'')+'</span>';
+ return '<div class="ps-plan-selector" role="group" aria-label="Select a plan">'+psPlanCatalog.map((q,i)=>'<button type="button" data-ps-plan="'+i+'" aria-pressed="'+(i===psSelectedPlan)+'">'+esc(q.name)+'</button>').join('')+'</div><article class="ps-plan-featured ps-plan-'+kind+'" aria-label="'+esc(p.name)+' plan">'+psPlanArt(psSelectedPlan,'featured')+'<div class="ps-plan-content"><h2>'+esc(p.name)+'</h2>'+price(p)+'<p>'+esc(p.description)+'</p><ul>'+p.features.map(f=>'<li><span class="ps-plan-check">'+icon('check')+'</span><span>'+esc(f)+'</span></li>').join('')+'</ul><div class="ps-plan-state">'+(psSelectedPlan===0?'Current plan':'Coming soon')+'</div></div></article><div class="ps-plan-previews">'+psPlanCatalog.map((q,i)=>i===psSelectedPlan?'':'<button type="button" class="ps-plan-preview ps-plan-'+q.name.toLowerCase()+'" data-ps-plan="'+i+'" aria-label="View '+esc(q.name)+' plan">'+psPlanArt(i,'preview')+'<span class="ps-plan-preview-copy"><strong>'+esc(q.name)+'</strong>'+price(q)+'<span class="ps-plan-preview-desc">'+esc(q.description)+'</span></span></button>').join('')+'</div>';
+}
 function psSubscription(){
  psHead('Subscription','billingCard','Settings','settings-detail',false);
- $('#panelBody').innerHTML='<section class="ps-subscription" aria-label="Subscription plans"><p class="ps-sub-intro">Choose the plan that fits your page.</p><p class="ps-sub-notice">Paid plans and prices are previews. Subscriptions are not available for purchase yet.</p><div class="ps-plan-grid">'+psPlanCatalog.map((p,i)=>'<article class="ps-plan-card"><div class="ps-plan-head"><h2>'+esc(p.name)+'</h2>'+(i===0?'<span class="ps-plan-tag">Available now</span>':'<span class="ps-plan-tag">Coming soon</span>')+'</div><div class="ps-plan-price">'+esc(p.price)+'<small>'+esc(p.cycle)+'</small></div><p>'+esc(p.description)+'</p><ul>'+p.features.map(f=>'<li>'+icon('check')+'<span>'+esc(f)+'</span></li>').join('')+'</ul><div class="ps-plan-footer">'+(i===0?'Free access':'Not available for purchase')+'</div></article>').join('')+'</div><p class="ps-sub-footnote">Yearly pricing and final plan benefits have not been confirmed.</p><button type="button" class="ps-sub-link" data-ps-page="subscription-info">Subscription Information '+icon('chevron')+'</button></section>';
+ $('#panelBody').innerHTML='<section class="ps-subscription ps-plan-browser" aria-label="Subscription plans"><p class="ps-sub-intro">Choose the plan that fits your page.</p><div class="ps-plan-switchable">'+psPlanContents()+'</div><button type="button" class="ps-sub-link" data-ps-page="subscription-info">Subscription Information '+icon('chevron')+'</button></section>';
 }
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-ps-plan]');
+ if(!b||section!=='ps-subscription')return;
+ const n=Number(b.dataset.psPlan);
+ if(!Number.isInteger(n)||n<0||n>=psPlanCatalog.length||n===psSelectedPlan)return;
+ const body=$('.ps-plan-switchable');
+ if(!body)return;
+ psSelectedPlan=n;body.innerHTML=psPlanContents();
+ body.querySelector('.ps-plan-selector [aria-pressed="true"]')?.focus({preventScroll:true});
+});
 // Free access is the only currently available entitlement. Do not invent paid records.
 paths.billingCrown='<path d="M3 9l5 4 4-6 4 6 5-4-3 11H6zM12 2v2M4 3l2 3m14-3-2 3"/>';
 paths.billingCalendar='<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>';
