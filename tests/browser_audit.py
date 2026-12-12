@@ -231,6 +231,32 @@ def check_dashboard(page, label, check, out):
     check(label+' choose and save classical portrait',choose_portrait)
     check(label+' self-contained HTML export',export_html)
 
+    def subscription_pages():
+        page.locator('[data-nav="Account"]:visible').first.click()
+        plans=page.get_by_role('button',name='Subscription',exact=True)
+        info=page.get_by_role('button',name='Subscription Information',exact=True)
+        expect(plans).to_be_visible()
+        expect(info).to_be_visible()
+        plans.click()
+        expect(page.locator('#panelTitle')).to_have_text('Subscription')
+        expect(page.locator('.ps-plan-card h2')).to_have_text(['Free','Creator','Pro'])
+        expect(page.locator('.ps-sub-notice')).to_contain_text('not available for purchase yet')
+        assert page.locator('.ps-plan-card button').count()==0
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        page.locator('.ps-sub-link').click()
+        expect(page.locator('#panelTitle')).to_have_text('Subscription Information')
+        expect(page.locator('.ps-billing-summary')).to_contain_text('No paid subscription connected')
+        expect(page.locator('.ps-billing-row')).to_have_count(7)
+        expect(page.locator('.ps-billing-empty')).to_contain_text('No verified billing records')
+        assert page.locator('.ps-subscription a').count()==0
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        page.get_by_role('button',name='View plans').click()
+        expect(page.locator('#panelTitle')).to_have_text('Subscription')
+        return True
+
+    check(label+' subscription catalog and separate billing information',subscription_pages)
+
+
 
 def check_editor(page, label, check, results, base):
     check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
