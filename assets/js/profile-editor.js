@@ -555,7 +555,7 @@ function showLeaveNotice(){
  let dialog=$('psLeaveNotice');
  if(!dialog){
   dialog=document.createElement('dialog');dialog.id='psLeaveNotice';dialog.setAttribute('aria-labelledby','psLeaveTitle');dialog.setAttribute('aria-describedby','psLeaveDescription');
-  dialog.innerHTML='<h2 id="psLeaveTitle">Unsaved changes</h2><p id="psLeaveDescription">Save your changes before leaving, or discard them to return to Home.</p><p id="psLeaveError" role="alert" hidden></p><div class="ps-leave-actions"><button type="button" data-leave="save">Save and leave</button><button type="button" data-leave="stay" autofocus>Keep editing</button><button type="button" data-leave="discard">Discard changes</button></div>';
+  dialog.innerHTML='<div class="ps-leave-top"><svg class="ps-leave-warning" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><circle cx="12" cy="16.5" r=".75" fill="currentColor" stroke="none"/></svg><button type="button" data-leave="stay" aria-label="Keep editing" autofocus><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><h2 id="psLeaveTitle">Unsaved changes</h2><p id="psLeaveDescription">Your changes will be lost if you leave without saving.</p><p id="psLeaveError" role="alert" hidden></p><div class="ps-leave-actions"><button type="button" data-leave="discard">Discard</button><button type="button" data-leave="save">Save &amp; leave</button></div>';
   document.body.append(dialog);
   dialog.addEventListener('cancel',e=>{if(editorSaving)e.preventDefault()});
   dialog.addEventListener('click',async e=>{
@@ -565,10 +565,10 @@ function showLeaveNotice(){
    if(action==='discard'){leaveEditor();return}
    const error=$('psLeaveError');error.hidden=true;
    if(pendingMediaReads){error.textContent='Your files are still loading. Try again when they finish.';error.hidden=false;return}
-   const buttons=[...dialog.querySelectorAll('button')],primary=buttons[0];
+   const buttons=[...dialog.querySelectorAll('button')],primary=dialog.querySelector('[data-leave=save]');
    buttons.forEach(b=>b.disabled=true);primary.textContent='Saving…';
    try{if(await persistEditor())leaveEditor();else{error.textContent='Could not save your changes. Keep editing or try again.';error.hidden=false}}
-   finally{buttons.forEach(b=>b.disabled=false);primary.textContent='Save and leave'}
+   finally{buttons.forEach(b=>b.disabled=false);primary.textContent='Save & leave'}
   });
  }
  $('psLeaveError').hidden=true;
