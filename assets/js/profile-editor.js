@@ -641,12 +641,17 @@ const h2r=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.
 const hsv2hex=(h,s,v)=>'#'+h2r(h,s,v).map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');
 function hex2hsv(x){const n=parseInt(x.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return {h:h,s:mx?d/mx:0,v:mx}}
+const BASIC_COLORS=[['White','#ffffff'],['Black','#000000'],['Red','#ff0000'],['Blue','#0000ff'],['Green','#008000'],['Yellow','#ffff00'],['Gray','#808080'],['Orange','#ffa500'],['Purple','#800080'],['Pink','#ffc0cb'],['Brown','#a52a2a'],['Cyan','#00ffff']];
 const PK=['#ff1fa9','#ff5a00','#ffc400','#a6ff00','#00ff8c','#00d4ff','#5b6cf0','#8a5bf6','#ffffff','#e7e5e4','#a1a1aa','#27272a','#000000','#ceedf8','#ffd9b0','#7a4b2a','#2d1106','#0f2a4a'];
 let saved=[];try{saved=JSON.parse(localStorage.getItem(accountKey('pe-saved-colors'))||'[]')}catch(e){}
 let pk={k:'',orig:'',h:0,s:0,v:0};
 const rgbOf=x=>{const n=parseInt(x.slice(1),16);return [n>>16,(n>>8)&255,n&255]};
 const toHsv=x=>{const n=hex2hsv(x);if(n.s===0)n.h=pk.h||0;return n};
-function swatches2(){$('cpsw').innerHTML='<button class="plus" data-plus="1" aria-label="Save this color">+</button>'+saved.concat(PK).map(c=>`<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}
+function swatches2(){
+ const names=new Map(BASIC_COLORS.map(([name,color])=>[color,name]));
+ const colors=[...new Set([...names.keys(),...(Array.isArray(saved)?saved:[]),...PK].filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)).map(c=>c.toLowerCase()))];
+ $('cpsw').innerHTML='<button class="plus" data-plus="1" aria-label="Save this color">+</button>'+colors.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="${names.has(c)?names.get(c)+' '+c:c}" title="${names.get(c)||c}"></button>`).join('')
+}
 function pkPaint(){const hx=hsv2hex(pk.h,pk.s,pk.v),c=rgbOf(hx),th=pk.h*Math.PI/180,p=Math.round(pk.v*100);
  $('wk').style.left=(50+pk.s*50*Math.sin(th))+'%';$('wk').style.top=(50-pk.s*50*Math.cos(th))+'%';$('wk').style.background=hx;
  $('bri').value=p;$('bri').style.setProperty('--p',p+'%');$('bpct').textContent=p+'%';$('bpct').style.left='calc('+p+'% + '+((.5-p/100)*34)+'px)';
@@ -654,7 +659,7 @@ function pkPaint(){const hx=hsv2hex(pk.h,pk.s,pk.v),c=rgbOf(hx),th=pk.h*Math.PI/
  if(document.activeElement!==$('cphex'))$('cphex').value=hx.toUpperCase();$('cpprev').style.background=hx;
  [].forEach.call($('cpsw').querySelectorAll('[data-c]'),b=>b.setAttribute('aria-pressed',b.dataset.c===hx));return hx}
 function pkApply(){applyColor(pk.k,pkPaint())}
-function openPick(k,title){const v=hex(getColor(k));pk={k:k,orig:v,h:0,s:0,v:0};Object.assign(pk,hex2hsv(v));$('cpt').textContent=title;swatches2();$('cpk').hidden=false;pkPaint()}
+function openPick(k,title){const v=hex(getColor(k));pk={k:k,orig:v,h:0,s:0,v:0};Object.assign(pk,hex2hsv(v));$('cpt').textContent=title;swatches2();$('cpk').hidden=false;$('cpsw').scrollLeft=0;pkPaint()}
 function closePick(){$('cpk').hidden=true}
 $('sb').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p)openPick(p.dataset.pick,p.dataset.title)});
 $('cpsw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
