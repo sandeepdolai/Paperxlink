@@ -160,6 +160,11 @@ def check_dashboard(page, label, check, out):
             page.emulate_media(reduced_motion='reduce')
     check(label+' dashboard button motion with standard preferences', dashboard_motion)
     check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
+    check(label+' Home shortcuts and Analytics layout', lambda: page.evaluate('''() => {
+        const cards=[...document.querySelectorAll('#homeShortcuts button')];
+        const a=document.querySelector('.home-stat').getBoundingClientRect(),b=cards[0]?.getBoundingClientRect(),c=cards[1]?.getBoundingClientRect();
+        return cards.map(t=>t.dataset.open).join('|')==='links|shop' && b && c && Math.abs(b.top-c.top)<1 && a.bottom<=b.top && Math.abs(a.left-b.left)<1 && Math.abs(a.right-c.right)<1;
+    }'''))
     check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle') }"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def shop_navigation():
@@ -204,7 +209,7 @@ def check_dashboard(page, label, check, out):
     check(label+' clean My Page tiles and navigation', lambda: page.evaluate('''() => {
         const tiles = [...document.querySelectorAll('#tiles .tile')];
         const nav = document.querySelector(innerWidth <= 760 ? '#mobileNav' : '#desktopNav');
-        return tiles.length === 7 && document.querySelector('#homeShortcuts [data-open="shop"]') &&
+        return tiles.map(t=>t.dataset.open).join('|') === 'links|shop' && [...document.querySelectorAll('#homeShortcuts button')].map(t=>t.dataset.open).join('|') === 'links|shop' &&
             document.querySelector('#tiles [data-open="shop"]') && tiles.every(tile =>
             Math.abs(tile.getBoundingClientRect().height - 104) <= 1 &&
             getComputedStyle(tile.querySelector('.art')).display === 'none'
