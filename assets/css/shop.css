@@ -45,7 +45,7 @@ body:has(.ps-item-sheet:popover-open),body:has(.ps-item-sheet:popover-open) #scr
 @media(min-width:600px){.ps-item-sheet { inset:0; margin:auto; border-radius:24px }.ps-grip:before{display:none}}
 @media(prefers-reduced-motion:no-preference){.ps-item-sheet:popover-open,.ps-product-editor[open]{ animation:ps-sheet-in .22s cubic-bezier(.2,.8,.2,1) } @keyframes ps-sheet-in{from{transform:translateY(28px);opacity:0}}}
 
-/* Shop cards share the same rendering across the editor, preview and public profile. */
+/* Keep previously published snapshots readable until their owners republish. */
 .ps-products { gap:var(--ps-spacing,20px) var(--ps-spacing,12px) }
 .ps-products:is(.ps-list,.ps-large) { grid-template-columns:minmax(0,1fr) }
 .ps-store .ps-item-open {
@@ -202,14 +202,3 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 }
 @media(min-width:640px){.ps-product-editor{inset:0; border-radius:26px; box-shadow:0 28px 70px #11121440}}
 @media(max-width:360px){.ps-product-editor .ps-form-block{padding:12px}.ps-money{gap:5px}.ps-money :is(input,select){padding-inline:4px!important}.ps-row{padding:12px}.ps-intro{padding-inline:12px}.ps-studio-tabs button{padding:0 10px}}
-
-/* Profile editor only */
-.ps-design-sections { display:flex; gap:3px; padding:4px; background:#303130; border-radius:16px; margin:10px 0 18px }
-.ps-design-sections button { flex:1; min-width:0; padding:10px 0; font-size:14px; font-weight:600; border:0; background:transparent; border-radius:12px; color:#d0d0d0 }
-.ps-design-sections [aria-pressed=true] { background:#fff; color:#151515 }
-.ps-card-target { color-scheme:dark; width:100%; text-overflow:ellipsis; padding:12px; border-radius:14px; background:#292a29; border:1px solid #ffffff30; color:white; font:inherit }
-.ps-card-settings .sub,.ps-card-settings .row { margin-top:20px }
-.ps-card-settings .seg { gap:6px }
-.ps-card-settings .seg button { min-width:0; font-size:14px }
-.ps-card-settings .cp { min-width:120px }
-#stage.open:has(.ps-card-settings) #page>.chip { visibility:hidden }

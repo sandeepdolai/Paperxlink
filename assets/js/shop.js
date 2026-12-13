@@ -24,48 +24,20 @@ globalThis.PaperStishShop = (() => {
   function badge(item) {
     return esc(item.badge || (item.kind==='digital'?'Digital':'External'));
   }
-  const visibleItems = shop => (shop?.products || []).filter(valid);
-  // Keep product data in the catalog and rendering preferences in the editor.
-  // Only known, bounded values may be embedded into a visitor's inline styles.
-  function cardStyle(design,item) {
-    const v={...design?.defaults,...design?.items?.[item.id]};
-    const vars=[];
-    const color=(key)=>typeof v[key]==='string' && /^#[a-f0-9]{6}$/i.test(v[key]);
-    if (color('button')) vars.push(colors(v.button));
-    for (const k of ['text','badgeFill','badgeText','outline','priceColor','buttonText'])
-      if (color(k)) vars.push('--ps-'+k+':'+v[k]);
-    if (v.surface==='solid') {
-      const bg=color('background')?v.background:'#ffffff';
-      vars.push('--ps-surface:'+bg);
-      if(!Number.isInteger(v.padding)) vars.push('--ps-padding:12px');
-      if (!color('text')) vars.push('--ps-text:'+buttonInk(bg));
-      if (!color('button')) vars.push(colors(buttonInk(bg)));
-    }
-    if (v.align==='center') vars.push('--ps-align:center','--ps-place:center');
-    if (v.fit==='contain') vars.push('--ps-fit:contain');
-    if (v.ratio==='portrait') vars.push('--ps-ratio:4/5');
-    if (v.ratio==='wide') vars.push('--ps-ratio:3/2');
-    for(const [key,min,max] of [['radius',0,32],['padding',0,24],['border',0,5],['titleSize',12,24],['buttonRadius',0,30]]) {
-      if(Number.isInteger(v[key])) vars.push('--ps-'+key+':'+Math.min(max,Math.max(min,v[key]))+'px');
-    }
-    if (v.shadow) vars.push('--ps-shadow:0 5px 18px #0002');
-    return {vars:vars.join(';'),v};
-  }
-  function card(item,id,design) {
+  function card(item,id) {
     const url = destination(item.url), digital = item.kind === 'digital';
     const images = photos(item), title = esc(item.title), money = price(item);
-    const {vars,v}=cardStyle(design,item);
     const kind = badge(item);
     const was = item.original>item.price ? ` <span class="ps-was">${price({...item,price:item.original})}</span>` : '';
     const extra = digital ? `${item.fileInfo?`<p>${esc(item.fileInfo)}</p>`:''}${item.inside?`<b>${esc(item.insideHeading || 'What’s inside')}</b><ul>${item.inside.split('\n').filter(line=>line.trim()).map(line=>`<li>${esc(line)}</li>`).join('')}</ul>`:''}` : esc(item.brand);
     const action = esc(digital ? item.digitalCta || (item.price ? 'Buy now' : 'Get download') : item.cta || 'Shop now');
     const label = esc(item.cardLabel || (digital ? 'View details' : 'View product'));
     // The cover is shared by both views so the public snapshot only embeds its bytes once.
-    return `<article class="ps-item" style="--ps-cover:url('${images[0].src}');${vars}">
-      <button type="button" class="ps-item-open" popovertarget="${id}" aria-label="${label} · ${title}${v.showPrice===false?'':', '+money}">
-        <span class="ps-cover"></span>${v.showBadge===false?'':`<span class="ps-kind">${kind}</span>`}
-        <strong>${title}</strong>${v.showPrice===false?'':`<span class="ps-price">${money}${was}</span>`}
-        ${v.showButton===false?'':`<span class="ps-buy">${label}</span>`}
+    return `<article class="ps-item" style="--ps-cover:url('${images[0].src}')">
+      <button type="button" class="ps-item-open" popovertarget="${id}" aria-label="${label} · ${title}, ${money}">
+        <span class="ps-cover"></span><span class="ps-kind">${kind}</span>
+        <strong>${title}</strong><span class="ps-price">${money}${was}</span>
+        <span class="ps-buy">${label}</span>
       </button>
       <section id="${id}" popover="auto" role="dialog" aria-label="${title}" class="ps-item-sheet">
         <div class="ps-grip"><button type="button" popovertarget="${id}" aria-label="Close product">×</button></div>
@@ -78,21 +50,16 @@ globalThis.PaperStishShop = (() => {
           <small>Opens ${esc(url.hostname)}</small></div>` : ''}
       </section></article>`;
   }
-  function buttonInk(raw) {
-    if (!/^#[0-9a-f]{6}$/i.test(raw)) return '#ffffff';
+  function colors(raw) {
+    if (!/^#[0-9a-f]{6}$/i.test(raw)) return '';
     const [r,g,b] = raw.slice(1).match(/../g).map(hex=>{
       const n = parseInt(hex,16)/255;
       return n<=.04045 ? n/12.92 : ((n+.055)/1.055)**2.4;
     });
-    return .2126*r+.7152*g+.0722*b>.179?'#000000':'#ffffff';
+    return '--ps-fill:'+raw+';--ps-ink:'+(.2126*r+.7152*g+.0722*b>.179?'#000':'#fff');
   }
-  function colors(raw) {
-    return /^#[0-9a-f]{6}$/i.test(raw) ? '--ps-fill:'+raw+';--ps-ink:'+buttonInk(raw) : '';
-  }
-  function profile(shop,links,scope,hasLinks,accent,design) {
-    const products = visibleItems(shop);
-    const layout = ['list','large'].includes(design?.layout) ? design.layout : 'grid';
-    const spacing = Number.isInteger(design?.spacing) ? '--ps-spacing:'+Math.min(32,Math.max(4,design.spacing))+'px' : '';
+  function profile(shop,links,scope,hasLinks,accent) {
+    const products = (shop?.products || []).filter(valid);
     if (!products.length) return links;
     const about = shop.about?.trim();
     const active = !hasLinks || shop.first ? 'Shop' : 'Links';
@@ -102,7 +69,7 @@ globalThis.PaperStishShop = (() => {
         `<label class="ps-view-${name}"><input type="radio" name="${scope}" ${active===name?'checked':''}><span>${name}</span></label>`).join('')}</div>
       ${hasLinks?`<div class="ps-links">${links}</div>`:''}
       <div class="ps-catalog"><div class="ps-count"><strong>Shop</strong><small>${products.length} product${products.length===1?'':'s'}</small></div>
-      <div class="ps-products ps-${layout}" style="${spacing}">${products.map((item,i)=>card(item,scope+'-item-'+i,design)).join('')}</div></div>
+      <div class="ps-products">${products.map((item,i)=>card(item,scope+'-item-'+i)).join('')}</div></div>
       ${about?`<div class="ps-about">${esc(about)}</div>`:''}
     </div>`;
   }
@@ -438,5 +405,5 @@ globalThis.PaperStishShop = (() => {
     dialog.onclose=()=>dialog.remove();
     updateType();draw();dialog.showModal();
   }
-  return {manager,bind,profile,visibleItems,buttonInk};
+  return {manager,bind,profile};
 })();

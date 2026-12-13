@@ -67,23 +67,18 @@ test('public product content uses the creator labels without private file or pay
   assert.doesNotMatch(markup,/private-id|hidden\.pdf|Buy now/);
 });
 
-test('profile designs follow product IDs and never accept arbitrary CSS from drafts',()=>{
-  const a={...visible,id:'legacy-0'},b={...visible,id:'legacy-1',title:'Second'};
-  const design={layout:'list',spacing:16,defaults:{radius:20,surface:'solid',background:'#222222'},
-    items:{'legacy-0':{radius:8,showBadge:false,showButton:false,showPrice:false,button:'#fedcba',
-      text:'red;background:url(evil)',titleSize:999}}};
-  const markup=env.PaperStishShop.profile({products:[b,a]},'','ps-store',false,'#000000',design);
-  assert.match(markup,/ps-products ps-list/);
-  assert.match(markup,/--ps-spacing:16px/);
-  const [,second,first]=markup.split('<article');
-  assert.match(second,/--ps-radius:20px/);
-  assert.match(second,/ps-price/);
-  assert.match(first,/--ps-radius:8px/);
-  assert.match(first,/--ps-titleSize:24px/);
-  assert.match(first,/--ps-fill:#fedcba/);
-  assert.doesNotMatch(first.split('<section')[0],/ps-price|ps-kind|ps-buy/);
-  assert.match(first,/Buy now ↗/);
-  assert.doesNotMatch(markup,/evil|legacy-0|legacy-1/);
+test('old shop settings cannot change new product grids or suppress product content',()=>{
+  const item={...visible,id:'legacy-0',cardLabel:'More details'};
+  const oldDesign={layout:'list',spacing:32,defaults:{radius:20,surface:'solid',background:'#222222'},
+    items:{'legacy-0':{showBadge:false,showButton:false,showPrice:false,button:'#fedcba'}}};
+  const render=design=>env.PaperStishShop.profile({products:[item]},'','ps-store',false,'#000000',design);
+  const markup=render(oldDesign);
+  assert.equal(markup,render());
+  assert.match(markup,/<div class="ps-products">/);
+  assert.match(markup,/<span class="ps-price">\$12\.25<\/span>/);
+  assert.match(markup,/<span class="ps-kind">Digital<\/span>/);
+  assert.match(markup,/<span class="ps-buy">More details<\/span>/);
+  assert.doesNotMatch(markup,/ps-list|--ps-spacing|--ps-radius|fedcba/);
 });
 
 test('digital listings can be shown without payment fields and have no dead purchase action',()=>{
