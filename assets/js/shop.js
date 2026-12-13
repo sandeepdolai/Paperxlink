@@ -85,8 +85,8 @@ globalThis.PaperStishShop = (() => {
     const views = ['Links','Shop',...(about?['About']:[])];
     const target=scope+'-view-Catalog';
     const cover=products.slice(0,3);
-    const title=(typeof d.title==='string'?d.title.trim().slice(0,100):'')||'Shop our work';
-    const showcase=`<div class="ps-showcase-wrap"><label class="ps-showcase ps-showcase-${styled.effect}" data-open="shop-card" for="${target}" style="${styled.style}" aria-label="${esc(title)}, ${products.length} ${products.length===1?'product':'products'}"><input class="ps-catalog-radio" type="radio" id="${target}" name="${scope}" ${active==='Catalog'?'checked':''}><span class="ps-showcase-photos" style="--psc-columns:${cover.length}">${cover.map((p,i)=>`<span class="ps-showcase-photo" style="background-image:var(--psc-photo-${i})" role="img" aria-label="${esc(p.title)}"></span>`).join('')}</span><strong>${esc(title)}</strong><small>${products.length} ${products.length===1?'Product':'Products'}</small></label></div>`;
+    const title=typeof d.title==='string'?d.title.trim().slice(0,100):'Shop our work';
+    const showcase=`<div class="ps-showcase-wrap"><label class="ps-showcase ps-showcase-${styled.effect}" data-open="shop-card" for="${target}" style="${styled.style}" aria-label="${esc(title||'Open shop')}, ${products.length} ${products.length===1?'product':'products'}"><input class="ps-catalog-radio" type="radio" id="${target}" name="${scope}" ${active==='Catalog'?'checked':''}><span class="ps-showcase-photos" style="--psc-columns:${cover.length}">${cover.map((p,i)=>`<span class="ps-showcase-photo" style="background-image:var(--psc-photo-${i})" role="img" aria-label="${esc(p.title)}"></span>`).join('')}</span>${title?`<strong>${esc(title)}</strong>`:''}<small>${products.length} ${products.length===1?'Product':'Products'}</small></label></div>`;
     const storeStyle=colors(accent)+';'+cover.map((p,i)=>`--psc-photo-${i}:url('${photos(p)[0].src}')`).join(';');
     return `<div class="ps-store" style="${storeStyle}">
       <div class="ps-tabs" role="radiogroup" aria-label="Profile sections">${views.map(name=>
