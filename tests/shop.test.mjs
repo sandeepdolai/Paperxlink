@@ -104,6 +104,7 @@ test('digital listings can be shown without payment fields and have no dead purc
   assert.doesNotMatch(markup,/class="ps-intro"/);
   assert.match(env.PaperStishShop.profile({...shop,enabled:true},'Links here','ps-store',true,'#ffffff'),/ps-catalog/);
   assert.equal(JSON.stringify(shop),before);
-  assert.match(env.PaperStishShop.manager(),/class="ps-intro"/);
+  assert.match(env.PaperStishShop.manager(),/No products yet/);
+  assert.doesNotMatch(env.PaperStishShop.manager(),/See how Shop works|ps-samples|Start earning/);
   assert.match(env.PaperStishShop.manager(),/data-shop-op="visibility"[^>]*aria-checked="true"/);
  });

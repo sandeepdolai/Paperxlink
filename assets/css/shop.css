@@ -216,3 +216,24 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 .ps-manager .ps-add-product { background:#111214; color:white; border-radius:24px; min-height:44px; padding:0 16px; font-weight:600; white-space:nowrap }
 .ps-manager .ps-row-tools button { background:transparent; border-radius:8px; min-height:40px; padding:6px 12px }
 .ps-manager .ps-row-tools button:hover { background:#f3f3f1 }
+
+/* Shop manager: task-first, no onboarding advertising or decorative badge treatments. */
+.ps-manager { gap:16px; }
+.ps-shop-status { border:0; background:transparent; border-radius:0; padding:4px 0 12px; border-bottom:1px solid #dededc; }
+.ps-shop-status b { font-size:16px; font-weight:650; }
+.ps-shop-status small { font-size:13px; color:#656565; }
+.ps-manager .ps-add-product { width:100%; min-height:50px; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px; }
+.ps-list-header { margin-top:5px; }
+.ps-list-header .ps-list-title { font-weight:650; font-size:15px; }
+.ps-row { border:1px solid #e6e6e4; border-radius:16px; padding:16px; gap:12px; }
+.ps-row img { width:64px; height:64px; border-radius:9px; background:#f1f1f1; }
+.ps-product-name b { font-size:15px; font-weight:650; }
+.ps-product-name>span { font-size:13px; font-weight:500; color:#333; gap:4px; }
+.ps-product-type { font-size:12px; font-weight:400; color:#696969; }
+.ps-row-tools { padding-top:6px; gap:10px; }
+.ps-manager .ps-row-tools button { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; min-height:44px; font-size:13px; }
+.ps-row-tools svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.ps-empty { text-align:center; color:#555; padding:42px 12px 48px; }
+.ps-empty h3 { color:#171717; font-size:16px; margin:12px 0 5px; }
+.ps-empty p { margin:0; font-size:13px; }
+@media(max-width:360px) { .ps-row {padding:12px} .ps-row img{width:52px;height:52px} .ps-row-tools {gap:3px} .ps-manager .ps-row-tools button {padding:4px 5px} }

@@ -81,13 +81,13 @@ globalThis.PaperStishShop = (() => {
       <div class="ps-row-main">
         <button type="button" data-shop-op="edit" aria-label="Edit ${title}">
           <img src="${esc(photos(item)[0]?.src)}" alt="">
-          <span class="ps-product-name"><b>${title}</b><span>${price(item)} <span class="ps-kind">${badge(item)}</span></span></span>
+          <span class="ps-product-name"><b>${title}</b><span>${price(item)} <span class="ps-product-type">· ${item.kind==='digital'?'Digital product':'External product'}</span></span></span>
         </button>
         <button type="button" data-shop-op="toggle" class="ps-toggle" role="switch" aria-label="Show ${title}" aria-checked="${!item.hidden}"></button>
       </div>
       <div class="ps-row-tools">
-        <button type="button" data-shop-op="edit">Edit</button>
-        <button type="button" data-shop-op="duplicate">Duplicate</button>
+        <button type="button" data-shop-op="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 12-12-3.5-3.5-12 12L4 20Z"/></svg>Edit</button>
+        <button type="button" data-shop-op="duplicate"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Duplicate</button>
         <span></span>
         ${i ? `<button type="button" data-shop-op="up" aria-label="Move ${title} up">↑</button>`:''}
         ${i<count-1 ? `<button type="button" data-shop-op="down" aria-label="Move ${title} down">↓</button>`:''}
@@ -97,19 +97,10 @@ globalThis.PaperStishShop = (() => {
   function manager(shop = {}) {
     const items = shop.products || [];
     return `<div class="ps-manager">
-      <div class="ps-shop-status"><div><b>Shop visibility</b><small data-shop-status>${shop.enabled===false?'Off · Hidden from visitors':'Active · Visible after publishing'}</small></div><button type="button" data-shop-op="visibility" class="ps-toggle" role="switch" aria-label="Activate Shop" aria-checked="${shop.enabled!==false}"></button></div>
-      ${items.length?`<div class="ps-list-header"><strong class="ps-list-title">Your products (${items.length})</strong><button type="button" class="ps-add-product" data-shop-op="add">＋ Add product</button></div>`:`<div class="ps-intro">
-        <div class="ps-samples" aria-hidden="true">
-          <div><img src="assets/images/shop-planner.jpg" alt=""><span>Digital</span><b>Digital Planner</b></div>
-          <div><img src="assets/images/shop-handbook.jpg" alt=""><span>$19</span><b>The Creative Handbook</b></div>
-          <div><img src="assets/images/shop-tee.jpg" alt=""><span>Store</span><b>PaperStish Tee</b></div>
-        </div>
-        <h2>Start earning from your Shop</h2>
-        <p>Add digital products or items you recommend to earn when people buy. Publish when you're ready. <button type="button" data-shop-op="help" aria-expanded="false">See how Shop works</button></p>
-        <p class="ps-instructions" hidden>Add a photo and a price. For an external product, include the store link. Turn on the items you want to show. Save your draft, then publish from My Page. Changes stay private until you publish again.</p>
-        <button type="button" data-shop-op="add"><span aria-hidden="true">＋</span> Add</button>
-      </div>
-      <strong class="ps-list-title">Your products (${items.length})</strong>`}
+      <div class="ps-shop-status"><div><b>Activate Shop</b><small data-shop-status>${shop.enabled===false?'Off · Hidden from visitors':'Active · Visible after publishing'}</small></div><button type="button" data-shop-op="visibility" class="ps-toggle" role="switch" aria-label="Activate Shop" aria-checked="${shop.enabled!==false}"></button></div>
+      <button type="button" class="ps-add-product" data-shop-op="add"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add product</button>
+      <div class="ps-list-header"><strong class="ps-list-title">Your products (${items.length})</strong></div>
+      ${items.length?'':`<div class="ps-empty"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg><h3>No products yet</h3><p>Add your first product to get started.</p></div>`}
       ${items.map((item,i)=>row(item,i,items.length)).join('')}
       <details class="ps-shop-options"><summary>Shop preferences</summary>
         <label class="ps-first"><span>Show Shop first</span><input type="checkbox" ${shop.first?'checked':''}></label>
@@ -141,12 +132,6 @@ globalThis.PaperStishShop = (() => {
         draft.shop=shop;
         button.setAttribute('aria-checked',String(shop.enabled));
         root.querySelector('[data-shop-status]').textContent=shop.enabled?'Active · Visible after publishing':'Off · Hidden from visitors';
-        return;
-      }
-      if (op==='help') {
-        const hint=root.querySelector('.ps-instructions');
-        hint.hidden=!hint.hidden;
-        button.setAttribute('aria-expanded',String(!hint.hidden));
         return;
       }
       const items = shop.products;
