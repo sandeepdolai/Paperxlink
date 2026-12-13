@@ -260,3 +260,13 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
  @keyframes psc-shake { 5%,15%{transform:translateX(-2px)} 10%,20%{transform:translateX(2px)} 25%,100%{transform:none} }
  @keyframes psc-glow { 50%{filter:drop-shadow(0 0 7px currentColor)} }
 }
+
+/* The Shop tab owns the showcase and its expanded catalogue. Existing snapshots retain their original layout. */
+.ps-store:not(:has(.ps-view-Shop input:checked)) .ps-shop-preview { display:none }
+.ps-store:has(.ps-catalog-radio:checked) .ps-catalog-expanded { display:block }
+.ps-store:not(:has(.ps-catalog-radio:checked)) .ps-catalog-expanded { display:none }
+.ps-store:has(.ps-catalog-radio:checked) .ps-view-Shop span { background:var(--ps-fill,#fff);color:var(--ps-ink,#111);font-weight:650 }
+.ps-catalog-radio { position:absolute; width:1px; height:1px; opacity:0 }
+.ps-showcase:has(.ps-catalog-radio:focus-visible) { outline:2px solid currentColor;outline-offset:3px }
+.ps-catalog-back { cursor:pointer;font-size:15px;font-weight:650; padding:10px 0 }
+.ps-home-empty { text-align:center;opacity:.65;font-size:14px }

@@ -75,17 +75,18 @@ globalThis.PaperStishShop = (() => {
     // Old product-grid settings never affect the fixed catalogue.
     const d=design?.preview||{}, styled=previewStyle(d,accent,text);
     const about = shop.about?.trim();
-    const active = shop.first ? 'Shop' : 'Links';
+    const active = ['Links','Shop','Catalog',...(about?['About']:[])].includes(design.active)?design.active:(shop.first||!hasLinks?'Shop':'Links');
     const views = ['Links','Shop',...(about?['About']:[])];
-    const target=scope+'-view-Shop';
+    const target=scope+'-view-Catalog';
     const cover=products.slice(0,3);
-    const showcase=`<div class="ps-showcase-wrap"><label class="ps-showcase ps-showcase-${styled.effect}" data-open="shop-card" for="${target}" style="${styled.style}" aria-label="Open shop, ${products.length} products"><span class="ps-showcase-photos" style="--psc-columns:${cover.length}">${cover.map((p,i)=>`<span class="ps-showcase-photo" style="background-image:var(--psc-photo-${i})" role="img" aria-label="${esc(p.title)}"></span>`).join('')}</span><strong>Shop our work</strong><small>${products.length} ${products.length===1?'Product':'Products'}</small></label></div>`;
+    const showcase=`<div class="ps-showcase-wrap"><label class="ps-showcase ps-showcase-${styled.effect}" data-open="shop-card" for="${target}" style="${styled.style}" aria-label="Open shop, ${products.length} products"><input class="ps-catalog-radio" type="radio" id="${target}" name="${scope}" ${active==='Catalog'?'checked':''}><span class="ps-showcase-photos" style="--psc-columns:${cover.length}">${cover.map((p,i)=>`<span class="ps-showcase-photo" style="background-image:var(--psc-photo-${i})" role="img" aria-label="${esc(p.title)}"></span>`).join('')}</span><strong>Shop our work</strong><small>${products.length} ${products.length===1?'Product':'Products'}</small></label></div>`;
     const storeStyle=colors(accent)+';'+cover.map((p,i)=>`--psc-photo-${i}:url('${photos(p)[0].src}')`).join(';');
     return `<div class="ps-store" style="${storeStyle}">
       <div class="ps-tabs" role="radiogroup" aria-label="Profile sections">${views.map(name=>
         `<label class="ps-view-${name}"><input type="radio" id="${scope}-view-${name}" name="${scope}" ${active===name?'checked':''}><span>${name==='Links'?'Home':name}</span></label>`).join('')}</div>
-      <div class="ps-links">${d.position==='top'?showcase:''}${hasLinks?links:''}${d.position==='top'?'':showcase}</div>
-      <div class="ps-catalog"><div class="ps-count"><strong>Shop</strong><small>${products.length} product${products.length===1?'':'s'}</small></div>
+      <div class="ps-links">${hasLinks?links:'<p class="ps-home-empty">No links yet</p>'}</div>
+      <div class="ps-shop-preview">${showcase}</div>
+      <div class="ps-catalog ps-catalog-expanded"><div class="ps-count"><label class="ps-catalog-back" for="${scope}-view-Shop">‹ Shop</label><small>${products.length} product${products.length===1?'':'s'}</small></div>
       <div class="ps-products">${products.map((item,i)=>card(item,scope+'-item-'+i,i<3?i:null)).join('')}</div></div>
       ${about?`<div class="ps-about">${esc(about)}</div>`:''}
     </div>`;

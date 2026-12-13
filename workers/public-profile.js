@@ -39,7 +39,10 @@ async function safeMarkup(markup,origin,visit,secret){
   for(const [name] of Array.from(e.attributes)){
    const key=name.toLowerCase();
    if(tag==='input'&&['type','name','checked'].includes(key))continue;
-   if(tag==='label'&&key==='for'&&e.getAttribute(name)==='ps-store-view-Shop'&&e.getAttribute('class')?.split(/\s+/).includes('ps-showcase'))continue;
+   if(tag==='label'&&key==='for'){
+    const classes=e.getAttribute('class')?.split(/\s+/)||[],target=e.getAttribute(name);
+    if((classes.includes('ps-showcase')&&['ps-store-view-Shop','ps-store-view-Catalog'].includes(target))||(classes.includes('ps-catalog-back')&&target==='ps-store-view-Shop'))continue;
+   }
    if(tag==='button'&&key==='popovertarget'&&/^ps-store-item-\d+$/.test(e.getAttribute(name)))continue;
    if(tag==='section'&&key==='popover'&&e.getAttribute(name)==='auto')continue;
    if(!attrs.has(key)&&!/^aria-(?:label|hidden)$/.test(key)&&!(tag==='a'&&key==='href')&&!(tag==='img'&&key==='src'))e.removeAttribute(name);
