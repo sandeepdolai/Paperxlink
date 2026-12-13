@@ -591,3 +591,25 @@ body.preview .scroll{padding-bottom:110px}
 #sb .ps-portrait-options button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px 8px;border:2px solid transparent;background:var(--s2,#252525);color:inherit;border-radius:16px;font:inherit;font-size:12px}
 #sb .ps-portrait-options button[aria-pressed="true"]{border-color:currentColor}
 #sb .ps-portrait-options img{display:block;width:min(100%,96px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+
+/* Icon library shares the Sticker Library's light search, packs, tiles and favorites. */
+#icpk .ps-icon-library{background:#fff;color:#151515;display:flex;flex-direction:column;max-height:min(76dvh,760px);overflow:hidden;padding:16px 16px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 28px #0002}
+#icpk .ps-icon-library .cph{flex:none;padding:0 0 10px;margin:0;border-bottom:1px solid #ededed}
+#icpk .ps-icon-library .cph h3{font-size:24px;font-weight:700;color:#151515;letter-spacing:-.6px}
+#icpk .ps-icon-library #icx{background:#f2f2f2;color:#151515;border:0}
+#icpk .ps-icon-library .qs2{flex:none;margin:10px 0 0}
+#icpk .ps-icon-library .qs2 button{background:#f2f2f2;color:#656565}
+#icpk .ps-icon-library .qs2 button[aria-pressed=true]{background:#151515;color:#fff}
+#icpk #icbody{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px}
+#icpk .ps-icon-library button{font-family:inherit}
+#icpk .ps-sk-pack-title{color:#151515}
+#icpk .ps-sk-tabs{margin-bottom:8px}
+#icpk .ps-sk-actions{align-items:center}
+#icpk .ps-sk-actions button{color:#151515}
+#icpk .ps-ic-tile>button:first-child{color:#151515}
+#icpk .ps-ic-tile>button:first-child[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2762EE;border-radius:13px}
+#icpk .ps-ic-tile svg{width:42%;height:42%;max-width:36px;max-height:36px}
+#icpk .eg{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#icpk .eg button{aspect-ratio:1;background:#f5f5f5;color:#151515;font-size:28px;border-radius:13px}
+#icpk .eg button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2762EE}
+@media(min-width:820px){#icpk .ps-icon-library{max-width:480px}}

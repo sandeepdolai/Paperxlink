@@ -95,15 +95,33 @@ const EMO=['🔥','✨','💖','🎵','📸','🎮','🛍️','💼','📚','�
 const svgI=p=>`<svg viewBox="0 0 24 24" ${A}>${p}</svg>`;
 const PL=t=>P[t]||['Link',GEN.custom];
 const iconOf=it=>it.icon?`<img class="simg" src="${it.icon}" alt="">`:it.ie?`<span class="emo">${esc(it.ie)}</span>`:(it.ik&&IC[it.ik])?svgI(IC[it.ik]):(P[it.key||it.type]?P[it.key||it.type][1]:(it.key==='custom'||it.type==='custom'?GEN.custom:mono(it.name||it.label||'?')));
-let icT=null,icTab='icons';
+const IC_PACKS=[
+ ['Communication','link globe mail phone pin chat send share feed hash at'],
+ ['Media & creativity','camera image video play music headphones mic book pen'],
+ ['Shopping & business','bag cart tag gift work dollar card download'],
+ ['Lifestyle','heart star flame bolt sparkles coffee food home leaf paw sun moon cloud'],
+ ['People & productivity','calendar clock user people code game trophy shield lock key rocket bell flag']
+].map(([name,keys])=>[name,keys.split(' ')]);
+const IC_ALIASES={globe:'website web internet',mail:'email envelope',pin:'location map',chat:'message conversation',bag:'shopping store',cart:'shopping trolley',work:'business briefcase',dollar:'money payment',card:'credit debit payment',feed:'rss',pen:'write pencil',people:'group team',flame:'fire',bolt:'lightning',sparkles:'magic',paw:'animal pet',rocket:'launch',at:'mention',hash:'hashtag',play:'media movie',headphones:'audio headset'};
+let icT=null,icTab='icons',icMode='all',icPack='',icQuery='';
+const icStars=()=>Array.isArray(S.starredIcons)?S.starredIcons.filter(k=>Object.hasOwn(IC,k)):[];
 const icItem=()=>icT&&(icT.t==='soc'?(S.socials||[]).find(x=>x.id==icT.id):S.links.find(x=>x.id==icT.id));
-const icGrid=(q,it)=>{q=(q||'').toLowerCase();return ICN.filter(c=>!q||c[1].toLowerCase().includes(q)).map(c=>`<button data-ik="${c[0]}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${it.ik===c[0]&&!it.icon&&!it.ie}">${svgI(IC[c[0]])}</button>`).join('')||'<p class="sub">No icon found. Try Emoji or Upload.</p>'};
+const icGrid=(q,it)=>{
+ q=(q||'').trim().toLowerCase();const stars=new Set(icStars());
+ const nameOf=k=>ICN.find(c=>c[0]===k)?.[1]||k;
+ const tile=k=>`<div class="ps-sk-tile ps-ic-tile"><button type="button" data-ik="${k}" aria-label="${nameOf(k)}" title="${nameOf(k)}" aria-pressed="${it.ik===k&&!it.icon&&!it.ie}">${svgI(IC[k])}</button><button type="button" class="ps-sk-star" data-ic-star="${k}" aria-label="${stars.has(k)?'Unstar ':'Star '}${nameOf(k)}" aria-pressed="${stars.has(k)}">${stars.has(k)?'★':'☆'}</button></div>`;
+ const groups=IC_PACKS.map(([name,keys])=>[name,keys.filter(k=>Object.hasOwn(IC,k)&&(!icPack||name===icPack)&&(icMode!=='starred'||stars.has(k))&&(!q||(name+' '+nameOf(k)+' '+(IC_ALIASES[k]||'')).toLowerCase().includes(q)))]);
+ const items=groups.flatMap(([,keys])=>keys);
+ if(!items.length)return '<p class="ps-sk-empty">'+(icMode==='starred'&&!q?'No starred icons yet.':'No matching icons.')+'</p>';
+ const grid=keys=>'<div class="ps-sk-grid">'+keys.map(tile).join('')+'</div>';
+ return q||icPack||icMode==='starred'?grid(items):groups.filter(([,keys])=>keys.length).map(([name,keys])=>`<section class="ps-sk-pack"><button type="button" class="ps-sk-pack-title" data-ic-pack="${esc(name)}">${esc(name)} <span>›</span></button>${grid(keys.slice(0,5))}</section>`).join('');
+};
 function icRender(){const it=icItem();if(!it){closeIc();return}
  [].forEach.call($('icpk').querySelectorAll('[data-ict]'),b=>b.setAttribute('aria-pressed',b.dataset.ict===icTab));
- $('icbody').innerHTML=icTab==='icons'?`<input class="field" id="icq" type="text" placeholder="Search icons" autocomplete="off"><div class="ig" id="icg">${icGrid('',it)}</div>`:
-  icTab==='emoji'?`<input class="field" id="iem" type="text" placeholder="Paste or type any emoji" value="${esc(it.ie||'')}" autocomplete="off"><div class="eg">${EMO.map(e=>`<button data-ie="${e}">${e}</button>`).join('')}</div>`:
-  `<div class="row" style="margin-top:6px"><button class="btnp" data-icu="1">${it.icon?'Change image':'Upload image'}</button>${it.icon?'<button class="btng" data-icr="1">Remove</button>':''}</div><p class="sub" style="margin-top:12px">Use your own logo or picture. Square images work best.</p>`}
-function openIcons(t,id){icT={t:t,id:id};icTab='icons';$('icpk').hidden=false;icRender()}
+ $('icbody').innerHTML=icTab==='icons'?`<div class="ps-sk-search"><input id="icq" type="search" placeholder="Search icons" aria-label="Search icons" value="${esc(icQuery)}" autocomplete="off"></div><div class="ps-sk-tabs"><button type="button" data-ic-mode="all" aria-pressed="${icMode==='all'}">All icons</button><button type="button" data-ic-mode="starred" aria-pressed="${icMode==='starred'}">Starred</button></div>${icPack?`<div class="ps-sk-actions"><button type="button" class="ps-sk-back" data-ic-pack="">‹ All categories</button><strong>${esc(icPack)}</strong></div>`:''}<div id="icg">${icGrid(icQuery,it)}</div>`:
+  icTab==='emoji'?`<div class="ps-sk-search"><input id="iem" type="text" placeholder="Paste or type any emoji" value="${esc(it.ie||'')}" aria-label="Emoji" autocomplete="off"></div><div class="eg">${EMO.map(e=>`<button type="button" data-ie="${e}" aria-pressed="${it.ie===e&&!it.icon}">${e}</button>`).join('')}</div>`:
+  `<div class="ps-sk-actions"><button type="button" data-icu="1">${it.icon?'Change image':'＋ Upload image'}</button>${it.icon?'<button type="button" data-icr="1">Remove</button>':''}</div><p class="ps-sk-empty">Use your own logo or picture. Square images work best.</p>`;}
+function openIcons(t,id){icT={t:t,id:id};icTab='icons';icMode='all';icPack='';icQuery='';$('icpk').hidden=false;icRender();$('icbody').scrollTop=0}
 function closeIc(){$('icpk').hidden=true;icT=null;refresh()}
 function icSet(fn,keep){const it=icItem();if(!it)return;fn(it);save();renderPage();if(!keep)icRender()}
 let socPick=false,pendingSoc=null;
@@ -487,13 +505,16 @@ $('f7').onchange=e=>{const f=e.target.files[0];if(f&&pendingBlk)readOriginalImag
 $('sb').addEventListener('change',e=>{const t=e.target;if(t.dataset.bat){const b=(S.blocks||[]).find(x=>x.id==t.dataset.bat);if(b){b.at=+t.value;refresh()}}else if(t.dataset.ls){refresh()}else if(t.dataset.ef){const a=t.dataset.ef.split(':');S.el=S.el||{};S.el[a[0]]=S.el[a[0]]||{};if(t.value==='')delete S.el[a[0]][a[1]];else S.el[a[0]][a[1]]=+t.value;refresh()}});
 $('f6').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{const it=icItem();if(it){it.icon=d;it.ie='';save();renderPage();icRender()}e.target.value=''})};
 $('icpk').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.ict){icTab=t.dataset.ict;return icRender()}
+ if(t.dataset.ict){icTab=t.dataset.ict;icRender();$('icbody').scrollTop=0;return}
+ if(t.hasAttribute('data-ic-mode')){icMode=t.dataset.icMode;icPack='';icRender();$('icbody').scrollTop=0;return}
+ if(t.hasAttribute('data-ic-pack')){icPack=t.dataset.icPack;icQuery='';icRender();$('icbody').scrollTop=0;return}
+ if(t.dataset.icStar&&Object.hasOwn(IC,t.dataset.icStar)){const stars=new Set(icStars());stars.has(t.dataset.icStar)?stars.delete(t.dataset.icStar):stars.add(t.dataset.icStar);S.starredIcons=[...stars];save();$('icg').innerHTML=icGrid(icQuery,icItem()||{});return}
  if(t.id==='icx')return closeIc();
- if(t.dataset.ik)return icSet(it=>{it.ik=t.dataset.ik;it.ie='';it.icon=''});
+ if(t.dataset.ik&&Object.hasOwn(IC,t.dataset.ik)){icSet(it=>{it.ik=t.dataset.ik;it.ie='';it.icon=''},true);$('icg').innerHTML=icGrid(icQuery,icItem()||{});return}
  if(t.dataset.ie)return icSet(it=>{it.ie=t.dataset.ie;it.icon=''});
  if(t.dataset.icu)return $('f6').click();
  if(t.dataset.icr)return icSet(it=>{it.icon=''})});
-$('icpk').addEventListener('input',e=>{const t=e.target;if(t.id==='icq'){const it=icItem();$('icg').innerHTML=icGrid(t.value,it||{})}
+$('icpk').addEventListener('input',e=>{const t=e.target;if(t.id==='icq'){icQuery=t.value;const it=icItem();$('icg').innerHTML=icGrid(icQuery,it||{})}
  else if(t.id==='iem'){const v=t.value.trim();let g=v;try{g=[...new Intl.Segmenter().segment(v)].slice(0,1).map(x=>x.segment).join('')}catch(er){g=Array.from(v).slice(0,2).join('')}icSet(it=>{it.ie=g;if(g)it.icon=''},true)}});
 $('f5').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1500000){toast('Font is too large (max 1.5 MB)');return}const r=new FileReader();pendingMediaReads++;r.onload=()=>{try{S.cfont=r.result;S.font=5;S.theme='custom';regFont();refresh()}finally{pendingMediaReads--}};r.onerror=r.onabort=()=>{pendingMediaReads--;toast('Could not read this font.')};r.readAsDataURL(f);e.target.value=''};
 $('sb').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h)return;e.preventDefault();const card=h.closest('.lk'),startY=e.clientY;h.setPointerCapture(e.pointerId);card.style.position='relative';card.style.zIndex=5;card.style.opacity='.85';card.style.transition='none';
