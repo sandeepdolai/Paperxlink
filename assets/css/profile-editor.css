@@ -625,3 +625,23 @@ body.preview .scroll{padding-bottom:110px}
 #icpk .eg button{aspect-ratio:1;background:#f4f4f4;color:#161616;font-size:26px;border-radius:12px}
 #icpk .eg button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2762EE}
 #icpk :is(button,input):focus-visible{outline:2px solid #2762EE;outline-offset:-2px}
+
+/* Font library */
+.ps-font-library{display:flex;flex-direction:column;gap:12px}
+.ps-font-library .fr{margin:0;gap:12px}
+.ps-font-library .fr select{width:auto;max-width:65%;padding:8px}
+.ps-font-current{font-size:13px;color:var(--mut)}
+.ps-font-current strong{color:var(--ink)}
+.ps-font-tabs button{min-width:0;padding:10px 4px;font-size:12px}
+.ps-font-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ps-font-tile{position:relative;min-width:0;background:var(--s2);border-radius:14px}
+.ps-font-tile>button:first-child{width:100%;min-height:108px;padding:13px 5px 10px;border:1.5px solid transparent;border-radius:14px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink);font-size:12px;overflow-wrap:anywhere}
+.ps-font-tile>button:first-child[aria-pressed=true]{border-color:#2762EE}
+.ps-font-sample{font-size:34px;line-height:1.2;font-weight:400;max-width:100%}
+.ps-font-tile>button:last-child{position:absolute;top:3px;right:4px;background:none;border:0;font-size:16px;min-height:28px;min-width:28px;color:var(--mut)}
+.ps-font-tile>button:last-child[aria-pressed=true]{color:#2762EE}
+.ps-font-tile small{font-size:10px;color:var(--mut)}
+.ps-font-tile small:empty{display:none}
+.ps-font-more{width:100%;margin-top:10px;background:var(--s2);border:0;border-radius:12px;padding:11px}
+.ps-font-empty{text-align:center;color:var(--mut);padding:16px}
+.pl,.ps-showcase{font-family:var(--button-ff,inherit)}

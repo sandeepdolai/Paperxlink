@@ -22,3 +22,5 @@ test('non-profile routes continue to use the existing assets binding',async()=>{
  const res=await worker.fetch(request,{ASSETS:{fetch:r=>{assert.equal(r,request);return new Response('existing app')}}});
  assert.equal(await res.text(),'existing app');
 });
+
+test('published profiles load only known selected hosted font families',()=>{const html=renderDocument({title:'Example'},'<main data-font-ids="6,16,999"></main>','https://paperstish.online');assert.match(html,/fonts\.googleapis\.com\/css2\?family=DM\+Sans/);assert.match(html,/api\.fontshare\.com\/v2\/css\?f\[\]=satoshi/);assert.doesNotMatch(html,/family=999/);assert.doesNotMatch(html,/<script/);});

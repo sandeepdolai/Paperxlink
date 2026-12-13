@@ -143,3 +143,5 @@ test('older catalog entries keep individual styles through a Studio rename and r
  assert.equal(styles[items[1].id].radius,8);
  assert.equal(styles[items[0].id],undefined);
 });
+
+test('font catalog retains legacy ids and maps new families between dashboard and editor',()=>{const {api}=make();let p=api.open('editor');p.state.font=6;p=api.save('editor',p.state,p.revision);assert.equal(api.open('dashboard').state.font,'DM Sans');let d=api.open('dashboard');d.state.font='Satoshi';api.save('dashboard',d.state,d.revision);assert.equal(api.open('editor').state.font,16);});
