@@ -45,6 +45,25 @@ body:has(.ps-item-sheet:popover-open),body:has(.ps-item-sheet:popover-open) #scr
 @media(min-width:600px){.ps-item-sheet { inset:0; margin:auto; border-radius:24px }.ps-grip:before{display:none}}
 @media(prefers-reduced-motion:no-preference){.ps-item-sheet:popover-open,.ps-product-editor[open]{ animation:ps-sheet-in .22s cubic-bezier(.2,.8,.2,1) } @keyframes ps-sheet-in{from{transform:translateY(28px);opacity:0}}}
 
+/* Shop cards share the same rendering across the editor, preview and public profile. */
+.ps-products { gap:var(--ps-spacing,20px) var(--ps-spacing,12px) }
+.ps-products:is(.ps-list,.ps-large) { grid-template-columns:minmax(0,1fr) }
+.ps-store .ps-item-open {
+  padding:var(--ps-padding,0); background:var(--ps-surface,transparent); color:var(--ps-text,inherit);
+  box-shadow:var(--ps-shadow,none); border:var(--ps-border,0) solid var(--ps-outline,currentColor);
+  border-radius:var(--ps-radius,12px); align-items:var(--ps-place,flex-start); text-align:var(--ps-align,left);
+}
+.ps-store .ps-item-open strong { font-size:var(--ps-titleSize,14px); line-height:1.3 }
+.ps-store .ps-cover { aspect-ratio:var(--ps-ratio,1); background-size:var(--ps-fit,cover); border-radius:var(--ps-radius,clamp(8px,var(--r,12px),16px)) }
+.ps-store .ps-kind { background:var(--ps-badgeFill,#eeeaff); color:var(--ps-badgeText,#5835ad) }
+.ps-store .ps-price { color:var(--ps-priceColor,inherit) }
+.ps-store :is(.ps-buy,.ps-checkout a) { color:var(--ps-buttonText,var(--ps-ink,white)); border-radius:var(--ps-buttonRadius,clamp(8px,var(--r,12px),18px)); padding:6px; text-align:center; overflow-wrap:anywhere }
+.ps-store .ps-list .ps-item-open { display:grid; grid-template-columns:34% minmax(0,1fr); column-gap:14px; justify-items:var(--ps-place,start); align-items:center; align-content:center }
+.ps-list .ps-item-open>.ps-cover { grid-column:1; grid-row:1 / span 4; margin:0 }
+.ps-list .ps-item-open>:not(.ps-cover) { grid-column:2 }
+.ps-store .ps-list .ps-buy { margin:0 }
+.ps-store .ps-list .ps-price { margin:0 }
+
 /* Creator Shop Studio */
 .ps-was { text-decoration:line-through; opacity:.7; font-size:.86em; font-weight:400 }
 .ps-copy ul { list-style:disc; margin:8px 0; padding-left:20px }
@@ -112,41 +131,86 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 .ps-first,.ps-photo-title { justify-content:space-between }
 .ps-manager .ps-first { margin:14px 0 }
 .ps-first input { appearance:auto; width:20px; height:20px; accent-color:#16a34a }
-.ps-product-editor { width:min(100%,500px); max-width:100%; max-height:92dvh; padding:0 16px; margin:auto; position:fixed; inset:auto 0 0; background:#f6f6f5; color:#111214; border:0; border-radius:24px 24px 0 0; overflow:auto; overscroll-behavior:contain; scroll-padding:70px 0 108px }
-.ps-product-editor form { gap:16px }
-.ps-manager-head,.ps-confirm { position:sticky; z-index:2; background:#f6f6f5; margin-inline:-16px; padding:10px 16px; top:0; border-bottom:1px solid #0001; display:flex; align-items:center; justify-content:space-between }
-.ps-manager-head h2 { position:absolute; left:50%; transform:translateX(-50%); font-size:16px; margin:0; font-weight:700; letter-spacing:-.025em }
-.ps-manager-head .ps-dismiss { width:36px; height:36px; background:#eaeae8; border-radius:50%; font-size:22px }
-.ps-delete,.ps-confirm [role=alert],.ps-manager-head .ps-delete { color:#b42321; font-size:13px }
-.ps-type { display:flex; padding:4px; background:#eaeae8; border-radius:24px }
-.ps-type label { flex:1; position:relative }
+.ps-product-editor { width:min(100%,430px); max-width:100%; max-height:92dvh; padding:0; margin:auto; position:fixed; inset:auto 0 0; background:#f6f6f5; color:#111214; border:0; border-radius:26px 26px 0 0; overflow:hidden }
+.ps-product-editor form { display:flex; flex-direction:column; gap:0; max-height:92dvh; font-family:Inter,var(--ps-font-ui); line-height:1.5 }
+.ps-sheet-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px; scroll-padding:16px; scrollbar-width:thin }
+.ps-sheet-body>*+* { margin-top:14px }
+.ps-product-editor [hidden] { display:none!important }
+.ps-manager-head,.ps-confirm { flex:none; background:#f6f6f5; padding:10px 16px 12px; border-bottom:1px solid #e5e5e2; position:relative }
+.ps-manager-head h2 { position:absolute; left:50%; transform:translateX(-50%); font-size:15.5px; margin:0; font-weight:700; white-space:nowrap }
+.ps-manager-head .ps-dismiss { display:grid; place-items:center; width:36px; height:36px; background:#eaeae8 }
+.ps-manager-head .ps-delete { color:#dc2626; font-size:12px; font-weight:600; background:#fee2e2; border-radius:20px; height:32px; padding:0 12px }
+.ps-type { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; background:#e8e8e5; border-radius:24px }
+.ps-type label { position:relative }
 .ps-type input { position:absolute; opacity:0; width:1px }
-.ps-type span { display:block; border-radius:24px; text-align:center; padding:10px 0; cursor:pointer; font-size:13px; font-weight:600 }
+.ps-type span { display:block; border-radius:24px; text-align:center; line-height:36px; cursor:pointer; font-size:13px; font-weight:600; color:#4b4e47 }
 .ps-type input:checked+span { background:#111214; color:white }
-.ps-type input:focus-visible+span,.ps-upload:focus-within { outline:2px solid #7c3aed }
-.ps-product-editor .ps-form-block { padding:16px; border-radius:18px; background:white; border:1px solid #0001; min-width:0 }
-.ps-form-block:not(.ps-first),.ps-form-block>div:not([hidden],.ps-photo-title,.ps-photo-line,.ps-import,.ps-money) { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
-.ps-product-editor label,.ps-product-editor b { min-width:0; font-weight:600; font-size:13px }
-.ps-manager textarea,.ps-form-block :is(input:not([type=checkbox],[type=file]),textarea,select) { display:block; width:100%; min-width:0; font:400 15px/1.35 var(--ps-font-ui); background:#f6f6f5; color:#151515; border:none; padding:12px; border-radius:12px; margin-top:6px; resize:vertical; box-sizing:border-box }
-.ps-money { display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px }
-.ps-money :is(input,select) { padding-inline:8px!important }
-.ps-url-help { margin-top:-7px }
-.ps-photo-line { display:flex; flex-wrap:wrap; gap:9px }
+.ps-type input:focus-visible+span,.ps-upload:focus-within,.ps-file-pick:focus-within { outline:2px solid #7c3aed }
+.ps-form-block { padding:16px; border-radius:20px; background:white; border:1px solid #0000000d; min-width:0; margin-inline:0 }
+.ps-form-block:not(.ps-first) { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.ps-product-editor label,.ps-inclusions { min-width:0; font-size:12.5px; font-weight:600; color:#4b4e47 }
+.ps-product-editor b { font-size:13.5px; font-weight:700 }
+.ps-manager textarea,.ps-form-block :is(input:not([type=file]),textarea,select) { display:block; width:100%; min-width:0; font:400 13.5px/1.5 Inter,var(--ps-font-ui); background:#f6f6f5; color:#111214; border:none; padding:0 14px; border-radius:12px; height:40px; box-sizing:border-box }
+.ps-manager textarea { height:auto; margin-top:6px; padding:12px; font-size:16px; resize:vertical }
+.ps-form-block :is(input,textarea)::placeholder { color:#91948c }
+.ps-form-block label>:is(input:not([type=file]),select,textarea) { margin-top:4px }
+.ps-form-block :is(input[name=title],input[name=url]) { height:44px; font-size:14px; font-weight:500 }
+.ps-product-editor .ps-form-block textarea[name=description] { height:69px; padding:14px; resize:none }
+.ps-form-block :is(input,textarea,select):focus-visible { outline:1px solid #111214 }
+.ps-money,.ps-brand-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.ps-brand-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.ps-money label,.ps-digital-fields>label { font-size:12px }
+.ps-money :is(input,select) { height:44px!important; padding-inline:10px!important }
+.ps-money :is(select,input[name=price]) { font-weight:700!important }
+.ps-photo-title,.ps-photo-line,.ps-import,.ps-inclusion-list>div { display:flex; align-items:center; gap:8px }
+.ps-photo-title b { font-size:14px }
+.ps-photo-line { gap:10px; overflow-x:auto; padding-block:2px; scrollbar-width:none }
 .ps-images { display:contents }
-.ps-images>div { position:relative }
-.ps-images img,.ps-cover-pick { display:block; width:76px; height:76px; object-fit:cover; border-radius:12px }
-.ps-images .ps-cover-pick[aria-pressed=true] { outline:2px solid #111; outline-offset:1px }
-.ps-cover-pick span { position:absolute; inset:auto 0 0; background:#0009; color:white; font-size:11px; padding:3px 0; border-radius:0 0 12px 12px }
-.ps-images .ps-remove { position:absolute; top:2px; right:2px; min-height:26px; width:26px; border-radius:50%; background:#111b; color:white; font-size:17px }
-.ps-upload:not([hidden]) { position:relative; display:grid; text-align:center; align-content:center; border:1px dashed #bbb; background:#f6f6f5; width:76px; height:76px; border-radius:12px; font-size:11px }
-.ps-upload span { font-size:21px; font-weight:400 }
-.ps-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
-.ps-import[hidden] { display:none }
-.ps-form-block .ps-import input { margin:0; font-size:13px }
-.ps-import button { border-radius:22px; background:#111214; color:white; font-size:13px; padding:11px 16px }
-.ps-confirm { display:grid; top:auto; bottom:0; padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px)); border-top:1px solid #0001; border-bottom:none; grid-template-columns:1fr }
-.ps-confirm [role=alert]:not(:empty) { padding-bottom:8px }
+.ps-photo-line:has(.ps-photo-order) { align-items:flex-start }
+.ps-photo-order { display:flex; margin-top:4px; gap:4px }
+.ps-photo-order button { flex:1; height:32px; border-radius:12px; background:#f6f6f5; font-size:16px }
+.ps-images>div { position:relative; flex:none }
+.ps-images img,.ps-cover-pick { display:block; width:80px; height:80px; object-fit:cover; border-radius:14px }
+.ps-images .ps-cover-pick { overflow:hidden; position:relative }
+.ps-images .ps-cover-pick[aria-pressed=true]:after { content:''; position:absolute; inset:0; border-radius:14px; border:2px solid #111214 }
+.ps-cover-pick span { position:absolute; inset:auto 0 0; background:#111214cc; color:white; font-size:9px; padding:2px 0; font-weight:600 }
+.ps-images .ps-remove { position:absolute; top:4px; right:4px; min-height:22px; width:22px; border-radius:50%; background:#000b; color:white; font-size:16px }
+.ps-product-editor .ps-upload { flex:none; position:relative; display:grid; text-align:center; align-content:center; border:1px dashed #c7c7c2; background:#f6f6f5; width:80px; height:80px; border-radius:14px; font-size:10.5px }
+.ps-upload span { font-size:20px; color:#111214; font-weight:500 }
+.ps-upload input,.ps-file-pick input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.ps-form-block .ps-import input { flex:1; font-size:12.5px; border-radius:24px }
+.ps-import button,.ps-product-editor .ps-file-pick { position:relative; border-radius:22px; background:#eaeae8; color:#111214; font-size:12.5px; font-weight:600; padding:0 16px; line-height:40px; overflow:hidden; flex:none }
+.ps-product-editor .ps-file-pick { font-size:12px; padding-inline:12px; line-height:26px }
+.ps-digital-fields input[name=fileInfo],.ps-digital-fields input[name=productID] { font-size:13px }
+#ps-file-note { margin-top:-5px }
+.ps-photo-title .ps-add-item { color:#111214; font-weight:600; text-decoration:underline; font-size:12px }
+.ps-inclusion-list { display:grid; gap:8px; margin-top:6px }
+.ps-inclusion-list input { flex:1; font-size:13px!important }
+.ps-inclusion-list button { flex:none; height:32px; width:32px; border-radius:50%; background:#eaeae8; font-size:16px }
+.ps-checkout-link { font-size:12px; color:#4b4e47 }
+.ps-checkout-link summary { cursor:pointer; font-weight:600 }
+.ps-checkout-link input { margin:6px 0 }
+.ps-product-editor .ps-toggle { flex:none; position:relative; display:flex; align-items:center; width:42px; height:24px }
+.ps-first small { display:block }
+.ps-confirm { display:grid; padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px)); border-top:1px solid #e5e5e2; border-bottom:none; grid-template-columns:1fr; gap:0 }
+.ps-confirm [role=alert]:not(:empty) { padding-bottom:8px; color:#b42321; font-size:13px }
 .ps-confirm [type=submit] { border-radius:36px; background:#111214; color:white; font-weight:600; min-height:48px; font-size:15px }
 .ps-product-editor button:disabled { opacity:.5; cursor:wait }
-@media(min-width:600px){.ps-product-editor{inset:0; border-radius:24px; max-height:88dvh}}
-@media(max-width:360px){.ps-product-editor .ps-form-block{padding:12px}.ps-money{gap:5px}.ps-row{padding:12px}.ps-intro{padding-inline:12px}.ps-studio-tabs button{padding:0 10px}}
+@media(prefers-reduced-motion:no-preference) {
+ .ps-product-editor .ps-toggle:after { transition:left .2s cubic-bezier(.22,1,.36,1) }
+ .ps-product-editor[open] { animation:ps-product-in .24s cubic-bezier(.22,1,.36,1) }
+ @keyframes ps-product-in { from{transform:translateY(100%)} }
+}
+@media(min-width:640px){.ps-product-editor{inset:0; border-radius:26px; box-shadow:0 28px 70px #11121440}}
+@media(max-width:360px){.ps-product-editor .ps-form-block{padding:12px}.ps-money{gap:5px}.ps-money :is(input,select){padding-inline:4px!important}.ps-row{padding:12px}.ps-intro{padding-inline:12px}.ps-studio-tabs button{padding:0 10px}}
+
+/* Profile editor only */
+.ps-design-sections { display:flex; gap:3px; padding:4px; background:#303130; border-radius:16px; margin:10px 0 18px }
+.ps-design-sections button { flex:1; min-width:0; padding:10px 0; font-size:14px; font-weight:600; border:0; background:transparent; border-radius:12px; color:#d0d0d0 }
+.ps-design-sections [aria-pressed=true] { background:#fff; color:#151515 }
+.ps-card-target { color-scheme:dark; width:100%; text-overflow:ellipsis; padding:12px; border-radius:14px; background:#292a29; border:1px solid #ffffff30; color:white; font:inherit }
+.ps-card-settings .sub,.ps-card-settings .row { margin-top:20px }
+.ps-card-settings .seg { gap:6px }
+.ps-card-settings .seg button { min-width:0; font-size:14px }
+.ps-card-settings .cp { min-width:120px }
+#stage.open:has(.ps-card-settings) #page>.chip { visibility:hidden }

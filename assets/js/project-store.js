@@ -121,7 +121,15 @@ function load(){
  if(rec.schema!==1||!Number.isInteger(rec.revision)||!obj(rec.dashboard)||!obj(rec.editor))throw new Error('Unsupported project data; existing data has not been overwritten.');
  return rec;
 }
-function open(view){const r=load();return {revision:r.revision,state:copy(r[view])}}
+function open(view){
+ const r=load(),state=copy(r[view]);
+ // Backfill stable keys for existing products. The first dashboard save
+ // persists these before any reordering. New products use independent UUIDs.
+ if(view==='dashboard')list(state.shop?.products).forEach((item,i)=>{
+  if(!/^([a-f0-9-]{36}|legacy-\d+)$/.test(item.id))item.id='legacy-'+i;
+ });
+ return {revision:r.revision,state};
+}
 function save(view,state,revision){
  if(!['dashboard','editor'].includes(view)||!obj(state))throw new Error('Invalid project update');
  const r=load();

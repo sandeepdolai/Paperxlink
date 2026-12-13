@@ -123,3 +123,23 @@ test('classical portraits are explicit choices; ordinary photos and saved profil
  assert.equal(api.open('dashboard').state.avatar,'');
  assert.equal(values.has(api.key),false);
 });
+
+test('older catalog entries keep individual styles through a Studio rename and reorder',()=>{
+ const {api}=make();
+ let d=api.open('dashboard');
+ d.state.shop={products:[{title:'First'},{title:'Second'}]};
+ api.save('dashboard',d.state,d.revision);
+ const e=api.open('editor'),id=api.open('dashboard').state.shop.products[0].id;
+ assert.ok(id);
+ e.state.shopCards={items:{[id]:{radius:8}}};
+ api.save('editor',e.state,e.revision);
+ d=api.open('dashboard');
+ d.state.shop.products[0].title='Renamed';
+ d.state.shop.products.reverse();
+ api.save('dashboard',d.state,d.revision);
+ const items=api.open('dashboard').state.shop.products;
+ assert.equal(items[1].title,'Renamed');
+ const styles=api.open('editor').state.shopCards.items;
+ assert.equal(styles[items[1].id].radius,8);
+ assert.equal(styles[items[0].id],undefined);
+});

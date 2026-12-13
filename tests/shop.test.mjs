@@ -55,3 +55,33 @@ test('extra listing fields are escaped and shown only on the right product type'
   assert.match(store,/Explore ↗/);
   assert.doesNotMatch(store,/Templates|PDF · 3 MB/);
 });
+
+test('public product content uses the creator labels without private file or payment metadata',()=>{
+  const item={...visible,cardLabel:'View <kit>',digitalCta:'Get "kit"',insideHeading:'Files & extras',
+    inside:'Handbook\nJournal',fileInfo:'PDF (12 MB)',dodoProductId:'private-id',fileName:'hidden.pdf'};
+  const markup=view([item]);
+  assert.match(markup,/View &lt;kit&gt;/);
+  assert.match(markup,/Get &quot;kit&quot; ↗/);
+  assert.match(markup,/Files &amp; extras/);
+  assert.match(markup,/<li>Handbook<\/li><li>Journal<\/li>/);
+  assert.doesNotMatch(markup,/private-id|hidden\.pdf|Buy now/);
+});
+
+test('profile designs follow product IDs and never accept arbitrary CSS from drafts',()=>{
+  const a={...visible,id:'legacy-0'},b={...visible,id:'legacy-1',title:'Second'};
+  const design={layout:'list',spacing:16,defaults:{radius:20,surface:'solid',background:'#222222'},
+    items:{'legacy-0':{radius:8,showBadge:false,showButton:false,showPrice:false,button:'#fedcba',
+      text:'red;background:url(evil)',titleSize:999}}};
+  const markup=env.PaperStishShop.profile({products:[b,a]},'','ps-store',false,'#000000',design);
+  assert.match(markup,/ps-products ps-list/);
+  assert.match(markup,/--ps-spacing:16px/);
+  const [,second,first]=markup.split('<article');
+  assert.match(second,/--ps-radius:20px/);
+  assert.match(second,/ps-price/);
+  assert.match(first,/--ps-radius:8px/);
+  assert.match(first,/--ps-titleSize:24px/);
+  assert.match(first,/--ps-fill:#fedcba/);
+  assert.doesNotMatch(first.split('<section')[0],/ps-price|ps-kind|ps-buy/);
+  assert.match(first,/Buy now ↗/);
+  assert.doesNotMatch(markup,/evil|legacy-0|legacy-1/);
+});
