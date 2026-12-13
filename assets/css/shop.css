@@ -1,0 +1,83 @@
+/* Profile sections use native controls so public pages can remain scriptless. */
+.ps-store { width:100%; text-align:left; font:inherit; font-size:15px; line-height:1.4; overflow-wrap:anywhere }
+.ps-store button { font:inherit; color:inherit; background:none; padding:0; border:none; cursor:pointer }
+.ps-store :focus-visible,.ps-tabs label:has(:focus-visible) { outline:2px solid currentColor; outline-offset:2px }
+.ps-tabs { display:flex; margin:0 var(--pad,0px) 16px; border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent) }
+.ps-tabs label { position:relative; flex:1; text-align:center; cursor:pointer }
+.ps-tabs input { position:absolute; width:1px; height:1px; opacity:0 }
+.ps-tabs span { display:block; padding:13px 0; font-size:14px; opacity:.76; border-bottom:2px solid transparent; margin-bottom:-1px }
+.ps-tabs input:checked+span { opacity:1; font-weight:650; border-color:currentColor }
+.ps-store:not(:has(.ps-view-Links input:checked)) .ps-links,
+.ps-store:not(:has(.ps-view-Shop input:checked)) .ps-catalog,
+.ps-store:not(:has(.ps-view-About input:checked)) .ps-about { display:none }
+.ps-about,.ps-catalog { padding:0 var(--pad,0px) }
+#page .ps-tabs { margin-inline:var(--pad,20px) }
+#page :is(.ps-about,.ps-catalog) { padding-inline:var(--pad,20px) }
+.ps-about,.ps-copy p { white-space:pre-line; line-height:1.55 }
+.ps-count,.ps-manager-head,.ps-confirm,.ps-first { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.ps-count { margin-bottom:13px; font-size:16px }
+.ps-count small { opacity:.78; font-size:13px }
+.ps-products { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 12px }
+.ps-item { display:flex; min-width:0 }
+.ps-store .ps-item-open { width:100%; display:flex; flex-direction:column; align-items:flex-start; gap:5px; text-align:left; line-height:1.3; font-size:14px }
+.ps-item-open>* { max-width:100%; overflow-wrap:anywhere }
+.ps-cover,.ps-gallery>div { background:var(--ps-cover) center/cover no-repeat; width:100%; aspect-ratio:1; border-radius:clamp(8px,var(--r,12px),16px) }
+.ps-cover { margin-bottom:5px }
+.ps-kind { font-size:11px; font-weight:650; padding:3px 7px; background:#eeeaff; color:#5835ad; border-radius:6px }
+.ps-price { font-weight:600; margin-bottom:5px }
+.ps-buy,.ps-checkout a { display:grid; place-items:center; width:100%; min-height:42px; background:var(--ps-fill,#111); color:var(--ps-ink,white); font-size:13px; font-weight:650; margin-top:auto; border-radius:clamp(8px,var(--r,12px),18px); text-decoration:none }
+.ps-item-sheet { position:fixed; inset:auto 0 0; margin:0 auto; background:white; color:#161618; width:min(100%,480px); max-width:100%; max-height:91dvh; padding:0 20px; border:none; border-radius:24px 24px 0 0; overflow:auto; overscroll-behavior:contain; text-align:left; box-shadow:0 12px 60px #0002; font-family:inherit }
+.ps-item-sheet::backdrop,.ps-product-editor::backdrop { background:#10101670; backdrop-filter:blur(3px) }
+body:has(.ps-item-sheet:popover-open),body:has(.ps-item-sheet:popover-open) #scroll,body:has(.ps-product-editor[open]) { overflow:hidden!important }
+.ps-grip { position:sticky; top:0; background:white; z-index:1; display:flex; justify-content:flex-end; align-items:center; height:54px }
+.ps-grip:before { content:''; position:absolute; left:calc(50% - 18px); top:12px; width:36px; height:4px; border-radius:3px; background:#ddd }
+.ps-grip button,.ps-product-editor .ps-dismiss { border-radius:50%; background:#f3f3f5; width:40px; height:40px; font-size:23px; line-height:1; color:#161616; border:0 }
+.ps-gallery { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:thin }
+.ps-gallery>div { flex:none; scroll-snap-align:center; position:relative; max-height:44dvh; background-size:contain; background-color:#f7f7f7 }
+.ps-gallery span { position:absolute; bottom:12px; right:12px; background:#000a; color:white; font-size:12px; border-radius:20px; padding:4px 10px }
+.ps-copy { padding:18px 0 4px }
+.ps-copy h3 { font-size:22px; font-weight:700; margin:9px 0 4px; line-height:1.25; letter-spacing:-.03em }
+.ps-copy strong { font-size:17px }
+.ps-copy p { margin:12px 0; font-size:15px }
+.ps-checkout { position:sticky; bottom:0; padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px)); background:white; text-align:center }
+.ps-checkout a { font-size:16px; min-height:48px; border:1px solid #1114 }
+.ps-checkout small { display:block; margin-top:7px; font-size:12px; color:#63636a }
+@media(min-width:600px){.ps-item-sheet { inset:0; margin:auto; border-radius:24px }.ps-grip:before{display:none}}
+@media(prefers-reduced-motion:no-preference){.ps-item-sheet:popover-open,.ps-product-editor[open]{ animation:ps-sheet-in .22s cubic-bezier(.2,.8,.2,1) } @keyframes ps-sheet-in{from{transform:translateY(28px);opacity:0}}}
+
+/* Creator controls fit the existing dashboard panel and Save / Preview footer. */
+.ps-manager,.ps-product-editor form { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); font:500 15px/1.4 var(--ps-font-ui,sans-serif); text-align:left; color:#171719 }
+.ps-manager { width:100%; min-width:0 }
+.ps-manager small,.ps-product-editor small { color:#68686f; font-size:13px; font-weight:400; line-height:1.45 }
+.ps-manager button,.ps-product-editor button { cursor:pointer; font:inherit; background:none; color:inherit; border:none; padding:0; min-height:40px }
+.ps-manager-head strong { font-size:16px }
+.ps-manager-head [data-shop-op],.ps-confirm [type=submit] { border-radius:14px; background:#151515; color:white; font-weight:600; padding:11px 15px; font-size:14px }
+.ps-empty { border-radius:20px; background:#f5f5f4; padding:32px 18px; text-align:center }
+.ps-empty p { max-width:330px; color:#62626a; font-size:14px; line-height:1.5; margin:8px auto 0 }
+.ps-row { display:flex; align-items:center; border-bottom:1px solid #eee; padding-bottom:14px }
+.ps-row [data-shop-op=edit] { display:flex; text-align:left; min-width:0; flex:1; gap:12px; align-items:center; overflow-wrap:anywhere }
+.ps-row img { width:60px; height:60px; object-fit:cover; border-radius:12px }
+.ps-row small { display:block; margin-top:4px }
+.ps-row button:not([data-shop-op=edit]) { width:38px; font-size:20px }
+.ps-row button:disabled { opacity:.25; cursor:default }
+.ps-manager label,.ps-product-editor label,.ps-product-editor b { font-weight:600; font-size:14px }
+.ps-manager textarea,.ps-product-editor :is(input:not([type=checkbox],[type=file]),textarea,select) { display:block; width:100%; min-width:0; font:400 16px/1.35 var(--ps-font-ui,sans-serif); background:#f5f5f5; color:#151515; border:none; padding:12px; border-radius:12px; margin-top:6px; resize:vertical; box-sizing:border-box }
+.ps-first input { appearance:auto; width:21px; height:21px; accent-color:#111 }
+.ps-product-editor { box-sizing:border-box; width:min(100%,480px); max-width:100%; max-height:94dvh; padding:0 21px; position:fixed; inset:auto 0 0; margin:auto; background:white; border:none; border-radius:24px 24px 0 0; overflow:auto; overscroll-behavior:contain }
+.ps-manager-head h2 { font-size:21px; margin:0; letter-spacing:-.03em }
+.ps-product-editor .ps-manager-head,.ps-confirm { position:sticky; background:white; top:0; padding:14px 0 0; z-index:1 }
+.ps-confirm { top:auto; bottom:0; padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px)) }
+.ps-confirm [type=submit] { flex:1; min-height:46px }
+.ps-confirm .ps-delete,.ps-product-editor [role=alert] { color:#b72922 }
+.ps-product-editor [role=alert]:empty { display:none }
+.ps-product-editor [role=alert] { scroll-margin:90px }
+.ps-money { display:grid; grid-template-columns:minmax(0,1fr) 100px; gap:12px }
+.ps-url-help { margin-top:-12px }
+.ps-images { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 }
+.ps-images>div { position:relative }
+.ps-images img { display:block; border-radius:10px; width:76px; height:76px; object-fit:cover }
+.ps-images button { position:absolute; top:3px; right:3px; min-height:28px; width:28px; border-radius:50%; background:#111c; color:white; font-size:19px }
+.ps-upload:not([hidden]) { position:relative; display:block; background:#f5f5f5; padding:13px; text-align:center; border-radius:12px; margin-bottom:6px }
+.ps-upload:focus-within { outline:2px solid #111 }
+.ps-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+@media(min-width:600px){.ps-product-editor{inset:0; border-radius:24px; max-height:88dvh}}

@@ -162,6 +162,15 @@ def check_dashboard(page, label, check, out):
     check(label+' dashboard renders',lambda:page.locator('#homeDashboard').is_visible())
     check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle') }"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
+    def shop_navigation():
+        page.locator('#homeShortcuts [data-open="shop"]').click(timeout=5000)
+        expect(page.locator('#panelTitle')).to_have_text('Shop')
+        page.locator('[data-shop-op="add"]').click()
+        expect(page.locator('dialog.ps-product-editor')).to_be_visible()
+        page.locator('.ps-dismiss').click()
+        page.locator('#editor [data-action="close"]').click()
+        return page.locator('#homeDashboard').is_visible()
+    check(label+' Home Shop shortcut and product editor',shop_navigation)
     def analytics_empty():
         page.locator('.home-stat').click(timeout=5000)
         page.locator('#analyticsRange').select_option('30')
@@ -179,7 +188,8 @@ def check_dashboard(page, label, check, out):
     check(label+' clean My Page tiles and navigation', lambda: page.evaluate('''() => {
         const tiles = [...document.querySelectorAll('#tiles .tile')];
         const nav = document.querySelector(innerWidth <= 760 ? '#mobileNav' : '#desktopNav');
-        return tiles.length === 6 && tiles.every(tile =>
+        return tiles.length === 7 && document.querySelector('#homeShortcuts [data-open="shop"]') &&
+            document.querySelector('#tiles [data-open="shop"]') && tiles.every(tile =>
             Math.abs(tile.getBoundingClientRect().height - 104) <= 1 &&
             getComputedStyle(tile.querySelector('.art')).display === 'none'
         ) && nav.querySelectorAll('button svg').length === 4 &&

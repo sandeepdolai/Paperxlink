@@ -3,7 +3,7 @@ import {beginVisit,signClick,clickResponse,analyticsRPC} from './public-analytic
 // always scriptless and sandboxed, including if a malicious publisher supplies
 // HTML directly to the RPC. Never execute uploaded markup on the app origin.
 const reserved=new Set(['admin','api','app','assets','auth','callback','dashboard','editor','help','home','index','login','logout','my-page','pricing','privacy','profile','profile-editor','register','resources','settings','signin','signup','static','support','terms','www']);
-const tags=new Set('div main section article span p a img h1 h2 h3 h4 h5 h6 ul ol li b i u strong em br hr small blockquote code pre figure figcaption svg g path rect circle ellipse line polyline polygon text defs lineargradient radialgradient stop use title desc'.split(' '));
+const tags=new Set('div main section article span p a img h1 h2 h3 h4 h5 h6 ul ol li b i u strong em br hr small blockquote code pre figure figcaption label input button svg g path rect circle ellipse line polyline polygon text defs lineargradient radialgradient stop use title desc'.split(' '));
 const attrs=new Set('id class style title alt role width height viewbox xmlns d x y x1 x2 y1 y2 cx cy r rx ry points fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray fill-rule clip-rule opacity transform text-anchor font-size font-weight font-family offset stop-color stop-opacity gradientunits gradienttransform fx fy data-lid data-bid data-cid data-sticker-id data-analytics-label'.split(' '));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function profileSlug(pathname){
@@ -34,8 +34,13 @@ async function safeMarkup(markup,origin,visit,secret){
  const rewritten=new HTMLRewriter().on('*',{async element(e){
   const tag=e.tagName.toLowerCase();
   if(!tags.has(tag)){e.remove();return}
+  // Only profile view selectors may use an input. No editable fields or form submissions.
+  if(tag==='input'&&(e.getAttribute('type')!=='radio'||e.getAttribute('name')!=='ps-store')){e.remove();return}
   for(const [name] of Array.from(e.attributes)){
    const key=name.toLowerCase();
+   if(tag==='input'&&['type','name','checked'].includes(key))continue;
+   if(tag==='button'&&key==='popovertarget'&&/^ps-store-item-\d+$/.test(e.getAttribute(name)))continue;
+   if(tag==='section'&&key==='popover'&&e.getAttribute(name)==='auto')continue;
    if(!attrs.has(key)&&!/^aria-(?:label|hidden)$/.test(key)&&!(tag==='a'&&key==='href')&&!(tag==='img'&&key==='src'))e.removeAttribute(name);
   }
   if(tag==='a'){
@@ -73,7 +78,7 @@ async function configFor(request,env){
 export function renderDocument(snapshot,markup,origin){
  const font=/^data:(?:font\/(?:woff2?|ttf|otf)|application\/(?:font-woff|octet-stream|x-font-ttf|x-font-opentype));base64,[a-z0-9+/=]+$/i.test(snapshot.font||'')?'@font-face{font-family:UserFont;src:url("'+snapshot.font+'")}':'';
  const css='html,body{height:auto;min-height:100%;overflow:auto;background:#202020}body{display:block;margin:0}body.public-profile #page{position:relative;inset:auto;width:100%;max-width:none;min-height:100dvh;height:auto;border-radius:0;margin:0;box-shadow:none;transform:none}body.public-profile #scroll{width:100%;max-width:600px;min-height:100dvh;height:auto;margin:0 auto;overflow:visible;position:relative;padding-bottom:40px;container-type:inline-size}body.public-profile #scroll .stg{cursor:default}body.public-profile #scroll a{cursor:pointer}';
- return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="'+(snapshot.noindex?'noindex,nofollow':'index,follow')+'"><title>'+esc(snapshot.title||'PaperStish profile')+'</title><link rel="stylesheet" href="'+origin+'/assets/css/design-system.css"><link rel="stylesheet" href="'+origin+'/assets/css/profile-editor.css"><style>'+font+css+cleanCss(snapshot.css)+'</style></head><body class="preview public-profile">'+markup+'</body></html>';
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="'+(snapshot.noindex?'noindex,nofollow':'index,follow')+'"><title>'+esc(snapshot.title||'PaperStish profile')+'</title><link rel="stylesheet" href="'+origin+'/assets/css/design-system.css"><link rel="stylesheet" href="'+origin+'/assets/css/profile-editor.css"><link rel="stylesheet" href="'+origin+'/assets/css/shop.css"><style>'+font+css+cleanCss(snapshot.css)+'</style></head><body class="preview public-profile">'+markup+'</body></html>';
 }
 export default {async scheduled(event,env,ctx){
  if(!env.PS_ANALYTICS_SECRET)return;

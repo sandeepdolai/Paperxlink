@@ -257,6 +257,7 @@ function skSheet(){
  return ['Stickers','<div class="ps-sk-search"><input type="search" id="skQuery" placeholder="Search stickers" aria-label="Search stickers" value="'+esc(skQuery)+'"></div><div class="ps-sk-tabs"><button data-sk-mode="all" aria-pressed="'+(skMode==='all')+'">All stickers</button><button data-sk-mode="starred" aria-pressed="'+(skMode==='starred')+'">Starred</button></div><div class="ps-sk-actions"><button data-sk-op="upload">＋ Upload sticker</button><button data-sk-mode="layers">Layers ('+skList().length+')</button></div>'+(skPack?'<button class="ps-sk-back" data-sk-pack="">‹ All packs</button>':'')+'<div id="skResults">'+skGrid()+'</div>'];
 }
 
+const profileShop=PaperStishProject.open('dashboard').state.shop;
 function renderPage(){
  const pg=$('page'),sc=$('scroll'),y=sc.scrollTop;
  pg.style.background=wallFull(S.wall);
@@ -281,7 +282,7 @@ const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b
  sc.innerHTML=`<div class="hero stg" ${heroImg} data-open="header">${heroFallback}</div><div class="av stg" ${img} data-open="header"></div>
  ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
  ${preview?'':'<div class="addrow stg"><button class="addpill" data-open="links">+ Add link</button></div>'}
- ${items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:'<p class="empty">No links yet</p>'}${S.hideFooter?'':FOOT}`;
+ ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:'<p class="empty">No links yet</p>','ps-store',!!items,S.btn)}${S.hideFooter?'':FOOT}`;
  sc.scrollTop=y;skRender();tickCd();tagCanvas();applyCss();syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
 }
 function renderTb(){
@@ -498,7 +499,7 @@ $('sb').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
 $('tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.tab;(tab===k&&!DESK())?closeSheet():openSheet(k)};
 $('sx').onclick=closeSheet;$('back').onclick=()=>{if(snap()!==savedSnap&&!confirm('Leave without saving changes?'))return;location.href=window.paperStishConfig?.cleanRoutes?'/home':'./';};
-$('scroll').onclick=e=>{if(preview){const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'#';if(h==='#'){e.preventDefault();return}if(a.dataset.lid){clicks[a.dataset.lid]=(clicks[a.dataset.lid]||0)+1;saveClicks()}return}e.preventDefault();if(cvOn)return;if(!$('cpk').hidden||!$('icpk').hidden)return;const bi=e.target.closest('[data-bid]');if(bi)openB=+bi.dataset.bid;const la=e.target.closest('[data-lid]');if(la&&countMode){clicks[la.dataset.lid]=(clicks[la.dataset.lid]||0)+1;saveClicks();toast('+1 click');if(tab==='stats')openSheet('stats');return}const o=e.target.closest('[data-open]');if(la&&!countMode)openL=+la.dataset.lid;if(o){openSheet(o.dataset.open);if(la&&!countMode){const c=$('sb').querySelector('.lk[data-id="'+la.dataset.lid+'"]');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-70)}}};
+$('scroll').onclick=e=>{if(e.target.closest('.ps-tabs,.ps-catalog,.ps-about'))return;if(preview){const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'#';if(h==='#'){e.preventDefault();return}if(a.dataset.lid){clicks[a.dataset.lid]=(clicks[a.dataset.lid]||0)+1;saveClicks()}return}e.preventDefault();if(cvOn)return;if(!$('cpk').hidden||!$('icpk').hidden)return;const bi=e.target.closest('[data-bid]');if(bi)openB=+bi.dataset.bid;const la=e.target.closest('[data-lid]');if(la&&countMode){clicks[la.dataset.lid]=(clicks[la.dataset.lid]||0)+1;saveClicks();toast('+1 click');if(tab==='stats')openSheet('stats');return}const o=e.target.closest('[data-open]');if(la&&!countMode)openL=+la.dataset.lid;if(o){openSheet(o.dataset.open);if(la&&!countMode){const c=$('sb').querySelector('.lk[data-id="'+la.dataset.lid+'"]');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-70)}}};
 function applyTheme(id){const t=THEMES.find(x=>x.id===id);S=Object.assign(S,JSON.parse(JSON.stringify(t)),{theme:id});delete S.n;delete S.cur;delete S.id;S.tc='';if(!t.fx)S.fx='none'}
 function shuffle(){const o=THEMES.filter(t=>t.id!==S.theme),t=o[Math.floor(Math.random()*o.length)];applyTheme(t.id);playIn=true;refresh();toast('Applied '+t.n)}
 const fi=el=>{const c=el.closest('.lk');if(!c)return -1;const id=+c.dataset.id;return S.links.findIndex(l=>l.id===id)};
@@ -699,7 +700,7 @@ function publicationSnapshot(){
    el.removeAttribute('data-open');el.removeAttribute('tabindex');el.removeAttribute('contenteditable');
   });
   scroll.querySelectorAll('a[href]').forEach(el=>{
-   const label=el.querySelector('span')?.textContent||el.getAttribute('aria-label')||el.textContent;
+   const label=el.closest('.ps-checkout')?.parentElement.querySelector('h3')?.textContent||el.querySelector('span')?.textContent||el.getAttribute('aria-label')||el.textContent;
    if(label?.trim())el.setAttribute('data-analytics-label',label.trim().slice(0,160));
   });
   page.append(scroll);
