@@ -263,7 +263,7 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 
 /* The Shop tab owns the showcase and its expanded catalogue. Existing snapshots retain their original layout. */
 .ps-store:not(:has(.ps-view-Shop input:checked)) .ps-shop-preview { display:none }
-.ps-store:has(.ps-catalog-radio:checked) .ps-catalog-expanded { display:block }
+.ps-store:has(input.ps-catalog-radio:checked) .ps-catalog.ps-catalog-expanded { display:block }
 .ps-store:not(:has(.ps-catalog-radio:checked)) .ps-catalog-expanded { display:none }
 .ps-store:has(.ps-catalog-radio:checked) .ps-view-Shop span { background:var(--ps-fill,#fff);color:var(--ps-ink,#111);font-weight:650 }
 .ps-catalog-radio { position:absolute; width:1px; height:1px; opacity:0 }
