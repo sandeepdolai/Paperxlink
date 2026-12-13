@@ -58,11 +58,17 @@ globalThis.PaperStishShop = (() => {
     });
     return '--ps-fill:'+raw+';--ps-ink:'+(.2126*r+.7152*g+.0722*b>.179?'#000':'#fff');
   }
+  function previewText(raw={}, accent, text) {
+    const c=(x,f)=>/^#[0-9a-f]{6}$/i.test(x||'')?x:f;
+    const bg=c(raw.bg,c(accent,'#d5aa97'));
+    const contrast=colors(bg).includes('--ps-ink:#000')?'#000000':'#ffffff';
+    return c(raw.tx,raw.mode==='outline'||raw.mode==='glass'?c(text,contrast):contrast);
+  }
   function previewStyle(raw={}, accent, text) {
     const c=(x,f)=>/^#[0-9a-f]{6}$/i.test(x||'')?x:f;
     const num=(x,min,max,f)=>typeof x==='number'&&Number.isFinite(x)?Math.max(min,Math.min(max,x)):f;
     const mode=['solid','glass','outline'].includes(raw.mode)?raw.mode:'solid';
-    const bg=c(raw.bg,c(accent,'#d5aa97')), fg=c(raw.tx,c(text,colors(bg).includes('--ps-ink:#000')?'#000000':'#ffffff'));
+    const bg=c(raw.bg,c(accent,'#d5aa97')), fg=previewText(raw,accent,text);
     const bw=num(raw.bw,0,8,mode==='outline'?1:0), sh=num(raw.sh,0,40,0);
     const align=['left','center','right'].includes(raw.ja)?raw.ja:'center';
     const effect=['pulse','shake','glow'].includes(raw.fx)?raw.fx:'none';
@@ -417,5 +423,5 @@ globalThis.PaperStishShop = (() => {
     dialog.onclose=()=>dialog.remove();
     updateType();draw();dialog.showModal();
   }
-  return {manager,bind,profile};
+  return {manager,bind,profile,previewText};
 })();

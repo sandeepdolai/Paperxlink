@@ -125,3 +125,11 @@ test('digital listings can be shown without payment fields and have no dead purc
  assert.match(markup,/--psc-opacity:0.9/);
  assert.doesNotMatch(env.PaperStishShop.profile({products:items},'Links','ps-store',true,'#ffffff',{preview:{bg:'red;display:none'}}),/red;display:none/);
  });
+
+ test('single showcase product keeps count and default contrasting text',()=>{
+ const markup=env.PaperStishShop.profile({products:[visible]},'Home','ps-store',true,'#ffffff',{},'#ffffff');
+ assert.match(markup,/--psc-text:#000000/);
+ assert.match(markup,/1 Product<\/small>/);
+ assert.equal((markup.match(/class="ps-showcase-photo"/g)||[]).length,1);
+ assert.equal(env.PaperStishShop.previewText({tx:'#123456'},'#ffffff','#ffffff'),'#123456');
+ });
