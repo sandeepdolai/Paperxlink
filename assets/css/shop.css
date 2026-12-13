@@ -45,108 +45,39 @@ body:has(.ps-item-sheet:popover-open),body:has(.ps-item-sheet:popover-open) #scr
 @media(min-width:600px){.ps-item-sheet { inset:0; margin:auto; border-radius:24px }.ps-grip:before{display:none}}
 @media(prefers-reduced-motion:no-preference){.ps-item-sheet:popover-open,.ps-product-editor[open]{ animation:ps-sheet-in .22s cubic-bezier(.2,.8,.2,1) } @keyframes ps-sheet-in{from{transform:translateY(28px);opacity:0}}}
 
-/* Creator Shop Studio */
-.ps-was { text-decoration:line-through; opacity:.7; font-size:.86em; font-weight:400 }
-.ps-copy ul { list-style:disc; margin:8px 0; padding-left:20px }
-body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6f6f5; min-height:100dvh; padding:0 16px 98px }
-#editor:has(.ps-manager) { position:relative; max-width:640px; margin:0 auto; padding:0 }
-#editor:has(.ps-manager) #panelTitle,#editor:has(.ps-manager) #parentTitle { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-#editor:has(.ps-manager) .screen-back { position:absolute; top:10px; left:0; margin:0; z-index:2 }
-.workspace #editor:has(.ps-manager) .screen-back .circle { width:36px; height:36px; border-radius:50%; background:#eaeae8 }
-.workspace #editor:has(.ps-manager) .screen-body { gap:20px; display:block; width:100%; max-width:none }
-.ps-studio-tabs { display:flex; align-items:stretch; gap:4px; height:56px; border-bottom:1px solid #dededc; margin-bottom:20px }
-#editor:has(.ps-manager) .ps-studio-tabs { padding-left:60px; margin-inline:-16px }
-.ps-studio-tabs button { position:relative; font:500 15px var(--ps-font-ui); color:#676765; padding:0 14px; background:none; border:0 }
-.ps-studio-tabs [aria-pressed=true] { font-weight:700; color:#111214 }
-.ps-studio-tabs [aria-pressed=true]::after { content:''; position:absolute; inset:auto 0 -1px; height:3px; border-radius:4px; background:currentColor }
-#editor:has(.ps-manager) .screen-footer { display:contents }
-.workspace #editor:has(.ps-manager) .screen-footer [data-action=save] { position:absolute; top:10px; right:0; min-height:36px; height:36px; width:auto; padding:0 16px; font-size:14px; background:#111214; color:white; border-radius:24px }
-#editor:has(.ps-manager) [data-action=save] svg { display:none }
-.workspace #editor:has(.ps-manager) [data-action=draft-preview] { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom,0px)); z-index:9; left:50%; transform:translateX(-50%); width:106px; padding:8px; height:62px; gap:4px; display:flex; flex-direction:column; font-size:12px; color:#111214; background:#fff; border-radius:36px; box-shadow:0 6px 24px #10111520,0 0 0 1px #10111508 }
-#editor:has(.ps-manager) [data-action=draft-preview] svg { height:18px; width:18px }
-@media(min-width:761px) {
- body[data-screen=editor]:has(#panelBody .ps-manager) .shell.shell .workspace.workspace { background:#f6f6f5!important }
- body .workspace > #editor:has(.ps-manager) { max-width:680px!important; margin-inline:auto!important; padding-bottom:86px!important }
- .workspace #editor:has(.ps-manager) [data-action=draft-preview] { position:absolute; top:10px; bottom:auto; left:auto; right:88px; height:36px; min-height:36px; flex-direction:row; gap:6px; transform:none; font-size:14px; padding-inline:12px; box-shadow:none }
-}
-.ps-manager,.ps-product-editor form { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); font:500 14px/1.4 var(--ps-font-ui); letter-spacing:normal; text-align:left; color:#111214 }
-.ps-manager button,.ps-product-editor button { font:inherit; background:none; border:none; color:inherit; cursor:pointer; padding:0 }
-.ps-manager small,.ps-product-editor small { font-size:12px; color:#676b60; font-weight:400 }
-.ps-intro { border-radius:22px; border:1px dashed #cdcdca; background:#f3f3f1; text-align:center; padding:26px 18px 28px }
-.ps-samples { margin:0 auto 16px; height:112px; display:flex; justify-content:center; align-items:center; width:100% }
-.ps-samples div { flex:none; width:82px; padding:6px; position:relative; transform:rotate(-12deg); background:white; border:1px solid #0001; border-radius:12px; box-shadow:0 6px 18px #0001 }
-.ps-samples div:nth-child(2) { width:94px; transform:translateY(-4px); z-index:1; margin-inline:-20px; box-shadow:0 12px 28px #0002; border-radius:14px }
-.ps-samples div:last-child { transform:rotate(12deg) }
-.ps-samples img { width:100%; border-radius:8px; display:block; aspect-ratio:1 }
-.ps-samples span { position:absolute; top:10px; left:10px; background:#139c4f; color:white; font-size:8px; padding:2px 6px; border-radius:100px; font-weight:700 }
-.ps-samples div:nth-child(2) span { background:#7c3aed }
-.ps-samples div:last-child span { background:#121315 }
-.ps-samples b { display:block; text-align:left; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:8px; margin-top:5px }
-.ps-samples div:nth-child(2) b { font-size:8.5px }
-.ps-intro h2 { font:700 clamp(17px,5.12vw,20px)/1.4 var(--ps-font-ui); margin:0; letter-spacing:-.035em }
-.ps-intro p { font:400 14px/1.45 var(--ps-font-ui); color:#676b5f; margin:8px auto 0; max-width:300px }
-.ps-intro [data-shop-op=help] { display:inline; text-decoration:underline; color:#4b4e47; font-weight:500 }
-.ps-intro [data-shop-op=add] { border-radius:32px; background:#111214; color:white; min-height:48px; padding:0 28px; margin-top:20px; font-weight:600; font-size:15px; display:inline-flex; gap:8px; align-items:center; justify-content:center }
-.ps-intro [data-shop-op=add] span { font-size:19px; font-weight:400 }
-.ps-list-title { margin:4px 4px 0; font-size:13px }
-.ps-row { display:grid; gap:10px; min-width:0; background:white; border-radius:18px; border:1px solid #0000000b; padding:14px; scroll-margin:12px 0 100px }
-.ps-row-main,.ps-row [data-shop-op=edit]:has(img),.ps-row-tools,.ps-photo-title,.ps-first,.ps-import { display:flex; gap:12px; align-items:center }
-.ps-row [data-shop-op=edit]:has(img) { flex:1; min-width:0; text-align:left }
-.ps-row img { width:48px; height:48px; object-fit:cover; border-radius:12px }
-.ps-product-name { display:grid; min-width:0; gap:3px; font-size:14px }
-.ps-product-name b,.ps-product-name .ps-kind { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
-.ps-product-name>span { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; flex-wrap:wrap }
-.ps-product-name .ps-kind { font-size:10.5px; color:#6d28d9; background:#f3eeff; border-radius:24px; max-width:100% }
-.ps-row-main .ps-toggle { flex:none; position:relative; display:flex; align-items:center; height:44px; width:42px }
-.ps-toggle:before,.ps-toggle:after { content:''; position:absolute; border-radius:24px; background:#dededc; width:42px; height:24px }
-.ps-toggle:after { width:20px; height:20px; left:2px; background:white; box-shadow:0 1px 4px #0002 }
-.ps-toggle[aria-checked=true]:before { background:#16a34a }
-.ps-toggle[aria-checked=true]:after { left:20px }
-.ps-row-tools { padding-top:8px; border-top:1px solid #f3f3f1; gap:6px }
-.ps-row-tools button { font-size:12px; font-weight:550; background:#f3f3f1; padding:5px 10px; border-radius:24px; min-height:28px; position:relative }
-.ps-row-tools span { flex:1 }
-.ps-row-tools span~button { width:28px; padding:0; font-size:16px }
-.ps-row-tools button:after { position:absolute; content:''; inset:-7px -2px }
-.ps-shop-options { font-weight:600; padding:8px 4px }
-.ps-shop-options summary { cursor:pointer; color:#50514f; font-size:13px }
-.ps-first,.ps-photo-title { justify-content:space-between }
-.ps-manager .ps-first { margin:14px 0 }
-.ps-first input { appearance:auto; width:20px; height:20px; accent-color:#16a34a }
-.ps-product-editor { width:min(100%,500px); max-width:100%; max-height:92dvh; padding:0 16px; margin:auto; position:fixed; inset:auto 0 0; background:#f6f6f5; color:#111214; border:0; border-radius:24px 24px 0 0; overflow:auto; overscroll-behavior:contain; scroll-padding:70px 0 108px }
-.ps-product-editor form { gap:16px }
-.ps-manager-head,.ps-confirm { position:sticky; z-index:2; background:#f6f6f5; margin-inline:-16px; padding:10px 16px; top:0; border-bottom:1px solid #0001; display:flex; align-items:center; justify-content:space-between }
-.ps-manager-head h2 { position:absolute; left:50%; transform:translateX(-50%); font-size:16px; margin:0; font-weight:700; letter-spacing:-.025em }
-.ps-manager-head .ps-dismiss { width:36px; height:36px; background:#eaeae8; border-radius:50%; font-size:22px }
-.ps-delete,.ps-confirm [role=alert],.ps-manager-head .ps-delete { color:#b42321; font-size:13px }
-.ps-type { display:flex; padding:4px; background:#eaeae8; border-radius:24px }
-.ps-type label { flex:1; position:relative }
-.ps-type input { position:absolute; opacity:0; width:1px }
-.ps-type span { display:block; border-radius:24px; text-align:center; padding:10px 0; cursor:pointer; font-size:13px; font-weight:600 }
-.ps-type input:checked+span { background:#111214; color:white }
-.ps-type input:focus-visible+span,.ps-upload:focus-within { outline:2px solid #7c3aed }
-.ps-product-editor .ps-form-block { padding:16px; border-radius:18px; background:white; border:1px solid #0001; min-width:0 }
-.ps-form-block:not(.ps-first),.ps-form-block>div:not([hidden],.ps-photo-title,.ps-photo-line,.ps-import,.ps-money) { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
-.ps-product-editor label,.ps-product-editor b { min-width:0; font-weight:600; font-size:13px }
-.ps-manager textarea,.ps-form-block :is(input:not([type=checkbox],[type=file]),textarea,select) { display:block; width:100%; min-width:0; font:400 15px/1.35 var(--ps-font-ui); background:#f6f6f5; color:#151515; border:none; padding:12px; border-radius:12px; margin-top:6px; resize:vertical; box-sizing:border-box }
-.ps-money { display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px }
-.ps-money :is(input,select) { padding-inline:8px!important }
-.ps-url-help { margin-top:-7px }
-.ps-photo-line { display:flex; flex-wrap:wrap; gap:9px }
-.ps-images { display:contents }
+/* Creator controls fit the existing dashboard panel and Save / Preview footer. */
+.ps-manager,.ps-product-editor form { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); font:500 15px/1.4 var(--ps-font-ui,sans-serif); text-align:left; color:#171719 }
+.ps-manager { width:100%; min-width:0 }
+.ps-manager small,.ps-product-editor small { color:#68686f; font-size:13px; font-weight:400; line-height:1.45 }
+.ps-manager button,.ps-product-editor button { cursor:pointer; font:inherit; background:none; color:inherit; border:none; padding:0; min-height:40px }
+.ps-manager-head strong { font-size:16px }
+.ps-manager-head [data-shop-op],.ps-confirm [type=submit] { border-radius:14px; background:#151515; color:white; font-weight:600; padding:11px 15px; font-size:14px }
+.ps-empty { border-radius:20px; background:#f5f5f4; padding:32px 18px; text-align:center }
+.ps-empty p { max-width:330px; color:#62626a; font-size:14px; line-height:1.5; margin:8px auto 0 }
+.ps-row { display:flex; align-items:center; border-bottom:1px solid #eee; padding-bottom:14px }
+.ps-row [data-shop-op=edit] { display:flex; text-align:left; min-width:0; flex:1; gap:12px; align-items:center; overflow-wrap:anywhere }
+.ps-row img { width:60px; height:60px; object-fit:cover; border-radius:12px }
+.ps-row small { display:block; margin-top:4px }
+.ps-row button:not([data-shop-op=edit]) { width:38px; font-size:20px }
+.ps-row button:disabled { opacity:.25; cursor:default }
+.ps-manager label,.ps-product-editor label,.ps-product-editor b { font-weight:600; font-size:14px }
+.ps-manager textarea,.ps-product-editor :is(input:not([type=checkbox],[type=file]),textarea,select) { display:block; width:100%; min-width:0; font:400 16px/1.35 var(--ps-font-ui,sans-serif); background:#f5f5f5; color:#151515; border:none; padding:12px; border-radius:12px; margin-top:6px; resize:vertical; box-sizing:border-box }
+.ps-first input { appearance:auto; width:21px; height:21px; accent-color:#111 }
+.ps-product-editor { box-sizing:border-box; width:min(100%,480px); max-width:100%; max-height:94dvh; padding:0 21px; position:fixed; inset:auto 0 0; margin:auto; background:white; border:none; border-radius:24px 24px 0 0; overflow:auto; overscroll-behavior:contain }
+.ps-manager-head h2 { font-size:21px; margin:0; letter-spacing:-.03em }
+.ps-product-editor .ps-manager-head,.ps-confirm { position:sticky; background:white; top:0; padding:14px 0 0; z-index:1 }
+.ps-confirm { top:auto; bottom:0; padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px)) }
+.ps-confirm [type=submit] { flex:1; min-height:46px }
+.ps-confirm .ps-delete,.ps-product-editor [role=alert] { color:#b72922 }
+.ps-product-editor [role=alert]:empty { display:none }
+.ps-product-editor [role=alert] { scroll-margin:90px }
+.ps-money { display:grid; grid-template-columns:minmax(0,1fr) 100px; gap:12px }
+.ps-url-help { margin-top:-12px }
+.ps-images { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 }
 .ps-images>div { position:relative }
-.ps-images img,.ps-cover-pick { display:block; width:76px; height:76px; object-fit:cover; border-radius:12px }
-.ps-images .ps-cover-pick[aria-pressed=true] { outline:2px solid #111; outline-offset:1px }
-.ps-cover-pick span { position:absolute; inset:auto 0 0; background:#0009; color:white; font-size:11px; padding:3px 0; border-radius:0 0 12px 12px }
-.ps-images .ps-remove { position:absolute; top:2px; right:2px; min-height:26px; width:26px; border-radius:50%; background:#111b; color:white; font-size:17px }
-.ps-upload:not([hidden]) { position:relative; display:grid; text-align:center; align-content:center; border:1px dashed #bbb; background:#f6f6f5; width:76px; height:76px; border-radius:12px; font-size:11px }
-.ps-upload span { font-size:21px; font-weight:400 }
+.ps-images img { display:block; border-radius:10px; width:76px; height:76px; object-fit:cover }
+.ps-images button { position:absolute; top:3px; right:3px; min-height:28px; width:28px; border-radius:50%; background:#111c; color:white; font-size:19px }
+.ps-upload:not([hidden]) { position:relative; display:block; background:#f5f5f5; padding:13px; text-align:center; border-radius:12px; margin-bottom:6px }
+.ps-upload:focus-within { outline:2px solid #111 }
 .ps-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
-.ps-import[hidden] { display:none }
-.ps-form-block .ps-import input { margin:0; font-size:13px }
-.ps-import button { border-radius:22px; background:#111214; color:white; font-size:13px; padding:11px 16px }
-.ps-confirm { display:grid; top:auto; bottom:0; padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px)); border-top:1px solid #0001; border-bottom:none; grid-template-columns:1fr }
-.ps-confirm [role=alert]:not(:empty) { padding-bottom:8px }
-.ps-confirm [type=submit] { border-radius:36px; background:#111214; color:white; font-weight:600; min-height:48px; font-size:15px }
-.ps-product-editor button:disabled { opacity:.5; cursor:wait }
 @media(min-width:600px){.ps-product-editor{inset:0; border-radius:24px; max-height:88dvh}}
-@media(max-width:360px){.ps-product-editor .ps-form-block{padding:12px}.ps-money{gap:5px}.ps-row{padding:12px}.ps-intro{padding-inline:12px}.ps-studio-tabs button{padding:0 10px}}

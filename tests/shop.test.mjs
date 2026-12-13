@@ -32,26 +32,3 @@ test('digital and external products both open a same-profile preview before leav
   assert.match(markup,/Shop now ↗/);
   assert.doesNotMatch(markup,/<script|onclick=|<form/);
 });
-
-test('studio shows the real count, creator tools and visibility without payment or design controls',()=>{
-  const markup=env.PaperStishShop.manager({products:[visible,{...visible,hidden:true}]});
-  assert.match(markup,/Your products \(2\)/);
-  for (const name of ['add','edit','duplicate','toggle','up','down']) assert.ok(markup.includes('data-shop-op="'+name+'"'));
-  assert.match(markup,/aria-checked="false"/);
-  assert.doesNotMatch(markup,/Design|Payments|Analytics|<Art>/);
-  assert.equal((markup.match(/class="ps-row"/g)||[]).length,2);
-  assert.doesNotMatch(env.PaperStishShop.manager(),/class="ps-row"/);
-});
-test('extra listing fields are escaped and shown only on the right product type',()=>{
-  const example={...visible,badge:'<New>',original:21,inside:'Templates\n<Examples>',fileInfo:'PDF · 3 MB',brand:'Publisher',cta:'Explore'};
-  const digital=view([example]);
-  assert.match(digital,/&lt;New&gt;/);
-  assert.match(digital,/\$21\.00/);
-  assert.match(digital,/PDF · 3 MB/);
-  assert.match(digital,/<li>&lt;Examples&gt;<\/li>/);
-  assert.doesNotMatch(digital,/Publisher|Explore/);
-  const store=view([{...example,kind:'external'}]);
-  assert.match(store,/Publisher/);
-  assert.match(store,/Explore ↗/);
-  assert.doesNotMatch(store,/Templates|PDF · 3 MB/);
-});
