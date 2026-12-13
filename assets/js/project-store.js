@@ -8,7 +8,29 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const list=x=>Array.isArray(x)?x:[];
-const fonts=['Arial','Georgia','Trebuchet MS','Courier New','Arial Black','UserFont'];
+/* Append-only font IDs. The legacy IDs 0–5 must never change. */
+const FONT_ROWS=[["DM Sans","Modern","google",[400,500,600,700]],["Manrope","Modern","google",[400,500,600,700]],["Poppins","Modern","google",[400,500,600,700]],["Montserrat","Modern","google",[400,500,600,700]],["Outfit","Modern","google",[400,500,600,700]],["Figtree","Modern","google",[400,500,600,700]],["Plus Jakarta Sans","Modern","google",[400,500,600,700]],["Urbanist","Modern","google",[400,500,600,700]],["Sora","Modern","google",[400,500,600,700]],["Lato","Modern","google",[400,700]],["Satoshi","Modern","fontshare",[400,500,600,700]],["Instrument Sans","Modern","google",[400,500,600,700]],["Geist","Modern","google",[400,500,600,700]],["Switzer","Modern","fontshare",[400,500,600,700]],["Inter","Modern","google",[400,500,600,700]],["Archivo","Modern","google",[400,500,600,700]],["Cabinet Grotesk","Modern","fontshare",[400,500,600,700]],["Cal Sans","Modern","google",[400]],["Karla","Modern","google",[400,500,600,700]],["Source Sans 3","Modern","google",[400,500,600,700]],["Lexend","Modern","google",[400,500,600,700]],["Playfair Display","Serif & editorial","google",[400,500,600,700]],["Cormorant Garamond","Serif & editorial","google",[400,500,600,700]],["Bodoni Moda","Serif & editorial","google",[400,500,600,700]],["Cinzel","Serif & editorial","google",[400,500,600,700]],["Libre Baskerville","Serif & editorial","google",[400,500,600,700]],["Lora","Serif & editorial","google",[400,500,600,700]],["Prata","Serif & editorial","google",[400]],["DM Serif Display","Serif & editorial","google",[400]],["Marcellus","Serif & editorial","google",[400]],["Instrument Serif","Serif & editorial","google",[400]],["EB Garamond","Serif & editorial","google",[400,500,600,700]],["Cormorant","Serif & editorial","google",[400,500,600,700]],["Crimson Pro","Serif & editorial","google",[400,500,600,700]],["Libre Caslon Text","Serif & editorial","google",[400,700]],["Newsreader","Serif & editorial","google",[400,500,600,700]],["Merriweather","Serif & editorial","google",[400,500,600,700]],["Source Serif 4","Serif & editorial","google",[400,500,600,700]],["Alegreya","Serif & editorial","google",[400,500,600,700]],["Anton","Display","google",[400]],["Bebas Neue","Display","google",[400]],["Oswald","Display","google",[400,500,600,700]],["Barlow Condensed","Display","google",[400,500,600,700]],["Archivo Black","Display","google",[400]],["Unbounded","Display","google",[400,500,600,700]],["Syne","Display","google",[400,500,600,700]],["Russo One","Display","google",[400]],["Anybody","Display","google",[400,500,600,700]],["Alfa Slab One","Display","google",[400]],["Clash Display","Display","fontshare",[400,500,600,700]],["Abril Fatface","Display","google",[400]],["UnifrakturMaguntia","Display","google",[400]],["Caveat","Handwritten","google",[400,500,600,700]],["Dancing Script","Handwritten","google",[400,500,600,700]],["Great Vibes","Handwritten","google",[400]],["Allura","Handwritten","google",[400]],["Sacramento","Handwritten","google",[400]],["Pacifico","Handwritten","google",[400]],["Satisfy","Handwritten","google",[400]],["Parisienne","Handwritten","google",[400]],["Kalam","Handwritten","google",[400,700]],["Indie Flower","Handwritten","google",[400]],["Quicksand","Rounded","google",[400,500,600,700]],["Nunito","Rounded","google",[400,500,600,700]],["Comfortaa","Rounded","google",[400,500,600,700]],["Fredoka","Rounded","google",[400,500,600,700]],["Rubik","Rounded","google",[400,500,600,700]],["Space Mono","Monospace","google",[400,700]],["JetBrains Mono","Monospace","google",[400,500,600,700]],["Press Start 2P","Monospace","google",[400]],["Fira Code","Monospace","google",[400,500,600,700]],["IBM Plex Mono","Monospace","google",[400,500,600,700]]];
+const fontCatalog=Object.freeze(FONT_ROWS.map(([name,category,provider,weights],i)=>Object.freeze({id:i+6,name,category,provider,weights:Object.freeze(weights),css:"'"+name+"',"+(category==='Serif & editorial'?'Georgia,serif':category==='Handwritten'?'cursive':category==='Monospace'?'monospace':'sans-serif')})));
+const fontEntry=id=>fontCatalog.find(f=>f.id===Number(id));
+const fontByName=name=>fontCatalog.find(f=>f.name===name);
+function fontUrl(id){
+ const f=fontEntry(id);if(!f)return null;
+ if(f.provider==='fontshare')return 'https://api.fontshare.com/v2/css?f[]='+f.name.toLowerCase().replace(/ /g,'-')+'@'+f.weights.join(',')+'&display=swap';
+ return 'https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.name).replace(/%20/g,'+')+(f.weights.length===1?'':':wght@'+f.weights.join(';'))+'&display=swap';
+}
+const fontLoads=new Map();
+function loadFont(id){
+ const f=fontEntry(id);if(!f||!root.document)return Promise.resolve(false);
+ if(fontLoads.has(f.id))return fontLoads.get(f.id);
+ const promise=new Promise(resolve=>{
+  const link=root.document.createElement('link');link.rel='stylesheet';link.href=fontUrl(f.id);link.referrerPolicy='no-referrer';
+  link.onload=async()=>{try{const faces=await root.document.fonts.load('400 24px "'+f.name+'"','Aa');resolve(faces.length>0)}catch{resolve(false)}};
+  link.onerror=()=>resolve(false);root.document.head.append(link);
+ });
+ fontLoads.set(f.id,promise);return promise;
+}
+root.PaperStishFonts=Object.freeze({catalog:fontCatalog,entry:fontEntry,byName:fontByName,url:fontUrl,load:loadFont});
+const fonts=['Arial','Georgia','Trebuchet MS','Courier New','Arial Black','UserFont',...fontCatalog.map(f=>f.name)];
 const backgrounds={sky:'assets/images/dashboard-8.jpg',mountain:'assets/images/dashboard-2.jpg',ocean:'assets/images/dashboard-3.jpg'};
 const blockKinds={Text:'text',Image:'image',Video:'video',Music:'music'};
 const blockTypes={text:'Text',image:'Image',video:'Video',music:'Music'};
