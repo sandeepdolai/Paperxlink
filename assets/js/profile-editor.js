@@ -546,7 +546,35 @@ $('sb').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]
   const from=S.links.findIndex(l=>l.id===+card.dataset.id);if(from<0)return refresh();const [m]=S.links.splice(from,1);S.links.splice(idx,0,m);refresh()};
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
 $('tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.tab;(tab===k&&!DESK())?closeSheet():openSheet(k)};
-$('sx').onclick=closeSheet;$('back').onclick=()=>{if(snap()!==savedSnap&&!confirm('Leave without saving changes?'))return;location.href=window.paperStishConfig?.cleanRoutes?'/home':'./';};
+
+let leavingEditor=false,editorSaving=false;
+function leaveEditor(){leavingEditor=true;location.href=window.paperStishConfig?.cleanRoutes?'/home':'./'}
+function showLeaveNotice(){
+ if(editorSaving)return;
+ if(!pendingMediaReads&&snap()===savedSnap){leaveEditor();return}
+ let dialog=$('psLeaveNotice');
+ if(!dialog){
+  dialog=document.createElement('dialog');dialog.id='psLeaveNotice';dialog.setAttribute('aria-labelledby','psLeaveTitle');dialog.setAttribute('aria-describedby','psLeaveDescription');
+  dialog.innerHTML='<h2 id="psLeaveTitle">Unsaved changes</h2><p id="psLeaveDescription">Save your changes before leaving, or discard them to return to Home.</p><p id="psLeaveError" role="alert" hidden></p><div class="ps-leave-actions"><button type="button" data-leave="save">Save and leave</button><button type="button" data-leave="stay" autofocus>Keep editing</button><button type="button" data-leave="discard">Discard changes</button></div>';
+  document.body.append(dialog);
+  dialog.addEventListener('cancel',e=>{if(editorSaving)e.preventDefault()});
+  dialog.addEventListener('click',async e=>{
+   const action=e.target.closest('[data-leave]')?.dataset.leave;
+   if(!action||editorSaving)return;
+   if(action==='stay'){dialog.close();return}
+   if(action==='discard'){leaveEditor();return}
+   const error=$('psLeaveError');error.hidden=true;
+   if(pendingMediaReads){error.textContent='Your files are still loading. Try again when they finish.';error.hidden=false;return}
+   const buttons=[...dialog.querySelectorAll('button')],primary=buttons[0];
+   buttons.forEach(b=>b.disabled=true);primary.textContent='Saving…';
+   try{if(await persistEditor())leaveEditor();else{error.textContent='Could not save your changes. Keep editing or try again.';error.hidden=false}}
+   finally{buttons.forEach(b=>b.disabled=false);primary.textContent='Save and leave'}
+  });
+ }
+ $('psLeaveError').hidden=true;
+ if(!dialog.open)dialog.showModal();
+}
+$('sx').onclick=closeSheet;$('back').onclick=showLeaveNotice;
 $('scroll').addEventListener('change',e=>{if(e.target.matches('.ps-tabs input,.ps-catalog-radio'))shopView=e.target.id.split('-').pop()});
 $('scroll').onclick=e=>{if(e.target.closest('.ps-showcase')&&!preview){e.preventDefault();if(cvOn||!$('cpk').hidden||!$('icpk').hidden)return;shopCardOpen=true;shopView='Shop';openSheet('links');const c=$('sb').querySelector('.ps-shop-style');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-30);return}if(e.target.closest('.ps-showcase,.ps-tabs,.ps-catalog,.ps-about'))return;if(preview){const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'#';if(h==='#'){e.preventDefault();return}if(a.dataset.lid){clicks[a.dataset.lid]=(clicks[a.dataset.lid]||0)+1;saveClicks()}return}e.preventDefault();if(cvOn)return;if(!$('cpk').hidden||!$('icpk').hidden)return;const bi=e.target.closest('[data-bid]');if(bi)openB=+bi.dataset.bid;const la=e.target.closest('[data-lid]');if(la&&countMode){clicks[la.dataset.lid]=(clicks[la.dataset.lid]||0)+1;saveClicks();toast('+1 click');if(tab==='stats')openSheet('stats');return}const o=e.target.closest('[data-open]');if(la&&!countMode)openL=+la.dataset.lid;if(o){openSheet(o.dataset.open);if(la&&!countMode){const c=$('sb').querySelector('.lk[data-id="'+la.dataset.lid+'"]');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-70)}}};
 function applyTheme(id){const t=THEMES.find(x=>x.id===id);S=Object.assign(S,JSON.parse(JSON.stringify(t)),{theme:id});delete S.n;delete S.cur;delete S.id;S.tc='';if(!t.fx)S.fx='none'}
@@ -730,7 +758,14 @@ function restore(j){S=JSON.parse(j);if(skSelected&&!skCurrent()){skSelected=null
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
 $('cancel').onclick=()=>{if(pendingMediaReads){toast('Finish loading your selected files first.');return}clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
-$('save').onclick=async()=>{if(pendingMediaReads){toast('Finish loading your selected files before saving.');return}clearTimeout(ht);pushHist();try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return}pushHist();savedSnap=snap();hist=[savedSnap];hi=0;btns();closeSheet();renderPage();toast('Saved')}catch(error){toast(error.message||'Could not save profile.');btns()}};
+async function persistEditor(){
+ if(editorSaving||pendingMediaReads){if(pendingMediaReads)toast('Finish loading your selected files before saving.');return false}
+ editorSaving=true;$('save').disabled=true;clearTimeout(ht);pushHist();
+ try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return false}pushHist();savedSnap=snap();hist=[savedSnap];hi=0;btns();closeSheet();renderPage();toast('Saved');return true}
+ catch(error){toast(error.message||'Could not save profile.');btns();return false}
+ finally{editorSaving=false;$('save').disabled=false}
+}
+$('save').onclick=()=>persistEditor();
 $('enh').onclick=shuffle;
 $('share').onclick=openV;
 function syncBar(){
@@ -849,5 +884,5 @@ if(window.PaperStishCloud?.publication&&new URLSearchParams(location.search).get
 try{if(!localStorage.getItem(accountKey('pe-coach')))setTimeout(()=>{if(!tab)$('coach').hidden=false},700)}catch(e){}
 $('coachx').onclick=()=>{$('coach').hidden=true;try{localStorage.setItem(accountKey('pe-coach'),'1')}catch(e){}};if(S.cfont)regFont();
 const tbh=()=>document.documentElement.style.setProperty('--tbh',($('tb').offsetHeight+12)+'px');tbh();addEventListener('resize',tbh);
-window.addEventListener('beforeunload',event=>{if(pendingMediaReads||snap()!==savedSnap){event.preventDefault();event.returnValue=''}});window.addEventListener('pageshow',event=>{if(event.persisted&&snap()===savedSnap)location.reload()});window.addEventListener('storage',event=>{if(event.key===PaperStishProject.key){if(snap()===savedSnap)location.reload();else toast('Profile changed in another tab. Reload before saving.')}});
+window.addEventListener('beforeunload',event=>{if(!leavingEditor&&(pendingMediaReads||snap()!==savedSnap)){event.preventDefault();event.returnValue=''}});window.addEventListener('pageshow',event=>{if(event.persisted&&snap()===savedSnap)location.reload()});window.addEventListener('storage',event=>{if(event.key===PaperStishProject.key){if(snap()===savedSnap)location.reload();else toast('Profile changed in another tab. Reload before saving.')}});
 })();
