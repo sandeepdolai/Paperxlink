@@ -2,7 +2,7 @@ function accountKey(key){if(!window.PaperStishCloud)return key;const id=PaperSti
 
 (()=>{
 const KEY='profile-editor-v2',$=id=>document.getElementById(id);
-const FONTS=[["Sans","Montserrat,'Segoe UI',system-ui,sans-serif"],["Serif","Georgia,'Times New Roman',serif"],["Rounded","'Trebuchet MS','Segoe UI',sans-serif"],["Mono","ui-monospace,Menlo,Consolas,monospace"],["Bold","'Arial Black',Impact,sans-serif"]];
+const FONTS=[["Sans","Montserrat,'Segoe UI',system-ui,sans-serif"],["Serif","Georgia,'Times New Roman',serif"],["Rounded","'Trebuchet MS','Segoe UI',sans-serif"],["Mono","ui-monospace,Menlo,Consolas,monospace"],["Bold","'Arial Black',Impact,sans-serif"],["Custom","'UserFont',sans-serif"],...(globalThis.PaperStishFonts?.catalog||[]).map(f=>[f.name,f.css])];
 const SOLID=['#000000','#ffffff','#f2f0ea','#1f3d2b','#0f2a4a','#4a1d3d','#ffcf5c','#ff5d73'];
 const GRAD=[['#2a2a2e','#000000'],['#0f4c5c','#5fb0b7'],['#ff7e5f','#7b2ff7'],['#1f3d2b','#0b1d12'],['#efe6ff','#d6c8ff'],['#f9d423','#ff4e50'],['#0f2027','#2c5364'],['#ee9ca7','#ffdde1']];
 const COLS=['#ffffff','#000000','#f5c542','#ff5d73','#5b3df5','#2dd4bf','#22c55e','#94a3b8'];
@@ -70,7 +70,7 @@ const wallCss=w=>{const a=w.a||'#000000',b=w.b||a;
  return a};
 const NOISE="url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .3 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 const wallFull=w=>w.noise&&w.type!=='image'?NOISE+','+wallCss(w):wallCss(w);
-const fontCss=i=>i===5?"'UserFont',sans-serif":FONTS[i][1];
+const fontCss=i=>{if(Number(i)>=6)globalThis.PaperStishFonts?.load(i);return FONTS[i]?.[1]||FONTS[0][1]};
 let clicks={},versions=[],countMode=false,openL=null,pendingThumb=null;
 try{clicks=JSON.parse(localStorage.getItem(accountKey('pe-clicks'))||'{}')}catch(e){}
 try{versions=JSON.parse(localStorage.getItem(accountKey('pe-versions'))||'[]')}catch(e){}
@@ -145,7 +145,7 @@ const ctl=(e,c)=>{const [k,t,l,a,b,u]=c;
  if(t==='color')return cprow(l,'el:'+e+':'+k,EV(e,k)||EDc(e,k));
  if(t==='sl')return sld(l,`data-esl="${e}:${k}"`,EV(e,k)!=null?EV(e,k):ED(e,k),a,b,u);
  if(t==='seg')return `<div class="lbl">${l}</div><div class="seg">${a.map(([v,n])=>`<button ${pr(String(EV(e,k)!=null?EV(e,k):ED(e,k))===v)} data-act="esg" data-e="${e}" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
- const cur=EV(e,k);return `<div class="lbl">${l}</div><select data-ef="${e}:${k}"><option value="">Page font</option>${FONTS.map((f,i)=>`<option value="${i}" ${cur===i?'selected':''}>${f[0]}</option>`).join('')}${S.cfont?`<option value="5" ${cur===5?'selected':''}>Custom</option>`:''}</select>`};
+ const cur=EV(e,k);return `<div class="lbl">${l}</div><select data-ef="${e}:${k}"><option value="">Page font</option>${FONTS.map((f,i)=>i===5&&!S.cfont?'':`<option value="${i}" ${cur===i?'selected':''}>${esc(f[0])}</option>`).join('')}</select>`};
 const BK=[['text','Text'],['image','Image'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['duo','2 buttons'],['video','Video'],['music','Music'],['html','HTML / Embed']];
 const BKI={text:'T',image:'▣',divider:'—',spacer:'↕',countdown:'⏱',duo:'▭▭',video:'▶',music:'♪',html:'‹›'};
 const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'Launching soon',to:''}),duo:()=>({a:{label:'Button one',url:''},b:{label:'Button two',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:''}),html:()=>({code:''})};
@@ -288,7 +288,7 @@ function renderPage(){
  sv('--nm-c',EV('name','c'));sv('--nm-fs',px('name','fs'));sv('--nm-fw',EV('name','fw'));sv('--nm-ff',EV('name','ff')!=null?fontCss(EV('name','ff')):null);sv('--nm-ls',px('name','ls'));sv('--nm-pt',px('name','pt'));sv('--nm-pb',px('name','pb'));
  sv('--bio-c',EV('bio','c'));sv('--bio-fs',px('bio','fs'));sv('--bio-ff',EV('bio','ff')!=null?fontCss(EV('bio','ff')):null);sv('--bio-lh',EV('bio','lh')!=null?EV('bio','lh')/100:null);sv('--bio-op',EV('bio','op')!=null?EV('bio','op')/100:null);sv('--bio-pt',px('bio','pt'));sv('--bio-pb',px('bio','pb'));
  sv('--av-r',EV('avatar','r')!=null?EV('avatar','r')+'%':null);sv('--av-bw',px('avatar','bw'));sv('--av-bc',EV('avatar','bc'));sv('--av-sh',EV('avatar','sh')?`0 ${Math.round(EV('avatar','sh')/3)}px ${EV('avatar','sh')}px rgba(0,0,0,.4)`:null);
- sv('--soc-c',EV('socials','c'));sv('--soc-sz',px('socials','sz'));sv('--soc-gp',px('socials','gp'));sv('--bn-fs',px('banner','fs'));sv('--bn-r',px('banner','r'));sv('--bn-mt',px('banner','mt'));pg.style.setProperty('--font',fontCss(S.font));pg.style.setProperty('--tc',S.tc||S.pt);pg.style.setProperty('--tf',S.altFont?fontCss(S.tfont):'inherit');
+ sv('--soc-c',EV('socials','c'));sv('--soc-sz',px('socials','sz'));sv('--soc-gp',px('socials','gp'));sv('--bn-fs',px('banner','fs'));sv('--bn-r',px('banner','r'));sv('--bn-mt',px('banner','mt'));pg.style.setProperty('--font',fontCss(S.font));sv('--button-ff',S.buttonFont!=null?fontCss(S.buttonFont):null);pg.style.setProperty('--tc',S.tc||S.pt);pg.style.setProperty('--tf',S.altFont?fontCss(S.tfont):'inherit');
  pg.className='card '+S.btnStyle+' lay-'+S.layout+' an-'+S.anim+' fx-'+S.fx+(S.fine&&S.fine.bw>0?' bd':'')+(cvOn?' canvas-on':'')+(S.hideLogo?' no-logo':'')+(S.hideShare?' no-share':'')+(playIn?' play':'');
  const avatar=PaperStishProject.avatar(S.image,S.name);
  const img=`style="background-image:url('${esc(avatar)}')"`;
@@ -336,6 +336,29 @@ function renderTb(){
 }
 const pr=(on)=>`aria-pressed="${on}"`;
 const swatches=(list,cur,act,k)=>list.map(c=>`<button class="sw" style="background:${c}" ${pr(cur.toLowerCase()===c)} data-act="${act}" data-k="${k||''}" data-v="${c}" aria-label="${c}"></button>`).join('');
+let fontQuery='',fontCategory='All',fontMode='all',fontLimit=12,fontTarget='page';
+const fontStars=()=>Array.isArray(S.starredFonts)?S.starredFonts:[];
+const currentFont=()=>fontTarget==='title'?(EV('name','ff')??(S.altFont?S.tfont:S.font)):fontTarget==='bio'?(EV('bio','ff')??S.font):fontTarget==='buttons'?(S.buttonFont??S.font):S.font;
+const fontOptions=()=>FONTS.map((f,i)=>({id:i,name:f[0],category:globalThis.PaperStishFonts?.entry(i)?.category||(i===5?'Uploaded':'Classic')})).filter(f=>f.id!==5||S.cfont);
+function fontResults(){
+ const q=fontQuery.trim().toLowerCase(),stars=new Set(fontStars());
+ const rows=fontOptions().filter(f=>(fontCategory==='All'||f.category===fontCategory)&&(fontMode==='all'||(fontMode==='starred'?stars.has(f.id):f.id===5))&&(!q||(f.name+' '+f.category).toLowerCase().includes(q)));
+ const selected=Number(currentFont()),visible=rows.slice(0,fontLimit);
+ return (visible.length?'<div class="ps-font-grid">'+visible.map(f=>`<div class="ps-font-tile"><button type="button" data-font-choice="${f.id}" aria-label="Select ${esc(f.name)}" aria-pressed="${selected===f.id}"><span class="ps-font-sample" style="font-family:${esc(fontCss(f.id))}">Aa</span><span>${esc(f.name)}</span><small data-font-status="${f.id}"></small></button><button type="button" data-font-star="${f.id}" aria-label="${stars.has(f.id)?'Unstar ':'Star '}${esc(f.name)}" aria-pressed="${stars.has(f.id)}">${stars.has(f.id)?'★':'☆'}</button></div>`).join('')+'</div>':'<p class="ps-font-empty">No fonts found.</p>')+(rows.length>fontLimit?`<button type="button" class="ps-font-more" data-font-more>Show more (${rows.length-fontLimit})</button>`:'');
+}
+function checkFontPreviews(){document.querySelectorAll('[data-font-status]').forEach(el=>{const id=Number(el.dataset.fontStatus);if(id>=6)globalThis.PaperStishFonts?.load(id).then(ok=>{if(el.isConnected&&!ok)el.textContent='Preview unavailable'})})}
+function fontLibrary(){
+ const cats=['All',...new Set(fontOptions().map(f=>f.category))];
+ return `<div class="ps-font-library"><div class="fr"><span>Apply font to</span><select class="field" data-font-target aria-label="Apply font to">${[['page','Whole page'],['title','Title'],['bio','Bio'],['buttons','Buttons']].map(([v,n])=>`<option value="${v}" ${fontTarget===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="ps-font-current">Selected: <strong>${esc(FONTS[currentFont()]?.[0]||'Sans')}</strong></div><input class="field" id="psFontSearch" type="search" placeholder="Search fonts" aria-label="Search fonts" value="${esc(fontQuery)}"><div class="seg ps-font-tabs">${[['all','All fonts'],['starred','Starred'],['uploaded','Uploaded']].map(([v,n])=>`<button type="button" data-font-mode="${v}" aria-pressed="${fontMode===v}">${n}</button>`).join('')}</div><select class="field" data-font-category aria-label="Font category">${cats.map(c=>`<option ${fontCategory===c?'selected':''}>${esc(c)}</option>`).join('')}</select><div id="psFontResults">${fontResults()}</div><button class="btng" data-act="upfont">${S.cfont?'Replace custom font':'Upload your own font'}</button></div>`;
+}
+function setLibraryFont(id){
+ if(!FONTS[id]||(id===5&&!S.cfont))return;
+ if(fontTarget==='page')S.font=id;
+ else if(fontTarget==='buttons')S.buttonFont=id;
+ else{const k=fontTarget==='title'?'name':'bio';S.el=S.el||{};S.el[k]=S.el[k]||{};S.el[k].ff=id}
+ S.theme='custom';refresh();
+}
+function redrawFonts(){const el=$('psFontResults');if(el){el.innerHTML=fontResults();checkFontPreviews()}}
 const SHEETS={
  stickers:skSheet,
  theme:()=>{const RR={'8px':'4px','26px':'9px','999px':'99px'};
@@ -355,7 +378,7 @@ const SHEETS={
   <div class="lbl">Title style</div><div class="two"><button class="bx big" ${pr(S.titleStyle==='text')} data-act="tstyle" data-v="text"><b style="font-size:24px;font-weight:400">Aa</b>Text</button><button class="bx big" ${pr(S.titleStyle==='logo')} data-act="tstyle" data-v="logo">${IMG}Logo</button></div>
   ${S.titleStyle==='logo'?`<div class="row" style="margin-top:12px"><button class="btnp" data-act="uplogo">${S.logo?'Change logo':'Upload logo'}</button></div>`:''}
   <div class="fr"><div>Alternative title font<small>Matches page font by default</small></div>${tog(S.altFont,'altfont','Alternative title font')}</div>
-  ${S.altFont?`<div class="hs">${FONTS.map((f,k)=>`<button class="bx" ${pr(S.tfont===k)} data-act="tfont" data-v="${k}"><b style="font:400 26px ${f[1]}">Aa</b>${f[0]}</button>`).join('')}</div>`:''}
+  ${S.altFont?`<select class="field" data-font-title aria-label="Title font">${FONTS.map((f,k)=>k===5&&!S.cfont?'':`<option value="${k}" ${S.tfont===k?'selected':''}>${esc(f[0])}</option>`).join('')}</select>`:''}
   ${cprow('Title color','tc',S.tc||S.pt)}`]},
  wallpaper:()=>{const w=S.wall,t=w.type,gm=w.gm||'custom',b=w.b||w.a;
   const types=[['solid','Fill'],['gradient','Gradient'],['blur','Blur'],['pattern','Pattern'],['image','Image']];
@@ -371,8 +394,7 @@ const SHEETS={
   else if(t==='pattern')body=`<div class="lbl">Pattern</div><div class="two">${[['grid','Grid'],['dots','Dots']].map(([v,n])=>`<button class="bx big" ${pr((w.pat||'grid')===v)} data-act="pat" data-v="${v}">${n}</button>`).join('')}</div>`+cprow('Background color','wa',w.a);
   else body=`<div class="lbl">Picture</div><div class="row"><button class="btnp" data-act="upwall">${w.img?'Change image':'Upload image'}</button></div>`;
   return ['Wallpaper',`<div class="lbl">Wallpaper style</div><div class="hs">${types.map(([k,n])=>`<button class="bx" ${pr(t===k)} data-act="wtype" data-v="${k}"><i style="background:${prev(k)}"></i>${n}</button>`).join('')}</div>${body}`]},
- text:()=>['Text',`<div class="lbl">Font</div><div class="grid">${FONTS.map((f,i)=>`<button class="opt w" ${pr(S.font===i)} data-act="font" data-v="${i}" style="font-family:${f[1]}">Aa<small style="position:absolute;bottom:5px;font-size:11px">${f[0]}</small></button>`).join('')}</div>
-  ${S.cfont?`<div class="grid" style="margin-top:12px"><button class="opt w" ${pr(S.font===5)} data-act="font" data-v="5" style="font-family:'UserFont',sans-serif">Aa<small style="position:absolute;bottom:5px;font-size:11px">Custom</small></button></div>`:''}<div class="row" style="margin-top:12px"><button class="btng" data-act="upfont">${S.cfont?'Replace custom font':'Upload your own font'}</button></div><div class="lbl">Name size</div><div class="seg">${[['30px','Small'],['40px','Medium'],['52px','Large']].map(([v,n])=>`<button ${pr(S.ns===v)} data-act="ns" data-v="${v}">${n}</button>`).join('')}</div>`],
+ text:()=>['Text',fontLibrary()+`<div class="lbl">Name size</div><div class="seg">${[['30px','Small'],['40px','Medium'],['52px','Large']].map(([v,n])=>`<button ${pr(S.ns===v)} data-act="ns" data-v="${v}">${n}</button>`).join('')}</div>`],
  buttons:()=>['Buttons',`${cprow('Button color','btn',S.btn)}${cprow('Button text color','bt',S.bt)}<div class="lbl">Style</div><div class="seg">${[['solid','Solid'],['glass','Glass'],['outline','Outline']].map(([v,n])=>`<button ${pr(S.btnStyle===v)} data-act="bstyle" data-v="${v}">${n}</button>`).join('')}</div>
   <div class="lbl">Shape</div><div class="seg">${[['8px','Square'],['26px','Rounded'],['999px','Pill']].map(([v,n])=>`<button ${pr(S.shape===v)} data-act="shape" data-v="${v}">${n}</button>`).join('')}</div>`],
  motion:()=>['Motion',`<div class="lbl">Entrance</div><div class="seg">${[['none','None'],['fade','Fade'],['pop','Pop'],['slide','Slide']].map(([v,n])=>`<button ${pr(S.anim===v)} data-act="anim" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Button effect</div><div class="seg">${[['none','None'],['pulse','Pulse'],['shake','Shake'],['glow','Glow']].map(([v,n])=>`<button ${pr(S.fx===v)} data-act="fx" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl"></div><button class="btnp" data-act="replay">Replay entrance</button>`],
@@ -435,7 +457,7 @@ const SHEETS={
   return ['Stats',`<div class="fr"><div>Count taps in preview<small>Tap links on your profile to simulate visits</small></div>${tog(countMode,'ccount','Count taps')}</div><div class="big">${tot}<small>total clicks</small></div>${S.links.map(l=>`<div class="bar"><div class="bt"><span>${esc(l.label||PL(l.type)[0])}</span><b>${clicks[l.id]||0}</b></div><i style="width:${(clicks[l.id]||0)/mx*100}%"></i></div>`).join('')}<div class="row" style="margin-top:16px"><button class="btng" data-act="creset">Reset counts</button></div><p class="sub" style="margin-top:12px">Counts here are a preview. Real visitor counts come when pages are published.</p>`]},
  history:()=>['History',`<div class="row"><input class="field" type="text" id="vname" placeholder="Version name" maxlength="30" style="flex:1"><button class="btnp" data-act="vsave">Save version</button></div><p class="sub" style="margin-top:12px">Undo steps back through your last 100 changes. Saved versions stay on this device.</p>${versions.length?versions.map((v,k)=>`<div class="vr"><div><b>${esc(v.name)}</b><small>${new Date(v.t).toLocaleString()}</small></div><button class="btng" data-act="vrestore" data-v="${k}">Restore</button><button class="sm" data-act="vdel" data-v="${k}" aria-label="Delete version">✕</button></div>`).join(''):'<p class="sub">No saved versions yet. Every Save adds one.</p>'}`]
 };
-function openSheet(k,keep){tab=k;$('sheet').classList.toggle('ps-sticker-sheet',k==='stickers');$('stage').classList.toggle('ps-sticker-open',k==='stickers');skRender();if(k==='theme'&&!keep)themeOrder=null;if(k!=='canvas'&&cvOn){cvOn=false;selC=null;renderPage()}$('sb').scrollTop=0;if(k!=='socials')socPick=false;const [t,h]=SHEETS[k]();$('st').textContent=t;$('sb').innerHTML=h;$('sheet').classList.add('show');$('stage').classList.add('open');
+function openSheet(k,keep){tab=k;$('sheet').classList.toggle('ps-sticker-sheet',k==='stickers');$('stage').classList.toggle('ps-sticker-open',k==='stickers');skRender();if(k==='theme'&&!keep)themeOrder=null;if(k!=='canvas'&&cvOn){cvOn=false;selC=null;renderPage()}$('sb').scrollTop=0;if(k!=='socials')socPick=false;const [t,h]=SHEETS[k]();$('st').textContent=t;$('sb').innerHTML=h;if(k==='text')checkFontPreviews();$('sheet').classList.add('show');$('stage').classList.add('open');
  const g=groupOf(k),nm={};TABS.forEach(t=>{nm[t[0]]=t[1]});$('qs').style.display=g?'':'none';$('coach').hidden=true;
  if(g){$('qs').innerHTML=`<button class="back" data-go="${g.hub}">‹ ${g.label}</button>`+g.keys.map(q=>`<button data-go="${q}" aria-pressed="${q===k}">${nm[q]}</button>`).join('');const a=$('qs').querySelector('[aria-pressed="true"]');if(a)$('qs').scrollLeft=Math.max(0,a.offsetLeft-90)}
  renderTb()}
@@ -591,8 +613,16 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else{const i=fi(b);if(i<0)return;if(a==='del')S.links.splice(i,1);else if(a==='up'&&i>0)[S.links[i-1],S.links[i]]=[S.links[i],S.links[i-1]];else if(a==='down'&&i<S.links.length-1)[S.links[i+1],S.links[i]]=[S.links[i],S.links[i+1]]}
  if(!['theme','shuffle','custom','ttab','add','up','down','del','layout','rmimg','anim','fx','replay','tstyle','altfont','tfont','hidefooter','lstyle','lshape','lfx','lfeat','lthumb','lthumbrm','lreset','llay','fineReset','upfont','ccount','creset','vsave','vrestore','vdel','bnon','socon','noidx','copylink','sadd','sback','spick','scustom','sdel','sicon','siconrm','hidelogo','hideshare','hidebar','socst','qadd','fpreview','fshare','tmood','galign','gicon','lsort','lrev','lresetall','lposall','lal','lip','lja','lbadge','lhide','lposreset','lapply','ldup','ltop','trn','trx','try','trs','trr','cvsnap','lico','sico','ladd','cvon','trreset','trall','csson','cssins','cssex','eopen','esg','ereset','wc3','badd','bopen','bdel','bdup','bseg','bimg','bimgrm'].includes(a))S.theme='custom';
  refresh()});
+$('sb').addEventListener('click',e=>{const b=e.target.closest('[data-font-choice],[data-font-star],[data-font-mode],[data-font-more]');if(!b)return;
+ if(b.hasAttribute('data-font-choice'))return setLibraryFont(Number(b.dataset.fontChoice));
+ if(b.hasAttribute('data-font-star')){const id=Number(b.dataset.fontStar),stars=new Set(fontStars());stars.has(id)?stars.delete(id):stars.add(id);S.starredFonts=[...stars];save();redrawFonts();return}
+ if(b.hasAttribute('data-font-mode')){fontMode=b.dataset.fontMode;fontCategory='All';fontLimit=12;openSheet('text',true);return}
+ fontLimit+=12;redrawFonts();
+});
+$('sb').addEventListener('change',e=>{const t=e.target;if(t.hasAttribute('data-font-category')){fontCategory=t.value;fontLimit=12;redrawFonts()}else if(t.hasAttribute('data-font-target')){fontTarget=t.value;openSheet('text',true)}else if(t.hasAttribute('data-font-title')){S.tfont=Number(t.value);refresh()}});
 $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-sc-open],[data-sc-key],[data-sc-reset]');if(!b)return;if(b.hasAttribute('data-sc-open'))shopCardOpen=!shopCardOpen;else if(b.hasAttribute('data-sc-reset')){const title=S.shopCard?.title;S.shopCard=typeof title==='string'?{title}:{};}else shopCardState()[b.dataset.scKey]=b.dataset.scValue;shopView='Shop';refresh()});
 $('sb').addEventListener('input',e=>{const t=e.target;
+ if(t.id==='psFontSearch'){fontQuery=t.value;fontLimit=12;redrawFonts();return}
  if(t.hasAttribute('data-sc-title')){shopView='Shop';shopCardState().title=t.value.slice(0,100);return light()}
  if(t.dataset.scRange){shopView='Shop';shopCardState()[t.dataset.scRange]=+t.value;rngUpd(t);return light()}
  if(t.id==='inm'){S.name=t.value;return light()}if(t.id==='ibio'){S.bio=t.value;return light()}
@@ -717,6 +747,8 @@ function publicationSnapshot(){
   preview=true;cvOn=false;selC=null;playIn=false;shopView=null;
   renderPage();
   const page=$('page').cloneNode(false), scroll=$('scroll').cloneNode(true);
+  const fontIds=[S.font,S.altFont?S.tfont:null,EV('name','ff'),EV('bio','ff'),S.buttonFont].filter(x=>globalThis.PaperStishFonts?.entry(x));
+  if(fontIds.length)page.setAttribute('data-font-ids',[...new Set(fontIds)].join(','));
   page.classList.remove('play','canvas-on');
   scroll.querySelectorAll('.sel,.ps-sticker-edit,.ps-sticker-selected').forEach(el=>el.classList.remove('sel','ps-sticker-edit','ps-sticker-selected'));
   // Percentage sticker positioning is tied to the published scroll width.
