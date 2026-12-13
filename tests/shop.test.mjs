@@ -133,3 +133,11 @@ test('digital listings can be shown without payment fields and have no dead purc
  assert.equal((markup.match(/class="ps-showcase-photo"/g)||[]).length,1);
  assert.equal(env.PaperStishShop.previewText({tx:'#123456'},'#ffffff','#ffffff'),'#123456');
  });
+
+ test('shop showcase custom title is escaped and count stays automatic',()=>{
+ const render=title=>env.PaperStishShop.profile({products:[visible,visible]},'Home','ps-store',true,'#ffffff',{preview:{title}});
+ assert.match(render('My collection'),/<strong>My collection<\/strong><small>2 Products<\/small>/);
+ assert.match(render('   '),/<strong>Shop our work<\/strong>/);
+ assert.match(render('<img onerror=x>'),/<strong>&lt;img onerror=x&gt;<\/strong>/);
+ assert.match(render('x'.repeat(150)),new RegExp('<strong>x{100}</strong>'));
+ });

@@ -270,3 +270,5 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 .ps-showcase:has(.ps-catalog-radio:focus-visible) { outline:2px solid currentColor;outline-offset:3px }
 .ps-catalog-back { cursor:pointer;font-size:15px;font-weight:650; padding:10px 0 }
 .ps-home-empty { text-align:center;opacity:.65;font-size:14px }
+
+.ps-showcase strong { max-width:100%; overflow-wrap:anywhere; }
