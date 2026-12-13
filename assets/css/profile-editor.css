@@ -657,7 +657,7 @@ body.preview .scroll{padding-bottom:110px}
 #psLeaveNotice button{min-height:44px;border:0;border-radius:12px;padding:10px 6px;font-size:14px;font-weight:600;background:#171717;color:#fff;cursor:pointer}
 #psLeaveNotice [data-leave=stay]{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:-6px -6px -6px 0;background:transparent;color:#777;border-radius:50%}
 #psLeaveNotice [data-leave=discard]{background:#DC2626;color:#fff}
-#psLeaveNotice [data-leave=save]{background:#171717;color:#fff}
+#psLeaveNotice [data-leave=save]{background:#2762EE;color:#fff}
 #psLeaveNotice button:disabled{opacity:.55;cursor:wait}
 #psLeaveNotice button:focus-visible{outline:2px solid #2762EE;outline-offset:3px}
 #psLeaveNotice #psLeaveError{color:#b42318;font-size:13px;margin:0 0 12px}

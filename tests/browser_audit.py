@@ -484,7 +484,7 @@ def check_editor(page, label, check, results, base):
             expect(dialog).to_be_visible()
             expect(dialog).to_have_css('background-color','rgb(255, 255, 255)')
             expect(dialog.locator('[data-leave="discard"]')).to_have_css('background-color','rgb(220, 38, 38)')
-            expect(dialog.locator('[data-leave="save"]')).to_have_css('background-color','rgb(23, 23, 23)')
+            expect(dialog.locator('[data-leave="save"]')).to_have_css('background-color','rgb(39, 98, 238)')
             expect(dialog.locator('.ps-leave-warning')).to_have_css('color','rgb(220, 38, 38)')
             assert dialog.locator('.ps-leave-actions').evaluate("el=>{const a=el.children[0].getBoundingClientRect(),b=el.children[1].getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.right<=b.left}")
             dialog.locator('[data-leave="stay"]').click()
