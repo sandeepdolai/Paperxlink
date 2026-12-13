@@ -165,6 +165,13 @@ def check_dashboard(page, label, check, out):
     def shop_navigation():
         page.locator('#homeShortcuts [data-open="shop"]').click(timeout=5000)
         expect(page.locator('#panelTitle')).to_have_text('Shop')
+        expect(page.locator('.ps-studio-tabs')).to_have_text('Shop')
+        switch=page.get_by_role('switch',name='Activate Shop')
+        expect(switch).to_have_attribute('aria-checked','true')
+        switch.click()
+        expect(switch).to_have_attribute('aria-checked','false')
+        switch.click()
+        expect(switch).to_have_attribute('aria-checked','true')
         page.locator('[data-shop-op="add"]').click()
         expect(page.locator('dialog.ps-product-editor')).to_be_visible()
         page.locator('.ps-dismiss').click()

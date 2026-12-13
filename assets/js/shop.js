@@ -59,6 +59,7 @@ globalThis.PaperStishShop = (() => {
     return '--ps-fill:'+raw+';--ps-ink:'+(.2126*r+.7152*g+.0722*b>.179?'#000':'#fff');
   }
   function profile(shop,links,scope,hasLinks,accent) {
+    if (shop?.enabled === false) return links;
     const products = (shop?.products || []).filter(valid);
     if (!products.length) return links;
     const about = shop.about?.trim();
@@ -96,7 +97,8 @@ globalThis.PaperStishShop = (() => {
   function manager(shop = {}) {
     const items = shop.products || [];
     return `<div class="ps-manager">
-      <div class="ps-intro">
+      <div class="ps-shop-status"><div><b>Shop visibility</b><small data-shop-status>${shop.enabled===false?'Off · Hidden from visitors':'Active · Visible after publishing'}</small></div><button type="button" data-shop-op="visibility" class="ps-toggle" role="switch" aria-label="Activate Shop" aria-checked="${shop.enabled!==false}"></button></div>
+      ${items.length?`<div class="ps-list-header"><strong class="ps-list-title">Your products (${items.length})</strong><button type="button" class="ps-add-product" data-shop-op="add">＋ Add product</button></div>`:`<div class="ps-intro">
         <div class="ps-samples" aria-hidden="true">
           <div><img src="assets/images/shop-planner.jpg" alt=""><span>Digital</span><b>Digital Planner</b></div>
           <div><img src="assets/images/shop-handbook.jpg" alt=""><span>$19</span><b>The Creative Handbook</b></div>
@@ -107,7 +109,7 @@ globalThis.PaperStishShop = (() => {
         <p class="ps-instructions" hidden>Add a photo and a price. For an external product, include the store link. Turn on the items you want to show. Save your draft, then publish from My Page. Changes stay private until you publish again.</p>
         <button type="button" data-shop-op="add"><span aria-hidden="true">＋</span> Add</button>
       </div>
-      <strong class="ps-list-title">Your products (${items.length})</strong>
+      <strong class="ps-list-title">Your products (${items.length})</strong>`}
       ${items.map((item,i)=>row(item,i,items.length)).join('')}
       <details class="ps-shop-options"><summary>Shop preferences</summary>
         <label class="ps-first"><span>Show Shop first</span><input type="checkbox" ${shop.first?'checked':''}></label>
@@ -118,6 +120,7 @@ globalThis.PaperStishShop = (() => {
   function bind(panel,draft,render) {
     const root = panel.querySelector('.ps-manager');
     const shop = draft.shop || {products:[]};
+    if (!Array.isArray(shop.products)) shop.products=[];
     const changed = index => {
       draft.shop = shop;
       render();
@@ -133,6 +136,13 @@ globalThis.PaperStishShop = (() => {
       const button=e.target.closest('[data-shop-op]');
       if (!button) return;
       const op=button.dataset.shopOp;
+      if (op==='visibility') {
+        shop.enabled=shop.enabled===false;
+        draft.shop=shop;
+        button.setAttribute('aria-checked',String(shop.enabled));
+        root.querySelector('[data-shop-status]').textContent=shop.enabled?'Active · Visible after publishing':'Off · Hidden from visitors';
+        return;
+      }
       if (op==='help') {
         const hint=root.querySelector('.ps-instructions');
         hint.hidden=!hint.hidden;

@@ -92,3 +92,18 @@ test('digital listings can be shown without payment fields and have no dead purc
     assert.equal(view([{...item,kind:'external'}]),'Links here');
   }
 });
+
+ test('shop-wide visibility hides the entire catalogue without changing product data',()=>{
+  const shop={enabled:false,products:[visible],about:'Private description',first:true};
+  const before=JSON.stringify(shop);
+  assert.equal(env.PaperStishShop.profile(shop,'Links here','ps-store',true,'#ffffff'),'Links here');
+  const markup=env.PaperStishShop.manager(shop);
+  assert.match(markup,/data-shop-op="visibility"[^>]*aria-checked="false"/);
+  assert.match(markup,/Off · Hidden from visitors/);
+  assert.match(markup,/Your products \(1\)/);
+  assert.doesNotMatch(markup,/class="ps-intro"/);
+  assert.match(env.PaperStishShop.profile({...shop,enabled:true},'Links here','ps-store',true,'#ffffff'),/ps-catalog/);
+  assert.equal(JSON.stringify(shop),before);
+  assert.match(env.PaperStishShop.manager(),/class="ps-intro"/);
+  assert.match(env.PaperStishShop.manager(),/data-shop-op="visibility"[^>]*aria-checked="true"/);
+ });
