@@ -237,3 +237,26 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 .ps-empty h3 { color:#171717; font-size:16px; margin:12px 0 5px; }
 .ps-empty p { margin:0; font-size:13px; }
 @media(max-width:360px) { .ps-row {padding:12px} .ps-row img{width:52px;height:52px} .ps-row-tools {gap:3px} .ps-manager .ps-row-tools button {padding:4px 5px} }
+
+/* Home storefront block uses the existing profile button styling language. */
+.ps-store .ps-tabs { width:max-content; max-width:calc(100% - 2 * var(--pad,0px)); margin:12px auto 20px!important; padding:3px; gap:2px; border:0; border-radius:100px; background:color-mix(in srgb,currentColor 17%,transparent); }
+.ps-store .ps-tabs label { flex:none; min-width:78px; }
+.ps-store .ps-tabs span { padding:10px 14px; border:0; border-radius:100px; margin:0; opacity:1; font-weight:550; }
+.ps-store .ps-tabs input:checked+span { background:var(--ps-fill,#fff); color:var(--ps-ink,#111); font-weight:650; }
+.ps-showcase-wrap { display:flex; justify-content:center; padding:0 var(--pad,0px); margin:14px 0; }
+.ps-store .ps-showcase { width:var(--psc-width,100%); min-width:0; display:flex; flex-direction:column; align-items:center; gap:5px; padding:12px 12px 18px; border-radius:var(--psc-radius,24px); background:var(--psc-bg); color:var(--psc-text); border:var(--psc-border,0) solid var(--psc-border-color); box-shadow:var(--psc-shadow); opacity:var(--psc-opacity,1); cursor:pointer; box-sizing:border-box; margin:0; }
+.ps-showcase-wrap:has(.ps-showcase) { justify-content:var(--psc-align,center); }
+.ps-showcase[style*="--psc-align:flex-start"] { margin-right:auto; }
+.ps-showcase[style*="--psc-align:flex-end"] { margin-left:auto; }
+.ps-showcase-photos { display:grid; grid-template-columns:repeat(var(--psc-columns,3),minmax(0,1fr)); gap:8px; width:100%; margin-bottom:8px; }
+.ps-showcase-photo { width:100%; aspect-ratio:1; background-position:center; background-size:cover; border-radius:12px; }
+.ps-showcase strong { font-size:15px; font-weight:600; text-align:center; }
+.ps-showcase small { font-size:12px; opacity:.8; text-align:center; }
+@media(prefers-reduced-motion:no-preference) {
+ .ps-showcase-pulse { animation:psc-pulse 2.8s ease-in-out infinite; }
+ .ps-showcase-shake { animation:psc-shake 3.5s ease-in-out infinite; }
+ .ps-showcase-glow { animation:psc-glow 2.5s ease-in-out infinite; }
+ @keyframes psc-pulse { 50%{transform:scale(.98)} }
+ @keyframes psc-shake { 5%,15%{transform:translateX(-2px)} 10%,20%{transform:translateX(2px)} 25%,100%{transform:none} }
+ @keyframes psc-glow { 50%{filter:drop-shadow(0 0 7px currentColor)} }
+}

@@ -24,7 +24,7 @@ globalThis.PaperStishShop = (() => {
   function badge(item) {
     return esc(item.badge || (item.kind==='digital'?'Digital':'External'));
   }
-  function card(item,id) {
+  function card(item,id,coverIndex) {
     const url = destination(item.url), digital = item.kind === 'digital';
     const images = photos(item), title = esc(item.title), money = price(item);
     const kind = badge(item);
@@ -33,7 +33,7 @@ globalThis.PaperStishShop = (() => {
     const action = esc(digital ? item.digitalCta || (item.price ? 'Buy now' : 'Get download') : item.cta || 'Shop now');
     const label = esc(item.cardLabel || (digital ? 'View details' : 'View product'));
     // The cover is shared by both views so the public snapshot only embeds its bytes once.
-    return `<article class="ps-item" style="--ps-cover:url('${images[0].src}')">
+    return `<article class="ps-item" style="--ps-cover:${coverIndex==null?`url('${images[0].src}')`:`var(--psc-photo-${coverIndex})`}">
       <button type="button" class="ps-item-open" popovertarget="${id}" aria-label="${label} · ${title}, ${money}">
         <span class="ps-cover"></span><span class="ps-kind">${kind}</span>
         <strong>${title}</strong><span class="ps-price">${money}${was}</span>
@@ -58,19 +58,35 @@ globalThis.PaperStishShop = (() => {
     });
     return '--ps-fill:'+raw+';--ps-ink:'+(.2126*r+.7152*g+.0722*b>.179?'#000':'#fff');
   }
-  function profile(shop,links,scope,hasLinks,accent) {
+  function previewStyle(raw={}, accent, text) {
+    const c=(x,f)=>/^#[0-9a-f]{6}$/i.test(x||'')?x:f;
+    const num=(x,min,max,f)=>typeof x==='number'&&Number.isFinite(x)?Math.max(min,Math.min(max,x)):f;
+    const mode=['solid','glass','outline'].includes(raw.mode)?raw.mode:'solid';
+    const bg=c(raw.bg,c(accent,'#d5aa97')), fg=c(raw.tx,c(text,colors(bg).includes('--ps-ink:#000')?'#000000':'#ffffff'));
+    const bw=num(raw.bw,0,8,mode==='outline'?1:0), sh=num(raw.sh,0,40,0);
+    const align=['left','center','right'].includes(raw.ja)?raw.ja:'center';
+    const effect=['pulse','shake','glow'].includes(raw.fx)?raw.fx:'none';
+    return {effect,style:`--psc-bg:${mode==='outline'?'transparent':mode==='glass'?bg+'59':bg};--psc-text:${fg};--psc-radius:${num(raw.rad,0,48,24)}px;--psc-border:${bw}px;--psc-border-color:${c(raw.bc,bg)};--psc-shadow:0 ${Math.round(sh/3)}px ${sh}px ${sh?c(raw.shc,'#000000')+'55':'transparent'};--psc-width:${num(raw.w,40,100,100)}%;--psc-opacity:${num(raw.op,20,100,100)/100};--psc-align:${align==='left'?'flex-start':align==='right'?'flex-end':'center'}`};
+  }
+  function profile(shop,links,scope,hasLinks,accent,design={},text) {
     if (shop?.enabled === false) return links;
     const products = (shop?.products || []).filter(valid);
     if (!products.length) return links;
+    // Old product-grid settings never affect the fixed catalogue.
+    const d=design?.preview||{}, styled=previewStyle(d,accent,text);
     const about = shop.about?.trim();
-    const active = !hasLinks || shop.first ? 'Shop' : 'Links';
-    const views = [...(hasLinks?['Links']:[]),'Shop',...(about?['About']:[])];
-    return `<div class="ps-store" style="${colors(accent)}">
+    const active = shop.first ? 'Shop' : 'Links';
+    const views = ['Links','Shop',...(about?['About']:[])];
+    const target=scope+'-view-Shop';
+    const cover=products.slice(0,3);
+    const showcase=`<div class="ps-showcase-wrap"><label class="ps-showcase ps-showcase-${styled.effect}" data-open="shop-card" for="${target}" style="${styled.style}" aria-label="Open shop, ${products.length} products"><span class="ps-showcase-photos" style="--psc-columns:${cover.length}">${cover.map((p,i)=>`<span class="ps-showcase-photo" style="background-image:var(--psc-photo-${i})" role="img" aria-label="${esc(p.title)}"></span>`).join('')}</span><strong>Shop our work</strong><small>${products.length} ${products.length===1?'Product':'Products'}</small></label></div>`;
+    const storeStyle=colors(accent)+';'+cover.map((p,i)=>`--psc-photo-${i}:url('${photos(p)[0].src}')`).join(';');
+    return `<div class="ps-store" style="${storeStyle}">
       <div class="ps-tabs" role="radiogroup" aria-label="Profile sections">${views.map(name=>
-        `<label class="ps-view-${name}"><input type="radio" name="${scope}" ${active===name?'checked':''}><span>${name}</span></label>`).join('')}</div>
-      ${hasLinks?`<div class="ps-links">${links}</div>`:''}
+        `<label class="ps-view-${name}"><input type="radio" id="${scope}-view-${name}" name="${scope}" ${active===name?'checked':''}><span>${name==='Links'?'Home':name}</span></label>`).join('')}</div>
+      <div class="ps-links">${d.position==='top'?showcase:''}${hasLinks?links:''}${d.position==='top'?'':showcase}</div>
       <div class="ps-catalog"><div class="ps-count"><strong>Shop</strong><small>${products.length} product${products.length===1?'':'s'}</small></div>
-      <div class="ps-products">${products.map((item,i)=>card(item,scope+'-item-'+i)).join('')}</div></div>
+      <div class="ps-products">${products.map((item,i)=>card(item,scope+'-item-'+i,i<3?i:null)).join('')}</div></div>
       ${about?`<div class="ps-about">${esc(about)}</div>`:''}
     </div>`;
   }

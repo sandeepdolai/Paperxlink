@@ -26,6 +26,7 @@ function dashboardKey(k){return k==='x'?'twitter':k}
 function applyD(rec,old,force){
  const d=rec.dashboard,e=rec.editor;
  const changed=k=>force||!same(d[k],old[k]);
+ if(changed('shopCard')&&obj(d.shopCard))e.shopCard=copy(d.shopCard);
  if(changed('name'))e.name=d.name;
  if(changed('bio'))e.bio=d.bio;
  if(changed('avatar'))e.image=safeImage(d.avatar);
@@ -64,6 +65,7 @@ function applyD(rec,old,force){
 function applyE(rec,old,force){
  const e=rec.editor,d=rec.dashboard;
  const changed=k=>force||!same(e[k],old[k]);
+ if(changed('shopCard')){if(obj(e.shopCard))d.shopCard=copy(e.shopCard);else delete d.shopCard;}
  if(changed('name'))d.name=e.name;
  if(changed('bio'))d.bio=e.bio;
  if(changed('image'))d.avatar=safeImage(e.image);

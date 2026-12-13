@@ -108,3 +108,17 @@ test('digital listings can be shown without payment fields and have no dead purc
   assert.doesNotMatch(env.PaperStishShop.manager(),/See how Shop works|ps-samples|Start earning/);
   assert.match(env.PaperStishShop.manager(),/data-shop-op="visibility"[^>]*aria-checked="true"/);
  });
+
+ test('home showcase displays first three covers and complete count without changing catalogue',()=>{
+ const items=Array.from({length:5},(_,i)=>({...visible,title:'Product '+i}));
+ const markup=env.PaperStishShop.profile({products:items},'Links here','ps-store',true,'#ffffff',{preview:{bg:'#d5aa97',tx:'#ffffff',rad:24,w:80,op:90,mode:'solid'}});
+ assert.match(markup,/for="ps-store-view-Shop"/);
+ assert.match(markup,/id="ps-store-view-Shop"/);
+ assert.match(markup,/5 Products/);
+ assert.equal((markup.match(/class="ps-showcase-photo"/g)||[]).length,3);
+ assert.equal((markup.match(/class="ps-item"/g)||[]).length,5);
+ assert.match(markup,/--psc-bg:#d5aa97/);
+ assert.match(markup,/--psc-width:80%/);
+ assert.match(markup,/--psc-opacity:0.9/);
+ assert.doesNotMatch(env.PaperStishShop.profile({products:items},'Links','ps-store',true,'#ffffff',{preview:{bg:'red;display:none'}}),/red;display:none/);
+ });
