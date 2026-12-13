@@ -85,3 +85,15 @@ test('profile designs follow product IDs and never accept arbitrary CSS from dra
   assert.match(first,/Buy now ↗/);
   assert.doesNotMatch(markup,/evil|legacy-0|legacy-1/);
 });
+
+test('digital listings can be shown without payment fields and have no dead purchase action',()=>{
+  for (const url of ['',undefined]) for (const price of [0,12]) {
+    const item={...visible,url,price,inside:'Sample pages',digitalCta:'Purchase',dodoProductId:'private-code'};
+    const markup=view([item]);
+    assert.match(markup,/View details/);
+    assert.match(markup,/Sample pages/);
+    assert.doesNotMatch(markup,/ps-checkout|href=|Buy now|Get download|Purchase|private-code/);
+    assert.equal(view([{...item,hidden:true}]),'Links here');
+    assert.equal(view([{...item,kind:'external'}]),'Links here');
+  }
+});

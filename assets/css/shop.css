@@ -187,9 +187,8 @@ body[data-screen=editor]:has(#panelBody .ps-manager) .workspace { background:#f6
 .ps-inclusion-list { display:grid; gap:8px; margin-top:6px }
 .ps-inclusion-list input { flex:1; font-size:13px!important }
 .ps-inclusion-list button { flex:none; height:32px; width:32px; border-radius:50%; background:#eaeae8; font-size:16px }
-.ps-checkout-link { font-size:12px; color:#4b4e47 }
-.ps-checkout-link summary { cursor:pointer; font-weight:600 }
-.ps-checkout-link input { margin:6px 0 }
+.ps-brand-row:has(>label[hidden]) { grid-template-columns:minmax(0,1fr) }
+.ps-item-sheet:not(:has(.ps-checkout)) .ps-copy { padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)) }
 .ps-product-editor .ps-toggle { flex:none; position:relative; display:flex; align-items:center; width:42px; height:24px }
 .ps-first small { display:block }
 .ps-confirm { display:grid; padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px)); border-top:1px solid #e5e5e2; border-bottom:none; grid-template-columns:1fr; gap:0 }

@@ -16,7 +16,8 @@ globalThis.PaperStishShop = (() => {
     return new Intl.NumberFormat('en', {style:'currency', currency:item.currency}).format(item.price);
   }
   function valid(item) {
-    return item && !item.hidden && item.title?.trim() && destination(item.url) &&
+    return item && !item.hidden && item.title?.trim() &&
+      ((item.kind==='digital' && !item.url) || destination(item.url)) &&
       ['digital','external'].includes(item.kind) && currencies.includes(item.currency) &&
       Number.isFinite(item.price) && item.price >= 0 && photos(item).length;
   }
@@ -73,8 +74,8 @@ globalThis.PaperStishShop = (() => {
         </div>
         <div class="ps-copy"><span class="ps-kind">${kind}</span><h3>${title}</h3><strong>${money}${was}</strong>
         ${item.description?`<p>${esc(item.description)}</p>`:''}${extra}</div>
-        <div class="ps-checkout"><a href="${esc(url.href)}" rel="noopener noreferrer nofollow ugc" target="_blank" aria-label="${action} · ${title}">${action} ↗</a>
-          <small>Opens ${esc(url.hostname)}</small></div>
+        ${url?`<div class="ps-checkout"><a href="${esc(url.href)}" rel="noopener noreferrer nofollow ugc" target="_blank" aria-label="${action} · ${title}">${action} ↗</a>
+          <small>Opens ${esc(url.hostname)}</small></div>` : ''}
       </section></article>`;
   }
   function buttonInk(raw) {
@@ -136,7 +137,7 @@ globalThis.PaperStishShop = (() => {
         </div>
         <h2>Start earning from your Shop</h2>
         <p>Add digital products or items you recommend to earn when people buy. Publish when you're ready. <button type="button" data-shop-op="help" aria-expanded="false">See how Shop works</button></p>
-        <p class="ps-instructions" hidden>Add a photo, price and product link. Turn on the items you want to show. Save your draft, then publish from My Page. Changes stay private until you publish again.</p>
+        <p class="ps-instructions" hidden>Add a photo and a price. For an external product, include the store link. Turn on the items you want to show. Save your draft, then publish from My Page. Changes stay private until you publish again.</p>
         <button type="button" data-shop-op="add"><span aria-hidden="true">＋</span> Add</button>
       </div>
       <strong class="ps-list-title">Your products (${items.length})</strong>
@@ -177,7 +178,6 @@ globalThis.PaperStishShop = (() => {
       const product = items[index];
       if (!product) return;
       if (op==='toggle') {
-        if (product.hidden && !destination(product.url)) return edit(items,index,changed,true);
         product.hidden=!product.hidden;
         draft.shop=shop;
         button.setAttribute('aria-checked',String(!product.hidden));
@@ -186,6 +186,12 @@ globalThis.PaperStishShop = (() => {
       if (op==='duplicate') {
         const copy=structuredClone(product);
         copy.id=crypto.randomUUID();
+        // A new digital listing must never sell another product by mistake.
+        if (copy.kind==='digital') {
+          delete copy.url;
+          delete copy.dodoProductId;
+          delete copy.digitalCta;
+        }
         copy.title=copy.title.slice(0,93)+' (Copy)';
         copy.hidden=true;
         items.splice(index+1,0,copy);
@@ -197,8 +203,10 @@ globalThis.PaperStishShop = (() => {
       changed(next);
     };
   }
-  function edit(items,index,render,activate=false) {
+  function edit(items,index,render) {
     const current = items[index], item = current || {kind:'digital',currency:items[0]?.currency||'USD'};
+    // Keep a working destination on the original listing only, never on type changes.
+    const existingLink = current?.kind==='digital' ? destination(current.url) : null;
     const gallery = photos(item);
     const dialog = document.createElement('dialog');
     dialog.className = 'ps-product-editor';
@@ -233,24 +241,16 @@ globalThis.PaperStishShop = (() => {
       </div>
       <fieldset class="ps-form-block ps-digital-fields">
         <div class="ps-photo-title">
-          <b>Digital file &amp; delivery</b>
-          <label class="ps-file-pick">Upload file<input name="digitalFile" type="file" aria-describedby="ps-file-note"></label>
+          <b>File details</b>
+          <label class="ps-file-pick">Read from file<input name="digitalFile" type="file" aria-describedby="ps-file-note"></label>
         </div>
         <input name="fileInfo" aria-label="File details" maxlength="300" placeholder="PDF (32 MB)" value="${esc(item.fileInfo)}">
-        <small id="ps-file-note" aria-live="polite">Only file details are saved. Your store delivers the file.</small>
+        <small id="ps-file-note" aria-live="polite">Only the format and size are saved. The file stays on your device.</small>
         <div class="ps-inclusions">
           <div class="ps-photo-title"><span>What's inside</span><button type="button" class="ps-add-item">+ Add item</button></div>
           <input name="insideHeading" aria-label="Included items heading" maxlength="60" placeholder="Section title (optional)" value="${esc(item.insideHeading)}">
           <div class="ps-inclusion-list"></div>
         </div>
-        <label>Payment Product ID (Dodo Payments)
-          <input name="productID" maxlength="120" placeholder="pdt_paperstish_01 (optional)" value="${esc(item.dodoProductId)}">
-        </label>
-        <details class="ps-checkout-link">
-          <summary>Checkout link · Required to publish</summary>
-          <input name="checkout" type="text" inputmode="url" maxlength="2048" placeholder="https://" aria-label="Public checkout link" value="${esc(item.kind==='digital'?item.url:'')}">
-          <small>Use your public checkout page. Never paste a private download link.</small>
-        </details>
       </fieldset>
       <fieldset class="ps-form-block ps-external-fields">
         <label>Product link URL<input required type="url" name="url" maxlength="2048" placeholder="https://yourstore.com/products/item" value="${esc(item.kind==='external'?item.url:'')}"></label>
@@ -258,7 +258,7 @@ globalThis.PaperStishShop = (() => {
       </fieldset>
       <div class="ps-first ps-form-block">
         <div><b>Publish to Shop</b><small id="ps-visibility-note">Visible when you publish your profile</small></div>
-        <button type="button" class="ps-toggle" role="switch" aria-label="Publish to Shop" aria-describedby="ps-visibility-note" aria-checked="${activate||!item.hidden}"></button>
+        <button type="button" class="ps-toggle" role="switch" aria-label="Publish to Shop" aria-describedby="ps-visibility-note" aria-checked="${!item.hidden}"></button>
       </div>
       </div>
       <div class="ps-confirm"><div role="alert"></div><button type="submit">${current?'Save changes':'Add to Shop'}</button></div>
@@ -271,14 +271,15 @@ globalThis.PaperStishShop = (() => {
     const visibility=form.querySelector('[role=switch]');
     const isVisible=()=>visibility.getAttribute('aria-checked')==='true';
     function updateVisibility() {
-      dialog.querySelector('#ps-visibility-note').textContent=isVisible()?'Visible when you publish your profile':'Hidden from your public profile';
+      const listingOnly=fields.kind.value==='digital'&&!existingLink;
+      dialog.querySelector('#ps-visibility-note').textContent=!isVisible()?'Hidden from your public profile':
+        listingOnly?'Visitors can view this product. Purchasing and downloads are unavailable.':'Visible when you publish your profile';
     }
     visibility.onclick=()=>{
       visibility.setAttribute('aria-checked',String(!isVisible()));
       updateVisibility();
       showError('');
     };
-    updateVisibility();
     function buttonHints() {
       const digital=fields.kind.value==='digital';
       fields.cardLabel.placeholder=digital?'View details':'View product';
@@ -292,14 +293,16 @@ globalThis.PaperStishShop = (() => {
       previousKind=fields.kind.value;
       fields.cta.value=labels[previousKind];
       buttonHints();
+      updateVisibility();
       const digital = fields.kind.value==='digital';
+      fields.cta.disabled=fields.cta.parentElement.hidden=digital&&!existingLink;
       for (const [name,hide] of [['digital',!digital],['external',digital]]) {
         const group=form.querySelector('.ps-'+name+'-fields');
         group.hidden=group.disabled=hide;
       }
       showError('');
     }
-    // The reference picker supplies listing metadata only. Do not expose a file
+    // The picker supplies listing metadata only. Do not expose a file
     // name, its contents, or an object URL in the public profile snapshot.
     fields.digitalFile.onchange=()=>{
       const file=fields.digitalFile.files[0];
@@ -307,7 +310,7 @@ globalThis.PaperStishShop = (() => {
       const format=file.name.match(/\.([a-z0-9]{1,12})$/i)?.[1].toUpperCase() || 'File';
       const size=file.size>=1048576?(file.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(file.size/1024))+' KB';
       fields.fileInfo.value=format+' ('+size+')';
-      dialog.querySelector('#ps-file-note').textContent='File details filled in. The file stays on your device. Your store handles delivery.';
+      dialog.querySelector('#ps-file-note').textContent='File details filled in. The file stays on your device.';
       fields.digitalFile.value='';
     };
     const list=form.querySelector('.ps-inclusion-list');
@@ -402,13 +405,12 @@ globalThis.PaperStishShop = (() => {
       e.preventDefault();
       if (upload.disabled) return;
       const digital=fields.kind.value==='digital';
-      const raw=(digital?fields.checkout:fields.url).value.trim();
-      const url=destination(raw), title=fields.title.value.trim();
+      const url=digital?existingLink:destination(fields.url.value.trim());
+      const title=fields.title.value.trim();
       if (!title) return showError('Enter a product name.');
-      if (!url && (raw || isVisible() || !digital)) {
-        if (digital) form.querySelector('.ps-checkout-link').open=true;
-        (digital?fields.checkout:fields.url).focus();
-        return showError(!raw && digital?'Add a public checkout link or turn off Publish to Shop to save a draft.':'Use a public HTTPS link without a username or password.');
+      if (!digital && !url) {
+        fields.url.focus();
+        return showError('Use a public HTTPS link without a username or password.');
       }
       if (!gallery.length) return showError('Choose a cover photo.');
       const original=fields.original.valueAsNumber;
@@ -417,11 +419,13 @@ globalThis.PaperStishShop = (() => {
       const inside=Array.from(list.querySelectorAll('input'),input=>input.value.trim()).filter(Boolean).join('\n');
       if (digital && inside.length>1200) return showError('Keep the included items under 1,200 characters in total.');
       const extra=digital
-        ? {fileInfo:fields.fileInfo.value.trim(),inside,insideHeading:fields.insideHeading.value.trim(),dodoProductId:fields.productID.value.trim()}
+        ? {fileInfo:fields.fileInfo.value.trim(),inside,insideHeading:fields.insideHeading.value.trim(),
+           ...(current?.kind==='digital'&&current.dodoProductId?{dodoProductId:current.dodoProductId}:{})}
         : {brand:fields.brand.value.trim()};
-      const product={...extra,id:current?.id||crypto.randomUUID(),cardLabel:fields.cardLabel.value.trim(),[digital?'digitalCta':'cta']:fields.cta.value.trim(),
+      const product={...extra,id:current?.id||crypto.randomUUID(),cardLabel:fields.cardLabel.value.trim(),
+        ...(url?{url:url.href,[digital?'digitalCta':'cta']:fields.cta.value.trim()}:{}),
         badge:fields.badge.value.trim(),original:Number.isFinite(original)?original:null,title,kind:fields.kind.value,price:fields.price.valueAsNumber,currency:fields.currency.value,
-        description:fields.description.value.trim(),url:url?.href || '',hidden:!isVisible(),photos:gallery};
+        description:fields.description.value.trim(),hidden:!isVisible(),photos:gallery};
       if (current) items[index]=product; else items.push(product);
       dialog.close();
       render(current?index:items.length-1);
@@ -433,11 +437,6 @@ globalThis.PaperStishShop = (() => {
     dialog.querySelector('.ps-dismiss').onclick=()=>dialog.close();
     dialog.onclose=()=>dialog.remove();
     updateType();draw();dialog.showModal();
-    if (activate) {
-      form.querySelector('.ps-checkout-link').open=true;
-      fields.checkout.focus();
-      showError('Add a public checkout link to show this product.');
-    }
   }
   return {manager,bind,profile,visibleItems,buttonInk};
 })();
