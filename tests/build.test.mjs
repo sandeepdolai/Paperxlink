@@ -20,7 +20,7 @@ test('all three entry points have valid local stylesheet and script references',
   const refs=[...html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)].map(m=>m[1]);
   assert.ok(refs.some(x=>x.endsWith('.js')));
   assert.ok(refs.some(x=>x.endsWith('.css')));
-  for(const ref of refs.filter(local))await exists(path.resolve(dist,path.dirname(page),ref));
+  for(const ref of refs.filter(local))await exists(path.resolve(dist,path.dirname(page),ref.split(/[?#]/,1)[0]));
  }
 });
 test('CSS image resources resolve relative to stylesheets',async()=>{
