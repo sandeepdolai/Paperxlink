@@ -256,12 +256,9 @@
         style.rel = 'stylesheet';
         style.href = 'assets/css/draft-conflicts.css';
         document.head.append(style);
-        await Promise.all([loadScript('assets/js/draft-assets.js'), loadScript('assets/js/draft-conflicts.js')]);
-        const makeAssets = () => createPaperStishDraftAssets((name, options) => {
-          const path = (options?.method === 'POST' ? '/storage/v1/object/' : '/storage/v1/object/authenticated/') +
-            'draft-assets/' + owner + '/' + name;
-          return authorizedFetch(path, options);
-        }, name => rpc('draft_asset_upload_name', {p_base: name}));
+        await Promise.all([loadScript('assets/js/draft-assets.js'), loadScript('assets/js/draft-conflicts.js'), loadScript('assets/js/draft-storage-transport.js')]);
+        const draftTransport = createPaperStishDraftTransport(owner,authorizedFetch);
+        const makeAssets = () => createPaperStishDraftAssets(draftTransport.request, name => rpc('draft_asset_upload_name', {p_base: name}));
         let assets = makeAssets();
         async function readLatest(reader = assets) {
           const rows = await request(profileId
