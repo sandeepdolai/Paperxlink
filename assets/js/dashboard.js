@@ -475,6 +475,34 @@ function psAccountIdentity(){
  }
  retry.onclick=load;void load();
 }
+// Display password controls only when the current verified session used a password.
+async function psSignInMethod(body,user,auth){
+ const providers=Array.isArray(user.app_metadata?.providers)?user.app_metadata.providers:[];
+ const names=providers.map(p=>p==='google'?'Google':p==='apple'?'Apple':p==='email'?'Email':p);
+ const box=document.createElement('section');box.className='ps-account-identity';box.setAttribute('data-signin-method','');
+ box.innerHTML='<h2>Sign-in method</h2><p data-method-summary role="status">Checking your sign-in method…</p>';
+ body.insertBefore(box,body.querySelector('[data-security-controls]'));
+ const summary=box.querySelector('[data-method-summary]');
+ try{
+  const {data,error}=await auth.mfa.getAuthenticatorAssuranceLevel();
+  if(error)throw error;
+  if(!box.isConnected)return;
+  const methods=(data?.currentAuthenticationMethods||[]).map(m=>typeof m==='string'?m:m.method);
+  if(methods.includes('password')&&providers.includes('email')){
+   summary.textContent='Email and password';
+   const button=document.createElement('button');button.type='button';button.className='ps-account-action';button.textContent='Reset password';button.setAttribute('data-password-reset','');
+   const detail=document.createElement('div');detail.hidden=true;
+   detail.innerHTML='<p>To reset your password, sign out, open Log in and select Forgot password? Your account email will receive a verification code.</p><button type="button" class="ps-account-action" data-ps-page="signout">Sign out to reset password</button><button type="button" class="ps-account-action" data-reset-cancel>Cancel</button>';
+   button.onclick=()=>{detail.hidden=false;button.hidden=true;detail.querySelector('button').focus()};
+   detail.querySelector('[data-reset-cancel]').onclick=()=>{detail.hidden=true;button.hidden=false;button.focus()};
+   box.append(button,detail);
+  }else if(methods.includes('oauth')&&providers.some(p=>p==='google'||p==='apple')){
+   summary.textContent=names.filter(n=>n==='Google'||n==='Apple').join(' / ')+' — no separate PaperStish password required.';
+  }else if(methods.some(m=>['otp','magiclink','email/signup'].includes(m))){
+   summary.textContent='Email verification code — no password required.';
+  }else{summary.textContent=(names.join(', ')||'Sign-in method unavailable')+'. Password settings are available after signing in with a password.'}
+ }catch{if(box.isConnected)summary.textContent='Could not verify your sign-in method. Reopen Security to retry.'}
+}
 function psSecurity(){
  psHead('Security','shield','Settings','settings-detail',false);
  const body=$('#panelBody'),cloud=window.PaperStishCloud;
@@ -483,7 +511,7 @@ function psSecurity(){
  const status=body.querySelector('[data-security-status]'),info=body.querySelector('[data-security-info]'),controls=body.querySelector('[data-security-controls]'),retry=body.querySelector('[data-security-retry]'),result=body.querySelector('[data-security-result]'),confirm=body.querySelector('[data-security-confirm]'),revoke=body.querySelector('[data-security-revoke]'),start=body.querySelector('[data-security-others]'),cancel=body.querySelector('[data-security-cancel]');
  let busy=false;
  async function load(){retry.hidden=true;info.hidden=true;controls.hidden=true;status.hidden=false;status.textContent='Checking your account…';
-  try{const user=await psVerifiedUser();if(!status.isConnected)return;const date=user.last_sign_in_at?new Date(user.last_sign_in_at):null;const last=date&&!isNaN(date.getTime())?date.toLocaleString():'Not available';info.innerHTML=[['Session','Signed in'],['Email verification',user.email_confirmed_at?'Verified':'Not verified'],['Last sign-in',last]].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');info.hidden=false;controls.hidden=false;status.hidden=true}
+  try{const user=await psVerifiedUser();if(!status.isConnected)return;const date=user.last_sign_in_at?new Date(user.last_sign_in_at):null;const last=date&&!isNaN(date.getTime())?date.toLocaleString():'Not available';info.innerHTML=[['Session','Signed in'],['Email verification',user.email_confirmed_at?'Verified':'Not verified'],['Last sign-in',last]].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');info.hidden=false;controls.hidden=false;status.hidden=true;void psSignInMethod(body,user,cloud.auth)}
   catch{if(status.isConnected){status.textContent='Could not verify your account. Retry when connected.';retry.hidden=false}}
  }
  retry.onclick=load;start.onclick=()=>{result.hidden=true;confirm.hidden=false;start.hidden=true;revoke.focus()};cancel.onclick=()=>{confirm.hidden=true;start.hidden=false;start.focus()};
