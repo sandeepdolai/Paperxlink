@@ -518,7 +518,40 @@ function psSecurity(){
  revoke.onclick=async()=>{if(busy)return;busy=true;revoke.disabled=cancel.disabled=true;result.hidden=true;try{await psVerifiedUser();const {error}=await cloud.auth.signOut({scope:'others'});if(error)throw error;confirm.hidden=true;start.hidden=false;result.textContent='Other sessions have been revoked. This session is still active.'}catch{result.textContent='Could not sign out other sessions. Try again.'}finally{busy=false;revoke.disabled=cancel.disabled=false;result.hidden=false}};
  void load();
 }
-function psDetail(k){if(k==='security')return psSecurity();if(k==='subscription')return psSubscription();if(k==='subscription-info')return psSubscriptionInfo();if(k==='profiles')return psProfiles();if(k==='manage-profile')return psManageProfile();if(k==='profile-operation')return psManageOperation();if(k==='create-profile')return psCreateProfile();let [title,i]=psSettingsPages[k]||['Settings','gear'];psHead(title,i,'Settings','settings-detail',false);let h='';const msg={security:window.PaperStishCloud?'You are signed in to PaperStish.':'Authentication is not connected in this frontend.',qr:'A published page URL is needed before creating a shareable QR code.',embed:'Publish your page to obtain a working embed URL.',appearance:'Light is the current appearance.',language:'English is the currently available language.',support:'A support contact has not been configured.',privacy:'The production privacy policy has not been supplied.',terms:'The production terms of service have not been supplied.',signout:'There is no authenticated session in this local frontend.'};h=`<div class="ps-domain-card"><p class="ps-detailtext">${msg[k]||'Account settings'}</p></div>`;if(k==='settings-menu')h=psGroup('Settings',psRow('Account Details','user','profile')+psRow('Custom Domain','link','domain'));$('#panelBody').innerHTML=h}
+function psQR(){
+ psHead('QR Code','qr','Settings','settings-detail',false);
+ const body=$('#panelBody'),api=window.PaperStishCloud?.publication;
+ body.innerHTML='<section class="ps-qr-page" aria-label="Profile QR code"><div class="ps-qr-card"><div class="ps-qr-preview" data-qr-preview hidden></div><h2 data-qr-heading>Your profile QR code</h2><p data-qr-status role="status">Checking publication status…</p><a data-qr-link target="_blank" rel="noopener noreferrer" hidden></a></div><div class="ps-qr-actions" data-qr-actions hidden><button type="button" class="ps-qr-primary" data-qr-png>Download PNG</button><button type="button" class="ps-qr-secondary" data-qr-svg>Download SVG</button><button type="button" class="ps-qr-secondary" data-qr-copy>Copy link</button></div><button type="button" class="ps-qr-primary" data-qr-publish hidden>Publish your profile</button><button type="button" class="ps-qr-secondary" data-qr-refresh hidden>Refresh status</button><p data-qr-feedback role="status"></p></section>';
+ const root=body.querySelector('.ps-qr-page'),find=s=>root.querySelector(s),preview=find('[data-qr-preview]'),status=find('[data-qr-status]'),link=find('[data-qr-link]'),actions=find('[data-qr-actions]'),publish=find('[data-qr-publish]'),refresh=find('[data-qr-refresh]'),feedback=find('[data-qr-feedback]');
+ let cells=null,url='',slug='',generation=0;
+ function reset(){cells=null;url='';slug='';preview.replaceChildren();preview.hidden=true;actions.hidden=true;link.hidden=true;link.removeAttribute('href');link.textContent='';publish.hidden=true;feedback.textContent=''}
+ async function load(){
+  const token=++generation;reset();refresh.hidden=true;
+  if(!api||!window.paperStishConfig?.cleanRoutes){status.textContent='Sign in on the hosted PaperStish website to generate a QR code for your published profile.';return}
+  status.textContent='Checking publication status…';
+  try{
+   const current=await api.status();if(!root.isConnected||token!==generation)return;
+   refresh.hidden=false;
+   if(!current){status.textContent='Your profile is private. Publish it before creating a shareable QR code.';publish.hidden=false;return}
+   if(typeof current.username!=='string'||!/^[a-z0-9_-]{3,30}$/.test(current.username))throw Error('Invalid published username');
+   slug=current.username;url=location.origin+'/'+slug;cells=PaperStishQR.matrix(url);
+   preview.innerHTML=PaperStishQR.svg(cells);preview.setAttribute('role','img');preview.setAttribute('aria-label','QR code for '+url);preview.hidden=false;
+   link.href=url;link.textContent=url;link.hidden=false;actions.hidden=false;status.textContent='Scan to open your published profile.';
+  }catch(error){if(!root.isConnected||token!==generation)return;reset();refresh.hidden=false;status.textContent='Could not load your published profile. Refresh status to try again.'}
+ }
+ function download(blob,extension){
+  const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download='paperstish-'+slug+'-qr.'+extension;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);
+ }
+ find('[data-qr-svg]').onclick=()=>{if(cells){download(new Blob([PaperStishQR.svg(cells)],{type:'image/svg+xml'}),'svg');feedback.textContent='SVG ready.'}};
+ find('[data-qr-png]').onclick=()=>{
+  if(!cells)return;const token=generation;
+  try{PaperStishQR.canvas(cells).toBlob(blob=>{if(!root.isConnected||token!==generation)return;if(!blob){feedback.textContent='Could not create PNG. Try again.';return}download(blob,'png');feedback.textContent='PNG ready.'},'image/png')}catch{feedback.textContent='Could not create PNG. Try again.'}
+ };
+ find('[data-qr-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(url);feedback.textContent='Link copied.'}catch{feedback.textContent='Select the public link above to copy it.'}};
+ publish.onclick=()=>{if(dashboardDirty()){notify('Save your changes before publishing.');return}location.href='/home/editor?publish=1'};
+ refresh.onclick=load;void load();
+}
+function psDetail(k){if(k==='qr')return psQR();if(k==='security')return psSecurity();if(k==='subscription')return psSubscription();if(k==='subscription-info')return psSubscriptionInfo();if(k==='profiles')return psProfiles();if(k==='manage-profile')return psManageProfile();if(k==='profile-operation')return psManageOperation();if(k==='create-profile')return psCreateProfile();let [title,i]=psSettingsPages[k]||['Settings','gear'];psHead(title,i,'Settings','settings-detail',false);let h='';const msg={security:window.PaperStishCloud?'You are signed in to PaperStish.':'Authentication is not connected in this frontend.',qr:'A published page URL is needed before creating a shareable QR code.',embed:'Publish your page to obtain a working embed URL.',appearance:'Light is the current appearance.',language:'English is the currently available language.',support:'A support contact has not been configured.',privacy:'The production privacy policy has not been supplied.',terms:'The production terms of service have not been supplied.',signout:'There is no authenticated session in this local frontend.'};h=`<div class="ps-domain-card"><p class="ps-detailtext">${msg[k]||'Account settings'}</p></div>`;if(k==='settings-menu')h=psGroup('Settings',psRow('Account Details','user','profile')+psRow('Custom Domain','link','domain'));$('#panelBody').innerHTML=h}
 renderPanel=function(){if(section==='account')return psSettings();if(section==='domain')return psDomain();if(section==='domain-next')return psDomainNext();if(section?.startsWith('ps-'))return psDetail(section.slice(3));return psPreviousRender()};
 displayScreen=function(mode){psPreviousDisplay(mode);document.body.dataset.psSpecial=mode==='main'&&currentView==='Analytics'?'analytics':mode==='editor'?(section?.startsWith('ps-')?'settings-detail':section||''):''};
 document.addEventListener('input',e=>{if(e.target.id==='psDomainName')psConfig.domain=e.target.value});document.addEventListener('change',e=>{if(e.target.id==='psProvider'){psConfig.provider=e.target.value;psConfig.method='automatic';psStore();psDomain()}});

@@ -265,6 +265,14 @@ def check_dashboard(page, label, check, out):
     check(label+' choose and save 3D avatar',choose_portrait)
     check(label+' self-contained HTML export',export_html)
 
+    def qr_private():
+        page.locator('[data-nav="Account"]:visible').first.click()
+        page.get_by_role('button',name='QR Code',exact=True).click()
+        expect(page.locator('[data-qr-status]')).to_contain_text('Sign in on the hosted')
+        expect(page.locator('[data-qr-actions]')).not_to_be_visible()
+        return True
+    check(label+' private QR page',qr_private)
+
     def subscription_pages():
         page.locator('[data-nav="Account"]:visible').first.click()
         plans=page.get_by_role('button',name='Subscription',exact=True)

@@ -634,6 +634,10 @@ def main():
         page.locator('.pf-save').click()
         expect(page.locator('#panelTitle')).to_have_text('Settings')
         assert public_snapshot() is None
+        page.goto(base+'/home/settings/qr-code')
+        expect(page.locator('[data-qr-status]')).to_contain_text('Your profile is private')
+        expect(page.locator('[data-qr-actions]')).not_to_be_visible()
+        expect(page.locator('[data-qr-publish]')).to_be_visible()
         page.goto(base+'/home/my-page')
         page.locator('[data-action="publish"]:visible').first.click()
         expect(page).to_have_url(base+'/home/editor?publish=1')
@@ -647,6 +651,18 @@ def main():
         assert snapshot and 'Separate account' in snapshot['markup']
         assert set(snapshot)=={'markup','title','css','font','noindex'}
         assert 'id="sheet"' not in snapshot['markup'] and 'id="tb"' not in snapshot['markup']
+        page.goto(base+'/home/settings/qr-code')
+        expect(page.locator('[data-qr-link]')).to_have_attribute('href',base+'/'+slug)
+        expect(page.locator('[data-qr-preview] svg')).to_be_visible()
+        expect(page.locator('[data-qr-preview] svg')).to_have_attribute('viewBox','0 0 45 45')
+        for extension in ('png','svg'):
+            with page.expect_download() as download:
+                page.locator('[data-qr-'+extension+']').click()
+            item=download.value
+            assert item.suggested_filename=='paperstish-'+slug+'-qr.'+extension
+            data=item.path().read_bytes()
+            assert (data.startswith(b'\x89PNG\r\n\x1a\n') if extension=='png' else b'viewBox="0 0 45 45"' in data)
+        page.goto(base+'/home/editor?publish=1')
         # Ingest synthetic events only against the disposable local stack.
         token = 'local-analytics-fixture'
         subprocess.run(['docker','exec','-i','supabase_db_paperstish','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1'],
@@ -684,6 +700,9 @@ def main():
         page.get_by_role('button',name='Unpublish profile',exact=True).click()
         expect(page.locator('#share-status')).to_contain_text('Your profile is private')
         assert public_snapshot() is None
+        page.goto(base+'/home/settings/qr-code')
+        expect(page.locator('[data-qr-status]')).to_contain_text('Your profile is private')
+        expect(page.locator('[data-qr-actions]')).not_to_be_visible()
         guest = browser.new_page()
         guest.goto(base + '/home/settings/subscription')
         expect(guest).to_have_url(base + '/login')
