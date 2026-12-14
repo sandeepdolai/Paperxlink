@@ -112,7 +112,13 @@ globalThis.fetch=async(url,init)=>{
 };
 assert.equal((await command(a,'check',{id:root.id})).state,'reserved');
 assert.equal((await rootVisit()).status,404);
+// A caller with no connection receives an empty result. The owner's row is unchanged.
+assert.equal(await command(b,'disconnect',{id:root.id}),null);
+assert.equal((await command(a,'status')).state,'reserved');
+const secondRoot=await command(b,'start',{root:true,hostname:apex});
 await command(b,'disconnect',{id:root.id},409);
+assert.equal((await command(a,'status')).id,root.id);
+await command(b,'disconnect',{id:secondRoot.id});
 rewrite=true;
 advance();
 assert.equal((await command(a,'check',{id:root.id})).state,'connected');
