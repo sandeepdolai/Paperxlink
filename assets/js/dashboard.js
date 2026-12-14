@@ -279,17 +279,115 @@ const psPreviousRender=renderPanel,psPreviousDisplay=displayScreen;
 paths.billingCard='<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>';
 paths.billingReceipt='<path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 4h6"/>';
 const psSettingsPages={subscription:['Subscription','billingCard'],'subscription-info':['Subscription Information','billingReceipt'],security:['Security','shield'],profiles:['My Profiles','layers'],'create-profile':['Create New Profile','plus'],qr:['QR Code','qr'],embed:['Embed','code'],appearance:['Appearance','moon'],language:['Language','globe'],support:['Help & Support','help'],privacy:['Privacy Policy','file'],terms:['Terms of Service','shield'],signout:['Sign Out','logout']};
-let psConfig={domain:'',method:'automatic',provider:'',record:'CNAME',scope:'root'},psNotifications=true;try{psConfig={...psConfig,...JSON.parse(localStorage.getItem(accountKey('paperstish-domain-draft'))||'{}')};psNotifications=localStorage.getItem(accountKey('paperstish-notifications'))!=='false'}catch{};
-function psStore(){try{localStorage.setItem(accountKey('paperstish-domain-draft'),JSON.stringify(psConfig));localStorage.setItem(accountKey('paperstish-notifications'),String(psNotifications))}catch{}}
+let psNotifications=true;try{psNotifications=localStorage.getItem(accountKey('paperstish-notifications'))!=='false'}catch{}
+function psStore(){try{localStorage.setItem(accountKey('paperstish-notifications'),String(psNotifications))}catch{}}
 function psHead(title,i,parent,mode,more=true){refHeading(title,i);$('#parentTitle').textContent=parent;$('#editor').dataset.reference=mode;if(!more)$('#editor .ref-more')?.remove()}
 function psRow(label,i,key,tail=''){return `<button class="ps-settings-row" data-ps-page="${key}">${icon(i)}<span>${label}</span>${tail}${icon('chevron')}</button>`}
 function psGroup(title,rows){return `<section class="ps-settings-group"><h2>${title}</h2><div class="ps-settings-list">${rows}</div></section>`}
 function psSettings(){psHead('Settings','gear','My Page','account');const more=$('#editor .ref-more'); if(more){more.removeAttribute('data-ref');more.setAttribute('data-ps-page','settings-menu');}$('#panelBody').innerHTML=`<div class="ps-settings-hero"><img src="${esc(PaperStishProject.avatar(state.avatar,state.name))}" alt=""><div><strong>${esc(state.name)}</strong><em>${esc(state.bio)}</em></div><button data-open="profile">${icon('edit')}Edit</button></div>`+psGroup('Account',psRow('Account Details','user','profile')+psRow('Security','shield','security')+psRow('Subscription','billingCard','subscription')+psRow('Subscription Information','billingReceipt','subscription-info')+psRow('My Profiles','layers','profiles')+psRow('Create New Profile','plus','create-profile'))+psGroup('Page',psRow('Custom Domain','link','domain')+psRow('QR Code','qr','qr')+psRow('Embed','code','embed'))+psGroup('App',`<div class="ps-settings-row">${icon('bell')}<span>Notifications</span><button class="ref-switch" role="switch" aria-label="Notifications" aria-checked="${psNotifications}" data-ps-notify></button></div>`+psRow('Appearance','moon','appearance','<span class="ps-settings-value">Light</span>')+psRow('Language','globe','language','<span class="ps-settings-value">English</span>'))+psGroup('Support',psRow('Help & Support','help','support')+psRow('Privacy Policy','file','privacy')+psRow('Terms of Service','shield','terms'))+`<button class="ps-signout" data-ps-page="signout">${icon('logout')}Sign Out</button>`}
-const psMethods=[['automatic','Automatic','bolt'],['manual','Manual DNS','server'],['nameservers','Nameservers','globe']];const psProviders=['Cloudflare','Hostinger','GoDaddy','Namecheap','Squarespace Domains','Other'];
-function psMethodHead(k,label,i){return `<button class="ps-domain-cardhead" data-ps-method="${k}" aria-pressed="${psConfig.method===k}"><span class="ps-iconbox">${icon(i)}</span>${label}${k==='nameservers'?'<small>Optional</small>':''}<span class="ps-radio ${psConfig.method===k?'on':''}">${psConfig.method===k?icon('check'):''}</span></button>`}
-function psDomain(){psHead('Custom Domain','link','Settings','domain',false);$('#panelBody').innerHTML=`<div class="ps-domain-hero"><label class="ps-address">${icon('lock')}<input id="psDomainName" aria-label="Domain name" placeholder="yourname.com" value="${esc(psConfig.domain)}" autocomplete="off" autocapitalize="none" spellcheck="false"></label></div><div class="ps-domain-tabs">${psMethods.map(([k,l])=>`<button data-ps-method="${k}" class="${psConfig.method===k?'on':''}" aria-pressed="${psConfig.method===k}">${l}${k==='nameservers'?'<small>Optional</small>':''}</button>`).join('')}</div><div class="ps-domain-card">${psMethodHead(...psMethods[0])}<select class="ps-provider" id="psProvider" aria-label="DNS provider"><option value="">Choose provider</option>${psProviders.map(p=>`<option ${p===psConfig.provider?'selected':''}>${p}</option>`).join('')}</select></div><div class="ps-domain-card">${psMethodHead(...psMethods[1])}<div class="ps-dns-types">${['CNAME','A / AAAA','ALIAS / ANAME'].map(r=>`<button class="${psConfig.method==='manual'&&psConfig.record===r?'on':''}" data-ps-record="${r}">${r}</button>`).join('')}</div><span class="ps-domain-hint">Depends on DNS provider</span></div><div class="ps-domain-card">${psMethodHead(...psMethods[2])}</div><div class="ps-domain-card ps-scope"><span>${icon('scope')}Domain scope</span><div class="ps-scope-tabs">${[['root','Root (@)'],['subdomain','Subdomain']].map(([k,l])=>`<button data-ps-scope="${k}" class="${psConfig.scope===k?'on':''}" aria-pressed="${psConfig.scope===k}">${l}</button>`).join('')}</div></div><button class="ps-domain-continue" data-ps-continue>Continue ${icon('arrow')}</button>`}
-function psDomainNext(){psHead('Custom Domain','link','Settings','domain-next',false);$('#panelBody').innerHTML=`<div class="ps-domain-hero"><div class="ps-address" style="justify-content:center">${icon('lock')}<span style="font:500 17px Arial;overflow-wrap:anywhere">${esc(psConfig.domain)}</span></div></div><div class="ps-domain-card"><strong>${esc(psMethods.find(m=>m[0]===psConfig.method)[1])}</strong><p class="ps-detailtext">${psConfig.method==='automatic'?esc(psConfig.provider):psConfig.method==='manual'?esc(psConfig.record):'Nameservers'} · ${psConfig.scope==='root'?'Root domain':'Subdomain'}</p><p class="ps-detailtext">Configuration saved locally. ${psConfig.method==='manual'?'DNS targets must be supplied by the hosting backend.':psConfig.method==='automatic'?'Provider authorization requires a backend integration.':'Nameserver delegation requires DNS hosting.'} This domain is not connected yet.</p></div><button class="ps-domain-continue" data-action="close">Back ${icon('back')}</button>`}
-
+// Custom domain panel
+let psDomainVersion=0;
+function psDomainNext(){return psDomain()}
+async function psDomainRequest(action,args={}){
+ const cloud=window.PaperStishCloud;
+ if(!cloud?.auth)throw Error('Sign in to PaperStish to manage your domain.');
+ const {data,error}=await cloud.auth.getSession();
+ if(error||!data.session||data.session.user.id!==cloud.owner)throw Error('Sign in again to manage this domain.');
+ const result=await fetch('/api/domains',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+  headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
+  body:JSON.stringify({action,profile:cloud.profileId||null,...args}),signal:AbortSignal.timeout(35000)});
+ const body=await result.json();
+ if(!result.ok)throw Error(body.error||'Please retry.');
+ return body.domain;
+}
+function psDomain(){
+ psHead('Custom Domain','link','Settings','domain',false);
+ const body=$('#panelBody'),version=++psDomainVersion;
+ body.innerHTML='<div data-domain-panel style="overflow-wrap:anywhere;padding-bottom:30px" aria-live="polite">Checking your domain…</div>';
+ const panel=body.firstElementChild;
+ let domain=null,busy=false,mode='www',input='',timer;
+ const current=()=>panel.isConnected&&version===psDomainVersion;
+ const action=(name,label)=>'<button type="button" class="ps-domain-continue" data-domain-action="'+name+'">'+label+'</button>';
+ const hint=text=>'<p class="ps-detailtext" style="line-height:1.45;margin:8px 0">'+text+'</p>';
+ const status='<div data-domain-error role="alert" style="margin:10px 0;font-size:14px"></div>';
+ const hero=content=>'<div class="ps-domain-hero" style="height:auto;min-height:96px;padding:16px 0;background:#f5f5f5"><label class="ps-address" style="background:#fff;color:#161616;width:90%;height:auto;min-height:48px;justify-content:center;padding:12px 16px;border:1px solid #dedede"><style>[data-domain-panel] #psDomainName{color:#161616}[data-domain-panel] #psDomainName::placeholder{color:#666}[data-domain-panel] button:disabled{opacity:.65}</style>'+icon('lock')+content+'</label></div>';
+ const card=(title,content)=>'<div class="ps-domain-card"><strong>'+title+'</strong>'+content+'</div>';
+ function entry(){
+  panel.innerHTML=hero('<input id="psDomainName" placeholder="'+(mode==='www'?'yourname.com':'links.yourname.com')+'" aria-label="Domain name" autocomplete="off" autocapitalize="none" inputmode="url" spellcheck="false" maxlength="250" value="'+esc(input)+'">')+
+   '<div class="ps-domain-tabs">'+[['www','www address'],['custom','Other subdomain']].map(([key,label])=>'<button type="button" data-domain-mode="'+key+'" aria-pressed="'+(key===mode)+'" class="'+(mode===key?'on':'')+'">'+label+'</button>').join('')+'</div>'+
+   card('Manual DNS',hint(mode==='www'?'Enter your domain, with or without www. Your public address will start with www.':'Enter the full address, such as links.yourname.com. Your main website stays where it is.')+
+   hint('Publish your profile first. You’ll need access to your domain’s DNS settings to add a TXT record and a CNAME.'))+
+   (mode==='www'?card('Visitors who skip www',hint('Once www is live, set up HTTPS forwarding at your domain provider. This step is optional and replaces the site at the root address.')):'')+
+   status+action('start','Continue '+icon('arrow'));
+ }
+ function record(type,name,value){
+  const line=(label,text)=>'<div style="margin-top:10px;font-size:13px">'+label+'<div style="display:flex;align-items:center;gap:8px"><code style="flex:1;min-width:0;font-size:14px;user-select:all">'+esc(text)+'</code><button type="button" style="min-height:40px;font-weight:600" aria-label="Copy '+type+' '+label+'" data-domain-copy="'+esc(text)+'">Copy</button></div></div>';
+  return card(type,line('Name',name)+line('Value',value));
+ }
+ function render(){
+  clearTimeout(timer);
+  if(!domain)return entry();
+  const d=domain,h=esc(d.hostname),active=d.state==='connected',pending=d.state==='pending',removing=d.state==='removing';
+  const title=removing?'Disconnecting':active?(d.username?'Connected':'Profile unpublished'):pending||d.reason==='txt'?'Verify ownership':d.reason==='dns'?'Check your DNS':'Waiting for DNS and HTTPS';
+  const message=removing?'Your profile has stopped serving on this address. Retry to finish removing the connection.':
+   active?(d.username?'This address shows @'+esc(d.username)+'. Keep both DNS records in place.':'Publish this profile again to show it here.'):
+   pending||d.reason==='txt'?'Add this TXT record at your DNS provider. Keep it in place so we can recheck ownership. DNS changes can take time.':
+   'Point the CNAME to PaperStish and turn off proxying. Check for conflicting records at this exact address. We’ll keep checking while HTTPS is issued.';
+  panel.innerHTML=hero('<span style="min-width:0;overflow-wrap:anywhere">'+h+'</span>')+
+   card(title,hint(message)+(active&&d.username?'<a href="https://'+h+'/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">View profile ↗</a>':''))+
+   (removing?'':(active?'<details><summary style="padding:12px 0;cursor:pointer">DNS records</summary>':'')+
+    record('TXT',d.txtName,d.txtValue)+(pending?'':record('CNAME',d.hostname,d.target))+
+    hint('If your provider adds the domain automatically, enter only the part before it. For example, use <b>_paperstish.www</b> and <b>www</b> for www.yourname.com.')+(active?'</details>':''))+
+   (active&&h.startsWith('www.')?card('Forward '+h.slice(4),hint('Optional. At your provider, set a permanent HTTPS redirect from <b>https://'+h.slice(4)+'</b> to <b>https://'+h+'</b>. Only do this if you want to replace the root website. Check both addresses after saving.')):'')+
+   status+action('check',removing?'Retry removal':pending?'Verify ownership':active?'Check connection':'Check DNS and HTTPS')+
+   (removing?'':'<button type="button" style="width:100%;min-height:48px;color:#b42318;font-weight:600" data-domain-action="disconnect">'+(pending?'Cancel setup':'Disconnect domain')+'</button>');
+  if(!active&&!pending&&!removing)timer=setTimeout(()=>{if(current()&&!busy&&!document.hidden)run('status')},30000);
+ }
+ async function run(name){
+  if(busy||!current())return;
+  const args={};
+  if(name==='start'){
+   const field=panel.querySelector('input');
+   input=field.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/?$/,'').replace(/\.$/,'');
+   args.hostname=mode==='www'&&!input.startsWith('www.')?'www.'+input:input;
+   if(!input||!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,63}$/.test(args.hostname)){
+    panel.querySelector('[role=alert]').textContent='Enter a valid domain without a path or port.';field.focus();return;
+   }
+  }
+  if(name==='disconnect'&&!confirm('Remove '+domain.hostname+' from this profile? You’ll also need to remove its DNS records at your provider.'))return;
+  if(domain)args.id=domain.id;
+  busy=true;
+  const button=panel.querySelector('[data-domain-action="'+name+'"]'),label=button?.innerHTML;
+  if(button)button.textContent='Checking…';
+  panel.querySelectorAll('button,input').forEach(el=>el.disabled=true);
+  try{
+   const result=await psDomainRequest(name,args);
+   if(!current())return;
+   domain=result;
+   render();
+   if(name==='disconnect'&&!domain)panel.querySelector('[role=alert]').textContent='Disconnected. Remove the DNS records at your provider.';
+   if(name==='check'&&domain?.state==='pending')panel.querySelector('[role=alert]').textContent='TXT record not found yet. Check the name and value, then try again in a few minutes.';
+  }catch(e){
+   if(!current())return;
+   const message=e instanceof TypeError||e.name==='TimeoutError'?'Could not connect. Please try again.':e.message;
+   if(!panel.querySelector('[role=alert]'))panel.innerHTML=status+action('status','Retry');
+   panel.querySelector('[role=alert]').textContent=message;
+   if(button)button.innerHTML=label;
+  }finally{busy=false;panel.querySelectorAll('button,input').forEach(el=>el.disabled=false)}
+ }
+ panel.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||busy)return;
+  const d=b.dataset;
+  if(d.domainMode){mode=d.domainMode;input=panel.querySelector('input').value;entry()}
+  if(d.domainAction)await run(d.domainAction);
+  if(d.domainCopy){
+   try{await navigator.clipboard.writeText(d.domainCopy);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}
+   catch{panel.querySelector('[role=alert]').textContent='Select the record text to copy it.'}
+  }
+ });
+ panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='psDomainName'){e.preventDefault();run('start')}});
+ run('status');
+}
 // Profile settings use the existing settings heading, navigation and typography.
 let psProfilesCache=null;
 function psProfiles(){
@@ -554,8 +652,7 @@ function psQR(){
 function psDetail(k){if(k==='qr')return psQR();if(k==='security')return psSecurity();if(k==='subscription')return psSubscription();if(k==='subscription-info')return psSubscriptionInfo();if(k==='profiles')return psProfiles();if(k==='manage-profile')return psManageProfile();if(k==='profile-operation')return psManageOperation();if(k==='create-profile')return psCreateProfile();let [title,i]=psSettingsPages[k]||['Settings','gear'];psHead(title,i,'Settings','settings-detail',false);let h='';const msg={security:window.PaperStishCloud?'You are signed in to PaperStish.':'Authentication is not connected in this frontend.',qr:'A published page URL is needed before creating a shareable QR code.',embed:'Publish your page to obtain a working embed URL.',appearance:'Light is the current appearance.',language:'English is the currently available language.',support:'A support contact has not been configured.',privacy:'The production privacy policy has not been supplied.',terms:'The production terms of service have not been supplied.',signout:'There is no authenticated session in this local frontend.'};h=`<div class="ps-domain-card"><p class="ps-detailtext">${msg[k]||'Account settings'}</p></div>`;if(k==='settings-menu')h=psGroup('Settings',psRow('Account Details','user','profile')+psRow('Custom Domain','link','domain'));$('#panelBody').innerHTML=h}
 renderPanel=function(){if(section==='account')return psSettings();if(section==='domain')return psDomain();if(section==='domain-next')return psDomainNext();if(section?.startsWith('ps-'))return psDetail(section.slice(3));return psPreviousRender()};
 displayScreen=function(mode){psPreviousDisplay(mode);document.body.dataset.psSpecial=mode==='main'&&currentView==='Analytics'?'analytics':mode==='editor'?(section?.startsWith('ps-')?'settings-detail':section||''):''};
-document.addEventListener('input',e=>{if(e.target.id==='psDomainName')psConfig.domain=e.target.value});document.addEventListener('change',e=>{if(e.target.id==='psProvider'){psConfig.provider=e.target.value;psConfig.method='automatic';psStore();psDomain()}});
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;let handled=true;if(d.psPage==='signout'&&window.PaperStishCloud){PaperStishCloud.auth.signOut({scope:'local'}).then(({error})=>{if(error)notify(error.message)})}else if(d.psPage){if(d.psPage==='subscription')psOpenSubscription();else if(['profile','domain'].includes(d.psPage))openPanel(d.psPage);else openPanel('ps-'+d.psPage)}else if(d.psNotify!==undefined){psNotifications=!psNotifications;psStore();psSettings()}else if(d.psMethod){psConfig.method=d.psMethod;psStore();psDomain()}else if(d.psRecord){psConfig.method='manual';psConfig.record=d.psRecord;psStore();psDomain()}else if(d.psScope){psConfig.scope=d.psScope;psStore();psDomain()}else if(d.psContinue!==undefined){let domain=psConfig.domain.trim().toLowerCase();if(!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)){notify('Enter a valid domain name.');$('#psDomainName').focus()}else if(psConfig.method==='automatic'&&!psConfig.provider){notify('Choose a provider.');$('#psProvider').focus()}else{psConfig.domain=domain;psStore();openPanel('domain-next')}}else handled=false;if(handled){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;let handled=true;if(d.psPage==='signout'&&window.PaperStishCloud){PaperStishCloud.auth.signOut({scope:'local'}).then(({error})=>{if(error)notify(error.message)})}else if(d.psPage){if(d.psPage==='subscription')psOpenSubscription();else if(['profile','domain'].includes(d.psPage))openPanel(d.psPage);else openPanel('ps-'+d.psPage)}else if(d.psNotify!==undefined){psNotifications=!psNotifications;psStore();psSettings()}else handled=false;if(handled){e.preventDefault();e.stopImmediatePropagation()}},true);
 
 // Dedicated reference editors. No overlay UI.
 const extraScreens=['typography','animations','layout'];
