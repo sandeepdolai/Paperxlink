@@ -1,6 +1,13 @@
 name: Custom domain checks
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'domains/**'
+      - 'tests/custom-domains.test.mjs'
+      - 'tests/domain_browser.py'
+      - '.github/workflows/custom-domains.yml'
   push:
     branches: [feature/sticker-library]
     paths:
