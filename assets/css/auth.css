@@ -108,3 +108,5 @@ body:has(#app){background:#fff!important;color:#151515!important;font-family:var
  #app.welcome .actions{margin-top:28px!important}
  #app .panel:not(:has(.actions)){padding-inline:24px}
 }
+
+.brand .brand-feather{display:inline-block;width:27px;height:27px;flex:none;background:currentColor;-webkit-mask:url('../images/paperstish-feather.svg') center/contain no-repeat;mask:url('../images/paperstish-feather.svg') center/contain no-repeat}
