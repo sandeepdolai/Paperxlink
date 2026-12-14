@@ -1,0 +1,44 @@
+name: Custom domain checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/sticker-library]
+    paths:
+      - 'domains/**'
+      - 'tests/custom-domains.test.mjs'
+      - 'tests/domain_browser.py'
+      - '.github/workflows/custom-domains.yml'
+permissions:
+  contents: read
+jobs:
+  domains:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test custom domain logic
+        run: node --test tests/custom-domains.test.mjs
+      - name: Check live dashboard asset and signed-out boundary
+        run: |
+          curl --fail --silent --show-error --max-time 20 https://paperstish.online/assets/js/dashboard.js -o /tmp/dashboard.js
+          node --check /tmp/dashboard.js
+          grep -q 'function psDomainRequest(' /tmp/dashboard.js
+          status=$(curl --max-time 20 --silent --show-error -o /tmp/status.json -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://paperstish.online' --data '{"action":"status"}' https://paperstish.online/api/domains)
+          echo "Anonymous status response $status"
+          test "$status" = 401
+      - name: Build and run full unit suite
+        run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run domain panel browser tests against the live dashboard script with mock account and DNS responses
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m playwright install chromium
+          cp /tmp/dashboard.js dist/assets/js/dashboard.js
+          python tests/domain_browser.py
