@@ -13,8 +13,12 @@ export default {async fetch(request,env){
  if(!['GET','HEAD'].includes(request.method))return message('Method not allowed.',405);
  if(url.pathname!=='/'||url.hostname.endsWith('.pages.dev'))return message('Page not found.');
  if(url.protocol==='http:'){url.protocol='https:';return Response.redirect(url.href,308)}
+ return servePublication(request,()=>resolve(url.hostname,env));
+}};
+
+export async function servePublication(request,lookup,initial){
  try{
-  const row=await resolve(url.hostname,env);
+  const row=initial===undefined?await lookup():initial;
   if(!row||!/^[a-z0-9_-]{3,30}$/.test(row.username))return message('No published profile connected to this domain.');
   const headers=new Headers();
   for(const h of ['User-Agent','Referer','DNT','Sec-GPC','Purpose','Sec-Purpose']){
@@ -25,7 +29,7 @@ export default {async fetch(request,env){
   if(page.status===404)return message('This profile is not published.');
   if(page.status!==200||!page.headers.get('Content-Type')?.startsWith('text/html')||
      !policy.includes('sandbox')||!policy.includes("script-src 'none'"))throw Error('Invalid profile response');
-  const latest=await resolve(url.hostname,env);
+  const latest=await lookup();
   if(latest?.username!==row.username||latest.published_at!==row.published_at)return message('This profile has changed. Please refresh.',409);
   const out=new Headers({'Cache-Control':'no-store','Content-Security-Policy':policy});
   for(const h of ['Content-Type','Permissions-Policy','Referrer-Policy','X-Content-Type-Options','X-Frame-Options']){
@@ -33,4 +37,4 @@ export default {async fetch(request,env){
   }
   return new Response(page.body,{headers:out});
  }catch{return message('This profile is temporarily unavailable.',503)}
-}};
+}

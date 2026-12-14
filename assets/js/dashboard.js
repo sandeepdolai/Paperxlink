@@ -313,33 +313,45 @@ function psDomain(){
  const hero=content=>'<div class="ps-domain-hero" style="height:auto;min-height:96px;padding:16px 0;background:#f5f5f5"><label class="ps-address" style="background:#fff;color:#161616;width:90%;height:auto;min-height:48px;justify-content:center;padding:12px 16px;border:1px solid #dedede"><style>[data-domain-panel] #psDomainName{color:#161616}[data-domain-panel] #psDomainName::placeholder{color:#666}[data-domain-panel] button:disabled{opacity:.65}</style>'+icon('lock')+content+'</label></div>';
  const card=(title,content)=>'<div class="ps-domain-card"><strong>'+title+'</strong>'+content+'</div>';
  function entry(){
-  panel.innerHTML=hero('<input id="psDomainName" placeholder="'+(mode==='www'?'yourname.com':'links.yourname.com')+'" aria-label="Domain name" autocomplete="off" autocapitalize="none" inputmode="url" spellcheck="false" maxlength="250" value="'+esc(input)+'">')+
-   '<div class="ps-domain-tabs">'+[['www','www address'],['custom','Other subdomain']].map(([key,label])=>'<button type="button" data-domain-mode="'+key+'" aria-pressed="'+(key===mode)+'" class="'+(mode===key?'on':'')+'">'+label+'</button>').join('')+'</div>'+
-   card('Manual DNS',hint(mode==='www'?'Enter your domain, with or without www. Your public address will start with www.':'Enter the full address, such as links.yourname.com. Your main website stays where it is.')+
-   hint('Publish your profile first. You’ll need access to your domain’s DNS settings to add a TXT record and a CNAME.'))+
+  panel.innerHTML=hero('<input id="psDomainName" placeholder="'+(mode!=='custom'?'yourname.com':'links.yourname.com')+'" aria-label="Domain name" autocomplete="off" autocapitalize="none" inputmode="url" spellcheck="false" maxlength="250" value="'+esc(input)+'">')+
+   '<div class="ps-domain-tabs">'+[['root','Root domain'],['www','www'],['custom','Subdomain']].map(([key,label])=>'<button type="button" data-domain-mode="'+key+'" aria-pressed="'+(key===mode)+'" class="'+(mode===key?'on':'')+'">'+label+'</button>').join('')+'</div>'+
+   (mode==='root'?card('Use yourname.com',hint('Show your published profile without www. You need DNS access and an HTTPS host that supports external rewrites, such as Vercel.')+
+    hint('First verify a TXT record. Then add a rewrite for the homepage. Publishing it replaces the current homepage and keeps the address in the browser.')):card('Manual DNS',hint(mode==='www'?'Enter your domain, with or without www. Your public address will start with www.':'Enter the full address, such as links.yourname.com. Your main website stays where it is.')+
+   hint('Publish your profile first. You’ll need access to your domain’s DNS settings to add a TXT record and a CNAME.')))+
    (mode==='www'?card('Visitors who skip www',hint('Once www is live, set up HTTPS forwarding at your domain provider. This step is optional and replaces the site at the root address.')):'')+
    status+action('start','Continue '+icon('arrow'));
  }
- function record(type,name,value){
+ function record(type,name,value,first='Name',second='Value'){
   const line=(label,text)=>'<div style="margin-top:10px;font-size:13px">'+label+'<div style="display:flex;align-items:center;gap:8px"><code style="flex:1;min-width:0;font-size:14px;user-select:all">'+esc(text)+'</code><button type="button" style="min-height:40px;font-weight:600" aria-label="Copy '+type+' '+label+'" data-domain-copy="'+esc(text)+'">Copy</button></div></div>';
-  return card(type,line('Name',name)+line('Value',value));
+  return card(type,line(first,name)+line(second,value));
+ }
+ function rootSetup(d){
+  const txt=record('TXT',d.txtName,d.txtValue)+hint('If your DNS provider appends your domain, use <b>_paperstish</b> as the name.');
+  if(d.state==='pending')return txt;
+  const host=esc(d.hostname);
+  return record('HTTPS rewrite','/',d.target,'Exact path','Destination')+
+   hint('Match only <b>'+host+'</b> and the exact path <b>/</b>. Choose an external rewrite. Keep query strings and response headers. Use a public site and exclude login cookies and authorization headers. Disable caching and remove any redirect to www.')+
+   '<details style="padding:10px 0"><summary style="cursor:pointer;font-weight:600">Set up on Vercel</summary>'+
+   hint('Open the project serving '+host+'. In CDN → Routing Rules, select Add Rule. Choose Exact match for / and set the host condition to '+host+'.')+
+   hint('Select Rewrite, paste the destination, then Save and Publish. This replaces your homepage. Return here to check the connection.')+'</details>'+txt;
  }
  function render(){
   clearTimeout(timer);
   if(!domain)return entry();
-  const d=domain,h=esc(d.hostname),active=d.state==='connected',pending=d.state==='pending',removing=d.state==='removing';
-  const title=removing?'Disconnecting':active?(d.username?'Connected':'Profile unpublished'):pending||d.reason==='txt'?'Verify ownership':d.reason==='dns'?'Check your DNS':'Waiting for DNS and HTTPS';
+  const d=domain,root=d.delivery==='rewrite',h=esc(d.hostname),active=d.state==='connected',pending=d.state==='pending',removing=d.state==='removing';
+  const title=removing?'Disconnecting':active?(d.username?'Connected':'Profile unpublished'):pending||d.reason==='txt'?'Verify ownership':d.reason==='dns'?'Check your DNS':root?'Set up the homepage':'Waiting for DNS and HTTPS';
   const message=removing?'Your profile has stopped serving on this address. Retry to finish removing the connection.':
-   active?(d.username?'This address shows @'+esc(d.username)+'. Keep both DNS records in place.':'Publish this profile again to show it here.'):
+   active?(d.username?'This address shows @'+esc(d.username)+(root?'. Keep the TXT record and rewrite in place.':'. Keep both DNS records in place.'):'Publish this profile again to show it here.'):
    pending||d.reason==='txt'?'Add this TXT record at your DNS provider. Keep it in place so we can recheck ownership. DNS changes can take time.':
+   root?'Your TXT record matched. Add the rewrite at your host and check that HTTPS works. A redirect to www will prevent verification.':
    'Point the CNAME to PaperStish and turn off proxying. Check for conflicting records at this exact address. We’ll keep checking while HTTPS is issued.';
   panel.innerHTML=hero('<span style="min-width:0;overflow-wrap:anywhere">'+h+'</span>')+
    card(title,hint(message)+(active&&d.username?'<a href="https://'+h+'/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">View profile ↗</a>':''))+
-   (removing?'':(active?'<details><summary style="padding:12px 0;cursor:pointer">DNS records</summary>':'')+
-    record('TXT',d.txtName,d.txtValue)+(pending?'':record('CNAME',d.hostname,d.target))+
-    hint('If your provider adds the domain automatically, enter only the part before it. For example, use <b>_paperstish.www</b> and <b>www</b> for www.yourname.com.')+(active?'</details>':''))+
+   (removing?'':(active?'<details><summary style="padding:12px 0;cursor:pointer">Connection settings</summary>':'')+
+    (root?rootSetup(d):record('TXT',d.txtName,d.txtValue)+(pending?'':record('CNAME',d.hostname,d.target))+
+    hint('If your provider adds the domain automatically, enter only the part before it. For example, use <b>_paperstish.www</b> and <b>www</b> for www.yourname.com.'))+(active?'</details>':''))+
    (active&&h.startsWith('www.')?card('Forward '+h.slice(4),hint('Optional. At your provider, set a permanent HTTPS redirect from <b>https://'+h.slice(4)+'</b> to <b>https://'+h+'</b>. Only do this if you want to replace the root website. Check both addresses after saving.')):'')+
-   status+action('check',removing?'Retry removal':pending?'Verify ownership':active?'Check connection':'Check DNS and HTTPS')+
+   status+action('check',removing?'Retry removal':pending?'Verify ownership':active?'Check connection':root?'Check rewrite and HTTPS':'Check DNS and HTTPS')+
    (removing?'':'<button type="button" style="width:100%;min-height:48px;color:#b42318;font-weight:600" data-domain-action="disconnect">'+(pending?'Cancel setup':'Disconnect domain')+'</button>');
   if(!active&&!pending&&!removing)timer=setTimeout(()=>{if(current()&&!busy&&!document.hidden)run('status')},30000);
  }
@@ -349,12 +361,16 @@ function psDomain(){
   if(name==='start'){
    const field=panel.querySelector('input');
    input=field.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/?$/,'').replace(/\.$/,'');
+   if(mode==='root'){
+    if(input.startsWith('www.')){panel.querySelector('[role=alert]').textContent='Remove www or choose the www tab.';field.focus();return}
+    args.root=true;
+   }
    args.hostname=mode==='www'&&!input.startsWith('www.')?'www.'+input:input;
-   if(!input||!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,63}$/.test(args.hostname)){
+   if(!input||(!args.root&&args.hostname.split('.').length<3)||!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){1,}[a-z]{2,63}$/.test(args.hostname)){
     panel.querySelector('[role=alert]').textContent='Enter a valid domain without a path or port.';field.focus();return;
    }
   }
-  if(name==='disconnect'&&!confirm('Remove '+domain.hostname+' from this profile? You’ll also need to remove its DNS records at your provider.'))return;
+  if(name==='disconnect'&&!confirm('Remove '+domain.hostname+' from this profile? Remove the matching DNS records and any homepage rewrite at your provider.'))return;
   if(domain)args.id=domain.id;
   busy=true;
   const button=panel.querySelector('[data-domain-action="'+name+'"]'),label=button?.innerHTML;
@@ -365,7 +381,7 @@ function psDomain(){
    if(!current())return;
    domain=result;
    render();
-   if(name==='disconnect'&&!domain)panel.querySelector('[role=alert]').textContent='Disconnected. Remove the DNS records at your provider.';
+   if(name==='disconnect'&&!domain)panel.querySelector('[role=alert]').textContent='Disconnected. Remove the matching DNS records and any homepage rewrite.';
    if(name==='check'&&domain?.state==='pending')panel.querySelector('[role=alert]').textContent='TXT record not found yet. Check the name and value, then try again in a few minutes.';
   }catch(e){
    if(!current())return;

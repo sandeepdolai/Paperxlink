@@ -42,3 +42,61 @@ test('gateway serves only the current publication and strips cookies',async t=>{
  assert.equal((await gateway.fetch(req,env)).status,409);
  assert.equal((await gateway.fetch(new Request('https://www.example.org/home'),env)).status,404);
 });
+
+test('root addresses require explicit rewrite mode and a valid external host',()=>{
+ for(const h of ['example.org','example.co.uk','memorableday.in'])assert.equal(validHost(h,true),true);
+ for(const h of ['www.example.org','co.uk','paperstish.online','api.paperstish.online','https://example.org','example.org:8080','127.0.0.1','example.org/path'])assert.equal(validHost(h,true),false);
+});
+test('root setup requires proof, a real rewrite and the same current publication',async t=>{
+ const env={DB_URL:'https://db.example',PUBLIC_KEY:'public',DOMAIN_KEY:'test-key'};
+ const id='321a0a00-0000-4000-8000-000000000001';
+ const hostname='creator.org';
+ const row={hostname,id,challenge:'unit',delivery:'rewrite',state:'pending',username:'creator'};
+ const site='https://paperstish.online';
+ const endpoint=site+'/api/domains/root/'+id;
+ let txt=false,route='redirect',connected=false,removed=false,rendered=0;
+ const call=async (action,data={})=>{
+  const r=await api.fetch(new Request(site+'/api/domains',{method:'POST',headers:{'Content-Type':'application/json',Origin:site,Authorization:'Bearer example'},body:JSON.stringify({action,...data})}),env);
+  assert.equal(r.status,200);return (await r.json()).domain;
+ };
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  const u=new URL(url);
+  if(u.origin===env.DB_URL){
+   const {p_action:act,p_id}=JSON.parse(init.body);
+   if(act==='start_root')return Response.json(row);
+   assert.equal(p_id,id);
+   if(act==='root_lookup')return Response.json(removed||row.state==='pending'?null:{hostname,profile:connected?{username:'creator',published_at:'now'}:null});
+   if(act==='reserve')row.state='reserved';
+   if(act==='activate'){connected=true;row.state='connected'}
+   if(act==='disconnect')row.state='removing';
+   if(act==='remove'){removed=true;return Response.json(null)}
+   return Response.json(row);
+  }
+  if(u.hostname==='cloudflare-dns.com')return Response.json({Status:0,Answer:txt?[{name:'_paperstish.creator.org.',type:16,data:'paperstish=unit'}]:[]});
+  if(u.hostname===hostname){
+   assert.ok(txt);assert.equal(init.redirect,'manual');assert.equal(u.protocol,'https:');
+   if(route==='redirect')return Response.redirect('https://www.creator.org/');
+   if(route==='stale')return new Response('',{headers:{'X-PaperStish-Route':id+'.old'}});
+   return api.fetch(new Request(endpoint+u.search),env);
+  }
+  assert.equal(url,site+'/creator');
+  assert.equal(init.headers.has('cookie')||init.headers.has('authorization'),false);
+  rendered++;
+  return new Response('Published profile',{headers:{'Content-Type':'text/html','Content-Security-Policy':"sandbox; script-src 'none'"}});
+ });
+ const visit=()=>api.fetch(new Request(endpoint,{headers:{cookie:'secret',authorization:'private'}}),env);
+ assert.equal((await call('start',{hostname,root:true})).target,endpoint);
+ assert.equal((await call('check',{id})).reason,'txt');
+ assert.equal((await visit()).status,404);
+ txt=true;
+ assert.equal((await call('check',{id})).state,'reserved');
+ route='stale';
+ assert.equal((await call('check',{id})).state,'reserved');
+ assert.equal((await visit()).status,404);
+ route='rewrite';
+ assert.equal((await call('check',{id})).state,'connected');
+ assert.equal(await (await visit()).text(),'Published profile');
+ assert.equal(rendered,1);
+ await call('disconnect',{id});
+ assert.equal((await visit()).status,404);
+});

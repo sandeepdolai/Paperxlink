@@ -1,6 +1,16 @@
 # PaperStish custom domains
 
-Publish the selected profile first. In Settings → Custom Domain, enter a root name in the www tab or an exact hostname under Other subdomain. A profile has one connection. Cancel or disconnect it before changing addresses.
+Publish the selected profile first. Choose Root domain, www or Subdomain in Settings → Custom Domain. A profile has one connection. Cancel or disconnect it before changing addresses.
+
+## Root domain with existing HTTPS hosting
+
+1. Enter the full root name, such as example.com. Keep DNS and the HTTPS certificate with your current host. A DNS record alone cannot set up this option.
+2. Add the generated TXT record at _paperstish.example.com and verify it. Keep it in place.
+3. Use a dedicated public site. The rewrite replaces its homepage. Do not forward login cookies or Authorization headers. In Vercel open the project, then CDN → Routing Rules → Add Rule. Match the host exactly and the path / exactly. Choose Rewrite to the unique destination shown in PaperStish, keep query strings and response headers, disable caching, save and publish. Remove any conflicting redirect to www. Other hosts can use a matching external HTTPS rewrite.
+4. Check rewrite and HTTPS in the dashboard. We request the homepage with a random query parameter and check the response header for this connection. Redirects do not qualify. The profile is only served after activation. Remove the corresponding rule when disconnecting. Reconnecting generates a new destination.
+5. The domain service imports gateway.js as a second module. Deploy both files together after the root_domains migration. Existing Pages routes keep using the same DNS instructions.
+
+## www and other subdomains
 
 1. Add the unique TXT record provided by the dashboard and keep it in place. Select Verify ownership. Only the successful DNS challenge reserves the hostname and triggers Pages registration.
 2. Add the displayed DNS-only CNAME to paperstish-domains.pages.dev. Use a relative name if your provider appends the zone. A CNAME replaces any site at the same host. Leave unrelated records intact.

@@ -24,6 +24,7 @@ async function newUser(){
  assert.ok(session.access_token);
  return session.access_token;
 }
+let firstRevision;
 const [a,b]=await Promise.all([newUser(),newUser()]);
 const host='www.creator.example.org';
 let txt=null,remote=null,created=0;
@@ -50,6 +51,7 @@ const lookup=()=>rpc('resolve_custom_domain',{p_host:host});
 await command(a,'start',{hostname:host},422);
 for(const [token,username] of [[a,'owner-test'],[b,'other-test']]){
  const rev=await rpc('save_profile_draft',{p_expected_revision:0,p_document:{schema:1,dashboard:{username,links:[]},editor:{links:[]}}},token);
+ if(token===a)firstRevision=rev;
  await rpc('publish_profile',{p_profile_id:null,p_expected_revision:rev,p_snapshot:{markup:'<main>QA</main>',title:'QA',css:'',font:'',noindex:true}},token);
 }
 const row=await command(a,'start',{hostname:host});
@@ -84,3 +86,39 @@ await command(a,'disconnect',{id});
 assert.equal(await command(a,'status'),null);
 assert.equal(remote,null);
 console.log('PASS: two authenticated users, publish gate, TXT check, throttling, TLS gate, isolated claims, unpublish, disconnect.');
+
+// Same signed-in user and database, with a simulated customer HTTPS reverse proxy.
+await rpc('publish_profile',{p_profile_id:null,p_expected_revision:firstRevision,p_snapshot:{markup:'<main>QA</main>',title:'QA',css:'',font:'',noindex:true}},a);
+const apex='creator.org';
+const root=await command(a,'start',{root:true,hostname:apex});
+assert.equal(root.delivery,'rewrite');
+assert.equal(root.txtName,'_paperstish.creator.org');
+const rootVisit=()=>service.fetch(new Request(root.target),env);
+assert.equal((await rootVisit()).status,404);
+let rewrite=false;
+globalThis.fetch=async(url,init)=>{
+ const u=new URL(url);
+ if(u.origin===origin.origin)return real(url,init);
+ if(u.hostname==='cloudflare-dns.com'){
+  assert.equal(u.searchParams.get('name'),root.txtName);
+  return Response.json({Status:0,Answer:[{name:root.txtName+'.',type:16,data:JSON.stringify(root.txtValue)}]});
+ }
+ if(u.hostname===apex){
+  if(!rewrite)return Response.redirect('https://www.creator.org/');
+  return service.fetch(new Request(root.target+u.search),env);
+ }
+ assert.equal(url,'https://paperstish.online/owner-test');
+ return new Response('Root test',{headers:{'Content-Type':'text/html','Content-Security-Policy':"sandbox; script-src 'none'"}});
+};
+assert.equal((await command(a,'check',{id:root.id})).state,'reserved');
+assert.equal((await rootVisit()).status,404);
+await command(b,'disconnect',{id:root.id},409);
+rewrite=true;
+advance();
+assert.equal((await command(a,'check',{id:root.id})).state,'connected');
+assert.equal(await (await rootVisit()).text(),'Root test');
+await rpc('unpublish_profile',{p_profile_id:null},a);
+assert.equal((await rootVisit()).status,404);
+await command(a,'disconnect',{id:root.id});
+assert.equal((await rootVisit()).status,404);
+console.log('PASS: root verification, redirect rejection, ownership, rewrite, unpublish and disconnect.');
