@@ -185,15 +185,13 @@ function save(view,state,revision){
 // Built-in portraits use ordinary asset references in the existing image fields.
 // No gender inference, duplicate uploads, or schema migration.
 const portraits=Object.freeze([
- Object.freeze({label:'Male portrait',path:'assets/images/avatar-portrait-male.webp'}),
- Object.freeze({label:'Female portrait',path:'assets/images/avatar-portrait-female.webp'})
+ Object.freeze({label:'Male avatar',path:'assets/images/avatar-portrait-male.webp'}),
+ Object.freeze({label:'Female avatar',path:'assets/images/avatar-portrait-female.webp'})
 ]);
 const isPortrait=path=>portraits.some(p=>p.path===path);
 function avatar(image){
- const photo=safeImage(image);
- if(photo)return photo.startsWith('assets/images/')&&root.document?.baseURI?new URL(photo,root.document.baseURI).href:photo;
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" fill="#e5e5e7"/><circle cx="64" cy="45" r="19" fill="#929398"/><path d="M17 119v-5c0-26 21-44 47-44s47 18 47 44v5z" fill="#929398"/></svg>';
- return 'data:image/svg+xml,'+encodeURIComponent(svg).replace(/['()]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+ const photo=safeImage(image)||portraits[0].path;
+ return photo.startsWith('assets/images/')&&root.document?.baseURI?new URL(photo,root.document.baseURI).href:photo;
 }
 root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

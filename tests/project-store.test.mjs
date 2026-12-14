@@ -92,14 +92,14 @@ test('fresh profiles use a neutral solid background, while explicitly saved wall
  assert.equal(api.open('dashboard').state.background,'sky');
 });
 
-test('classical portraits are explicit choices; ordinary photos and saved profile images remain intact',async()=>{
+test('3D avatar defaults preserve explicit choices and uploaded profile images',async()=>{
  const {api,values}=make();
  const [male,female]=api.portraits.map(p=>p.path);
  assert.equal(male,'assets/images/avatar-portrait-male.webp');
  assert.equal(female,'assets/images/avatar-portrait-female.webp');
  assert.equal(api.isPortrait(male),true);
  assert.equal(api.isPortrait('arbitrary.webp'),false);
- assert.match(decodeURIComponent(api.avatar('','')),/<circle/);
+ assert.equal(api.avatar('',''),male);
  assert.equal(api.avatar('','Ada Lovelace'),api.avatar('',''));
  assert.equal(values.has(api.key),false);
  api.connect(null,async revision=>revision+1);

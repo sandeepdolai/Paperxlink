@@ -165,7 +165,7 @@ def check_dashboard(page, label, check, out):
         const a=document.querySelector('.home-stat').getBoundingClientRect(),b=cards[0]?.getBoundingClientRect(),c=cards[1]?.getBoundingClientRect();
         return cards.map(t=>t.dataset.open).join('|')==='links|shop' && b && c && Math.abs(b.top-c.top)<1 && a.bottom<=b.top && Math.abs(a.left-b.left)<1 && Math.abs(a.right-c.right)<1;
     }'''))
-    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 128 && decodeURIComponent(img.src).includes('<circle') }"))
+    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 256 && img.src.endsWith('avatar-portrait-male.webp') }"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def shop_navigation():
         page.locator('#homeShortcuts [data-open="shop"]').click(timeout=5000)
@@ -246,11 +246,11 @@ def check_dashboard(page, label, check, out):
             offline.close()
     def choose_portrait():
         page.locator('#idName').click()
-        male = page.get_by_role('button', name='Male portrait', exact=True)
-        female = page.get_by_role('button', name='Female portrait', exact=True)
+        male = page.get_by_role('button', name='Male avatar', exact=True)
+        female = page.get_by_role('button', name='Female avatar', exact=True)
         expect(male).to_be_visible()
         for option in (male,female):
-            assert option.locator('img').evaluate("async img => { await img.decode(); return img.naturalWidth === 768 && img.naturalHeight === 768 }")
+            assert option.locator('img').evaluate("async img => { await img.decode(); return img.naturalWidth === 256 && img.naturalHeight === 256 }")
         male.click()
         expect(male).to_have_attribute('aria-pressed','true')
         expect(page.locator('.pf-avatar img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
@@ -260,7 +260,7 @@ def check_dashboard(page, label, check, out):
         assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
         return True
 
-    check(label+' choose and save classical portrait',choose_portrait)
+    check(label+' choose and save 3D avatar',choose_portrait)
     check(label+' self-contained HTML export',export_html)
 
     def subscription_pages():
@@ -386,11 +386,11 @@ def check_editor(page, label, check, results, base):
         if coach.is_visible():
             coach.click()
         page.locator('#scroll .hero').click()
-        female=page.get_by_role('button',name='Female portrait',exact=True)
+        female=page.get_by_role('button',name='Female avatar',exact=True)
         expect(female).to_be_visible()
         female.click()
         expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
-        assert page.locator('#scroll .hero img').evaluate("async img => { await img.decode(); return img.naturalWidth === 768 }")
+        assert page.locator('#scroll .hero img').evaluate("async img => { await img.decode(); return img.naturalWidth === 256 }")
         assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
         page.locator('#save').click()
         page.reload(wait_until='domcontentloaded')
@@ -398,7 +398,7 @@ def check_editor(page, label, check, results, base):
         assert page.evaluate("PaperStishProject.open('dashboard').state.avatar").endswith('avatar-portrait-female.webp')
         return True
 
-    check(label+' editor switches and persists classical portrait',switch_portrait)
+    check(label+' editor switches and persists 3D avatar',switch_portrait)
     def open_preview():
         page.get_by_role('button', name='Preview as a visitor').click()
         expect(page.locator('#pvback')).to_be_visible()

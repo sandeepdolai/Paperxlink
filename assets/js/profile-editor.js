@@ -373,7 +373,7 @@ const SHEETS={
   <div class="lbl">Bio</div><textarea class="field" id="ibio" maxlength="160">${esc(S.bio)}</textarea>
   <div class="fr"><span>Profile image</span><button class="pimg" data-act="upimg" aria-label="Change profile image" style="${bg}"><em>✎</em></button></div>
   ${S.image?'<button class="btng" data-act="rmimg">Remove image</button>':''}
-  <div class="lbl">Classical portraits</div><div class="ps-portrait-options" role="group" aria-label="Choose a portrait">${PaperStishProject.portraits.map(p=>`<button type="button" data-act="portrait" data-v="${p.path}" aria-pressed="${S.image===p.path}"><img src="${p.path}" alt=""><span>${p.label}</span></button>`).join('')}</div>
+  <div class="lbl">Default avatars</div><div class="ps-portrait-options" role="group" aria-label="Choose an avatar">${PaperStishProject.portraits.map(p=>`<button type="button" data-act="portrait" data-v="${p.path}" aria-pressed="${(S.image||PaperStishProject.portraits[0].path)===p.path}"><img src="${p.path}" alt=""><span>${p.label}</span></button>`).join('')}</div>
   <div class="lbl">Layout</div><div class="hs">${tabs.map(([v,n])=>`<button class="bx" ${pr(S.layout===v)} data-act="layout" data-v="${v}"><i class="lp ${v}" style="${bg}"></i>${n}</button>`).join('')}</div>
   <div class="lbl">Title style</div><div class="two"><button class="bx big" ${pr(S.titleStyle==='text')} data-act="tstyle" data-v="text"><b style="font-size:24px;font-weight:400">Aa</b>Text</button><button class="bx big" ${pr(S.titleStyle==='logo')} data-act="tstyle" data-v="logo">${IMG}Logo</button></div>
   ${S.titleStyle==='logo'?`<div class="row" style="margin-top:12px"><button class="btnp" data-act="uplogo">${S.logo?'Change logo':'Upload logo'}</button></div>`:''}
