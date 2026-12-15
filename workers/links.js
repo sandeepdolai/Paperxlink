@@ -111,6 +111,47 @@ function captureScheduledLinks(){
   return {page,scroll};
  }finally{S.links=original}
 }
+// Included only in the advanced editor. Preserve the original feat flag for
+// profiles saved before Compact and Cover were introduced.
+function linkLayouts(link){
+ const selected=['cover','compact'].includes(link.psLayout)?link.psLayout:link.feat?'featured':'classic';
+ const options=[
+  ['classic','Classic','Icon and title side by side.', '<rect x="1" y="7" width="54" height="22" rx="6"/><circle cx="12" cy="18" r="5"/><path d="M22 18h23"/>'],
+  ['compact','Compact','A shorter button for a longer list.', '<rect x="1" y="11" width="54" height="14" rx="5"/><circle cx="12" cy="18" r="3"/><path d="M22 18h23"/>'],
+  ['featured','Featured','A large image or icon above the title.', '<rect x="1" y="1" width="54" height="34" rx="6"/><rect x="6" y="5" width="44" height="18" rx="3"/><path d="M17 29h22"/>'],
+  ['cover','Cover','The title sits over the photo or a dark background.', '<rect x="1" y="1" width="54" height="34" rx="6"/><path d="M6 20l10-8 7 5 12-10 15 13" fill="none" opacity=".55"/><path d="M8 28h24"/>']
+ ];
+ return '<div class="lbl">Link layout</div><div role="group" aria-label="Link layout" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:7px">'+options.map(([key,name,,drawing])=>
+  '<button type="button" class="btng" data-act="lfeat" data-v="'+key+'" aria-pressed="'+(key===selected)+'" style="display:grid;place-items:center;gap:5px;min-width:0;height:auto;padding:9px 4px;border-radius:12px;'+(selected===key?'box-shadow:inset 0 0 0 2px currentColor;':'')+'"><svg aria-hidden="true" width="52" height="34" viewBox="0 0 56 36" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+drawing.replace('<rect ','<rect opacity=".22" ')+'</svg>'+name+'</button>'
+ ).join('')+'</div><p class="sub" style="margin:8px 0 14px">'+options.find(([key])=>key===selected)[2]+'</p>';
+}
+function linkBrands(q,it){
+ if(icT?.t==='soc'||icMode!=='all'||icPack)return '';
+ const keys=Object.keys(P).filter(k=>(P[k][0]+' social platform '+(k==='x'?'twitter':'')).toLowerCase().includes(q));
+ if(!keys.length)return '';
+ return '<div class="ps-sk-actions"><strong>Platforms</strong><button type="button" data-link-icon="">Use automatic icon</button></div><div class="ps-sk-grid">'+
+ keys.map(k=>'<div class="ps-sk-tile ps-ic-tile"><button type="button" aria-label="'+esc(P[k][0])+'" title="'+esc(P[k][0])+'" data-link-icon="'+k+'" aria-pressed="'+(it.psBrand===k&&!it.ik&&!it.ie&&!it.icon)+'">'+P[k][1]+'</button></div>').join('')+'</div>';
+}
+function changeLinkIcon(key){
+ if(icT?.t==='soc'||(key&&!Object.hasOwn(P,key)))return;
+ icSet(it=>{it.icon='';it.ik='';it.ie='';it.psBrand=key;if(key&&(!it.ip||it.ip==='none'))it.ip='left'},true);
+ $('icg').innerHTML=icGrid(icQuery,icItem()||{});
+}
+function withLinkDesign(src){
+ const toggle='<div class="fr"><span>Featured (large card)</span>${tog(!!l.feat,\'lfeat\',\'Featured\')}</div>';
+ if(!src.includes(toggle)||!src.includes('const icGrid=(q,it)=>{'))throw Error('Link style panel changed');
+ return src
+ .replace(toggle,()=>'${('+linkLayouts.toString()+')(l)}')
+ .replace("else if(a==='lfeat')l.feat=!l.feat;", "else if(a==='lfeat'){l.psLayout=['compact','cover'].includes(v)?v:'';l.feat=['featured','cover'].includes(v);}")
+ .replace("else{delete l.bg;", "else{delete l.psLayout;delete l.bg;")
+ .replaceAll("'bg','tx','r','fx','feat','al'", "'bg','tx','r','fx','feat','psLayout','al'")
+ .replace('if(!items.length)return',()=> 'const brands=('+linkBrands.toString()+')(q,it);if(!items.length&&brands)return brands;if(!items.length)return')
+ .replace("return q||icPack||icMode==='starred'?grid(items):groups", "return q||icPack||icMode==='starred'?brands+grid(items):brands+groups")
+ .replace('if(t.dataset.ict){',()=> "if(t.hasAttribute('data-link-icon'))return ("+changeLinkIcon.toString()+")(t.dataset.linkIcon);if(t.dataset.ict){")
+ .replace('it.ik=t.dataset.ik;', "it.psBrand='';it.ik=t.dataset.ik;if(!it.ip||it.ip==='none')it.ip='left';")
+ .replace('it.ie=t.dataset.ie;', "it.psBrand='';it.ik='';it.ie=t.dataset.ie;if(!it.ip||it.ip==='none')it.ip='left';")
+ .replace('it.icon=d;it.ie=', "it.psBrand='';it.ik='';if(!it.ip||it.ip==='none')it.ip='left';it.icon=d;it.ie=");
+}
 export function integrateEditor(js){
  if(js.includes('/* PaperStish publication windows */'))return js;
  const anchor="  renderPage();\n  const page=$('page').cloneNode(false), scroll=$('scroll').cloneNode(true);";
@@ -118,7 +159,7 @@ export function integrateEditor(js){
  if(!js.includes(anchor)||!js.includes(question))throw Error('Unrecognized editor source');
  const apply=" sc.scrollTop=y;skRender();";
  if(!js.includes(apply))throw Error('Missing link renderer');
- return js.replace(apply,()=>` const psRows=new Map(S.links.map(x=>[String(x.id),x]));
+ return withLinkDesign(js).replace(apply,()=>` const psRows=new Map(S.links.map(x=>[String(x.id),x]));
  sc.querySelectorAll('a.pl[data-lid]').forEach(a=>{
   const x=psRows.get(a.dataset.lid);
   if(!x)return;
@@ -129,8 +170,6 @@ export function integrateEditor(js){
  });
 `+apply)
  .replaceAll('P[it.key||it.type]', 'P[it.psBrand||it.key||it.type]')
- .replace("else if(a==='lfeat')l.feat=!l.feat;", "else if(a==='lfeat'){delete l.psLayout;l.feat=!l.feat;}")
- .replace("else{delete l.bg;", "else{delete l.psLayout;delete l.bg;")
  .replace('<div class="lbl">Show from</div>', '<p class="sub">Schedule uses each visitor’s local time.</p><div class="lbl">Show from</div>')
  .replace('now>new Date(l.to)', 'now>=new Date(l.to)')
  .replace(anchor,()=> '  /* PaperStish publication windows */\n  const {page,scroll}=('+captureScheduledLinks.toString()+')();')

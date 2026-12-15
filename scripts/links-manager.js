@@ -45,13 +45,6 @@ const byId=id=>rows.find(x=>x.id===id);
 const find=s=>app?.querySelector(s);
 const viewRows=()=>rows.map(x=>editing?.id===x.id?editing:x);
 /* editor library */
-const layouts=[
- ['classic','Classic','A button with the icon beside the title.'],
- ['compact','Compact','A shorter button for a longer list of links.'],
- ['featured','Featured','A large image or icon above the title.'],
- ['cover','Cover','The title sits over a wide photo or a dark background.']
-];
-const layoutOf=x=>['compact','cover'].includes(x.psLayout)?x.psLayout:x.feat?'featured':'classic';
 const hasIcon=x=>!!(x.icon||x.ie||x.ik||x.psBrand);
 const glyph=x=>{
  if(cover(x.icon))return '<img alt="" src="'+x.icon+'">';
@@ -61,77 +54,6 @@ const glyph=x=>{
  return Object.hasOwn(P,brand)?P[brand][1]:svgI(IC.link);
 };
 const art=x=>'<span class="lm-art" aria-hidden="true">'+(cover(x.thumb)?'<img alt="" src="'+x.thumb+'">':glyph(x))+'</span>';
-function layoutPicker(x){
- return '<fieldset class="lm-layout"><legend>Layout</legend><div>'+layouts.map(([key,name])=>
-  '<button type="button" data-lm="layout" data-layout="'+key+'" aria-pressed="'+(layoutOf(x)===key)+'"><span class="lm-diagram" aria-hidden="true"><i></i><b></b></span>'+name+'</button>').join('')+
-  '</div><p class="lm-hint" aria-live="polite">'+layouts.find(([key])=>layoutOf(x)===key)[2]+'</p></fieldset>';
-}
-function library(){
- return '<dialog class="lm-library" aria-labelledby="lm-library-title"><div class="lm-lib-head"><div class="lm-line lm-between"><h3 id="lm-library-title">Icon Library</h3><button type="button" data-lm="lib-close" aria-label="Close icon library">×</button></div>'+
- '<input type="search" autocomplete="off" placeholder="Search icons" aria-label="Search icons" name="icon-search">'+
- '<div class="lm-modes">'+['Icons','Starred','Emoji','Upload'].map((m,i)=>'<button type="button" data-lm="mode" data-mode="'+m+'" aria-pressed="'+(!i)+'">'+m+'</button>').join('')+'</div></div>'+
- '<div class="lm-packs"></div><div class="lm-lib-foot"><button type="button" data-lm="automatic">Use automatic icon</button></div></dialog>';
-}
-let stars,mode;
-function libraryGrid(){
- const box=find('.lm-packs'),query=find('[name=icon-search]'),q=query.value.toLowerCase().trim();
- query.hidden=['Emoji','Upload'].includes(mode);
- for(const b of find('.lm-modes').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
- const tile=(key,name,content,kind,selected)=>'<div class="lm-tile"><button type="button" data-lm="pick" data-kind="'+kind+'" data-value="'+esc(key)+'" aria-label="'+esc(name)+'" title="'+esc(name)+'" aria-pressed="'+selected+'">'+content+'</button>'+
-  (kind==='ik'?'<button type="button" data-lm="star" data-value="'+key+'" aria-pressed="'+stars.has(key)+'" aria-label="'+(stars.has(key)?'Unstar ':'Star ')+esc(name)+'">'+(stars.has(key)?'★':'☆')+'</button>':'')+'</div>';
- if(mode==='Upload'){
-  box.innerHTML='<div class="lm-drop">'+(cover(editing.icon)?glyph(editing):pic('image'))+'<strong>Use your own icon</strong><p>Choose a square JPG, PNG or WebP up to 10 MB.</p><button type="button" class="lm-dark" data-lm="icon-upload">Choose image</button></div>';
- }else if(mode==='Emoji'){
-  box.innerHTML='<div class="lm-line"><input name="custom-emoji" placeholder="Paste an emoji" aria-label="Your emoji"><button type="button" class="lm-soft" data-lm="use-emoji">Use</button></div><div class="lm-icons">'+EMO.map(s=>tile(s,s,s,'ie',editing.ie===s)).join('')+'</div>';
- }else{
-  const pack=(name,tiles)=>tiles?'<h4>'+esc(name)+'</h4><div class="lm-icons">'+tiles+'</div>':'';
-  box.innerHTML=(mode==='Icons'?pack('Platforms',Object.keys(P).filter(k=>(platforms[k]+' social '+(k==='x'?'twitter':'')).toLowerCase().includes(q)).map(k=>tile(k,platforms[k],P[k][1],'psBrand',editing.psBrand===k)).join('')):'')+
-   IC_PACKS.map(([name,keys])=>pack(name,keys.filter(k=>Object.hasOwn(IC,k)&&(mode!=='Starred'||stars.has(k))&&(name+' '+k+' '+(IC_ALIASES[k]||'')).toLowerCase().includes(q))
-    .map(k=>tile(k,k[0].toUpperCase()+k.slice(1),svgI(IC[k]),'ik',editing.ik===k&&!editing.ie&&!editing.icon)).join(''))).join('')||
-    '<p class="lm-empty">'+(mode==='Starred'&&!q?'Tap the star on an icon to save it here.':'No matching icons. Try another search.')+'</p>';
- }
-}
-function pickIcon(kind,value){
- Object.assign(editing,{ie:'',ik:'',icon:'',psBrand:''});
- if(kind)editing[kind]=value;
- if(editing.ip==='none'||!editing.ip)editing.ip='left';
- find('dialog').close();changed();
-}
-function libraryAction(key,b){
- const modal=find('dialog');
- switch(key){
- case 'library':
-  clearTimeout(timer);mode='Icons';find('[name=icon-search]').value='';libraryGrid();
-  modal.showModal();find('.lm-packs').scrollTop=0;return true;
- case 'mode':mode=b.dataset.mode;find('[name=icon-search]').value='';libraryGrid();find('.lm-packs').scrollTop=0;return true;
- case 'lib-close':modal.close();return true;
- case 'pick':pickIcon(b.dataset.kind,b.dataset.value);return true;
- case 'automatic':pickIcon();return true;
- case 'star':{
-  const k=b.dataset.value;
-  if(stars.has(k))stars.delete(k);else stars.add(k);
-  wasChanged=true;updateStatus('Editing draft');libraryGrid();
-  find('[data-lm=star][data-value="'+k+'"]')?.focus({preventScroll:true});
-  return true;
- }
- case 'use-emoji':{
-  const input=find('[name=custom-emoji]'),value=input.value.trim();
-  const emoji=Intl.Segmenter?[...new Intl.Segmenter().segment(value)][0]?.segment:Array.from(value)[0];
-  if(!emoji||!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(emoji)){
-   input.setCustomValidity('Enter an emoji.');input.reportValidity();return true;
-  }
-  pickIcon('ie',emoji);return true;
- }
- case 'icon-upload':find('[name=custom-icon]').click();return true;
- case 'layout':
-  editing.feat=['featured','cover'].includes(b.dataset.layout);
-  editing.psLayout=['compact','cover'].includes(b.dataset.layout)?b.dataset.layout:'';
-  for(const el of find('.lm-layout>div').children)el.setAttribute('aria-pressed',el===b);
-  find('.lm-layout p').textContent=layouts.find(([k])=>b.dataset.layout===k)[2];
-  changed();return true;
- default:return false;
- }
-}
 const previewPage=(s,scope,links)=>{
  const map=new Map(links.map(x=>[x.id,x]));
  const shown=[];
@@ -199,7 +121,7 @@ async function save(next,notice='Draft saved',options={}){
  const pos=focus?.selectionStart,end=focus?.selectionEnd;
  root.inert=true;
  try{
-  const saved=await PaperStishProject.save('editor',{...record.state,starredIcons:[...stars],links:clone(next)},projectRevision);
+  const saved=await PaperStishProject.save('editor',{...record.state,links:clone(next)},projectRevision);
   if(saved.recovered){writing=wasChanged=false;location.reload();return false}
   const dashboard=PaperStishProject.open('dashboard');
   state=dashboard.state;savedDashboard=clone(state);projectRevision=dashboard.revision;
@@ -234,7 +156,7 @@ function counts(x){
 }
 function meta(x){
  const c=counts(x);
- return (c?pic('count')+esc(c)+' · ':'')+esc(phase(x))+(layoutOf(x)==='classic'?'':' · '+layouts.find(([k])=>layoutOf(x)===k)[1]);
+ return (c?pic('count')+esc(c)+' · ':'')+esc(phase(x));
 }
 const tool=(k,text,disabled=false)=>'<button type="button" data-lm="'+k+'" aria-label="'+text+'" title="'+text+'" '+(disabled?'disabled':'')+'>'+pic(k)+'</button>';
 function card(x,index,size){
@@ -255,9 +177,6 @@ function card(x,index,size){
 function form(x){
  return '<form class="lm-form" novalidate><label>Title<input id="refLabel" name="label" value="'+esc(x.label)+'" maxlength="160" placeholder="Link title"></label>'+
  '<label>URL<input id="refUrl" name="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" value="'+esc(x.url)+'"></label>'+
- '<button class="lm-choice" type="button" data-lm="library"><span class="lm-art">'+glyph(x)+'</span>Icon Library<span aria-hidden="true">›</span></button>'+
- '<input type="file" hidden accept="image/jpeg,image/webp,image/png" name="custom-icon">'+library()+layoutPicker(x)+
- '<div class="lm-line lm-actions"><input type="file" accept="image/jpeg,image/webp,image/png" hidden name="file"><button type="button" class="lm-soft" data-lm="upload">'+pic('image')+' Thumbnail</button><button type="button" data-lm="remove" '+(x.thumb?'':'hidden')+'>Remove</button></div>'+
  '<details '+(x.from||x.to?'open':'')+'><summary>Schedule</summary><div class="lm-pair"><label>Show from<input type="datetime-local" name="from" value="'+esc(x.from)+'"></label><label>Hide after<input type="datetime-local" name="to" value="'+esc(x.to)+'"></label></div>'+
  '<div class="lm-hint">Each visitor sees the link in their local time. For example, 9 AM means 9 AM wherever they are. Publish to apply.</div></details>'+
  '<span class="lm-error" role="alert"></span><div class="lm-line lm-between"><button type="button" data-lm="done">Close</button><button class="lm-dark" data-ref="save-detail" data-lm="save" type="submit">Done</button></div></form>';
@@ -268,7 +187,7 @@ function paint(){
  const archivedCount=rows.filter(archived).length;
  find('.lm-labels').innerHTML='<span>'+(archive?'Archived':'Links')+' ('+list.length+')</span><button data-lm="archive-tab">'+(archive?'Back to links':pic('archive')+' Archive ('+archivedCount+')')+'</button>';
  find('.lm-list').innerHTML=list.length?list.map((x,i)=>card(x,i,list.length)).join(''):
- '<div class="lm-blank">'+pic(archive?'archive':'link')+'<strong>'+(archive?'No archived links':'Add your first link')+'</strong><p>'+(archive?'Links you archive will appear here.':'Paste a website, video or social profile above. You can edit its title and image after adding it.')+'</p></div>';
+ '<div class="lm-blank">'+pic(archive?'archive':'link')+'<strong>'+(archive?'No archived links':'Add your first link')+'</strong><p>'+(archive?'Links you archive will appear here.':'Paste a website, video or social profile above. You can change its title and schedule after adding it.')+'</p></div>';
  find('.lm-compose').hidden=archive;
  preview();updateStatus();
 }
@@ -280,7 +199,6 @@ function refreshCard(id){
  el.querySelector('strong').textContent=label(x);
  el.querySelector('small').textContent=(x.url||'').replace(/^(https?:\/\/|mailto:)/i,'');
  el.querySelector('.lm-art').outerHTML=art(x);
- const choice=el.querySelector('.lm-choice .lm-art');if(choice)choice.innerHTML=glyph(x);
  const anchor=el.querySelector('a');
  if(anchor){const u=address(x.url,x.type==='email');anchor.hidden=!u;if(u)anchor.href=u.url}
 }
@@ -310,7 +228,7 @@ function changed(){
  find('.lm-error').textContent='';
  refreshCard(active);preview();
  clearTimeout(timer);
- timer=setTimeout(()=>{if(current()&&wasChanged&&!writing&&!find('dialog[open]'))void finish(true)},950);
+ timer=setTimeout(()=>{if(current()&&wasChanged&&!writing)void finish(true)},950);
 }
 async function add(input){
  const item=address(input.value);
@@ -348,24 +266,6 @@ function metadataTarget(item){
  if(item.host==='vimeo.com'&&/^\d{5,14}$/.test(p[0]))return {provider:'vimeo',id:p[0]};
  return null;
 }
-async function upload(file,isIcon=false){
- if(!file)return;
- clearTimeout(timer);
- const root=app;
- writing=true;root.inert=true;
- try{
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error();
-  const bitmap=await createImageBitmap(file);
-  const canvas=document.createElement('canvas'),scale=Math.min(1,850/Math.max(bitmap.width,bitmap.height));
-  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  if(isIcon){pickIcon('icon',canvas.toDataURL('image/webp',.9));return}
-  editing.thumb=canvas.toDataURL('image/webp',.87);
-  find('[data-lm="remove"]').hidden=false;
-  changed();
- }catch{find('dialog')?.close();find('.lm-error').textContent='Choose a JPG, PNG or WebP image up to 10 MB.'}
- finally{writing=false;root.inert=false}
-}
 async function move(id,to){
  if(!await finish())return;
  const a=rows.findIndex(x=>x.id===id),b=rows.findIndex(x=>x.id===to);
@@ -373,15 +273,12 @@ async function move(id,to){
  const next=rows.slice();next.splice(b,0,...next.splice(a,1));
  if(await save(next,'Order saved'))find('[data-row="'+id+'"] .lm-drag')?.focus({preventScroll:true});
 }
-async function action(key,id,b){
+async function action(key,id){
  if(writing)return;
- if(editing&&libraryAction(key,b))return;
  if(key==='drag')return;
- if(key==='upload'){find('[name=file]').click();return}
- if(key==='remove'){editing.thumb='';find('[data-lm=remove]').hidden=true;changed();return}
  if(key==='save'||key==='done'){
   if(!await finish()&&key==='done'&&confirm('Discard your unsaved changes to this link?')){
-   clearTimeout(timer);stars=new Set(store().state.starredIcons||[]);editing=null;active=null;wasChanged=false;paint();updateStatus('Draft unchanged');
+   clearTimeout(timer);editing=null;active=null;wasChanged=false;paint();updateStatus('Draft unchanged');
   }
   return;
  }
@@ -405,7 +302,7 @@ async function action(key,id,b){
  switch(key){
  case 'edit':
   if(prev===id)return;
-  active=id;editing=clone(x);stars=new Set(store().state.starredIcons||[]);paint();
+  active=id;editing=clone(x);paint();
   find('#refLabel').focus({preventScroll:true});find('.lm-form').scrollIntoView({block:'nearest'});break;
  case 'toggle':
   if(x.hide&&!address(x.url,x.type==='email')){message('Edit this link and add a valid URL before showing it.');return}
@@ -432,8 +329,6 @@ function bind(root){
  });
  root.addEventListener('input',e=>{
   const t=e.target;
-  if(t.name==='icon-search'){libraryGrid();find('.lm-packs').scrollTop=0;return}
-  if(t.name==='custom-emoji'){t.setCustomValidity('');return}
   if(t.name==='newlink'){message('');return}
   if(!editing||!t.closest('.lm-form')||!['label','url','from','to'].includes(t.name))return;
   if(t.name==='url'){
@@ -443,14 +338,7 @@ function bind(root){
   editing[t.name]=t.value;
   changed();
  });
- root.addEventListener('change',e=>{if(['file','custom-icon'].includes(e.target.name)){void upload(e.target.files[0],e.target.name==='custom-icon');e.target.value=''}});
- root.addEventListener('close',e=>{
-  if(e.target.matches('.lm-library')&&current()&&editing&&wasChanged)changed();
- },true);
  root.addEventListener('keydown',e=>{
-  if(e.target.closest('.lm-library')&&e.key==='Enter'&&e.target.tagName==='INPUT'){
-   e.preventDefault();if(e.target.name==='custom-emoji')libraryAction('use-emoji');return;
-  }
   if(e.target.matches('.lm-drag')&&['ArrowUp','ArrowDown'].includes(e.key)){
    e.preventDefault();e.stopPropagation();void action(e.key==='ArrowUp'?'up':'down',Number(e.target.closest('[data-row]').dataset.row));
   }
@@ -478,7 +366,7 @@ function bind(root){
 }
 function mount(){
  clearTimeout(timer);clearTimeout(flashTimer);
- rows=store().state.links;stars=new Set(store().state.starredIcons||[]);
+ rows=store().state.links;
  active=editing=drag=null;archive=wasChanged=false;
  stats=null;publication=undefined;
  refHeading('Links','link');
@@ -548,7 +436,7 @@ window.addEventListener('click',event=>{
  if(app.contains(b)){
   if(!b.dataset.lm)return;
   event.preventDefault();event.stopImmediatePropagation();
-  void action(b.dataset.lm,Number(b.closest('[data-row]')?.dataset.row),b);return;
+  void action(b.dataset.lm,Number(b.closest('[data-row]')?.dataset.row));return;
  }
  if(writing){event.preventDefault();event.stopImmediatePropagation();return}
  if(!wasChanged)return;
