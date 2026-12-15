@@ -12,11 +12,18 @@ const responsiveFix='<style id="ps-responsive-integration">@media(min-width:768p
 const configPattern=/<script>\s*tailwind\.config\s*=\s*([\s\S]*?);\s*<\/script>/;
 const host='<script>window.PAPERSTISH_BILLING={products:{},onClose:function(){if(window.parent!==window)window.parent.postMessage({type:"paperstish:close-subscription"},"*");else window.location.href="/home/settings";}};window.addEventListener("message",function(event){if(window.parent===window||event.source!==window.parent||event.data?.type!=="paperstish:billing-plan")return;const plan=event.data.plan;if(["Starter","Plus","Studio"].includes(plan))window.PaperStishUpgrade?.setUser({currentPlan:plan.toLowerCase()})});</script>';
 const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">';
+// Temporary pause for the plan picker only. Remove this transform when checkout opens.
+function pausePlanPicker(source){
+ return source
+ .replace('id="btn-get-started"', 'id="btn-get-started" disabled')
+ .replace(/getStartedBtn\.disabled = (?:loading|isSame);/g,'getStartedBtn.disabled = true;')
+ .replaceAll('Get started','Soon');
+}
 // Preserve the uploaded file. Apply display and host changes to the served copy.
 export function integrateSubscription(source,styles){
  for(const anchor of [tailwindTag,dodoTag,"if (params.get('upgrade') === 'success') {","<head>"])if(!source.includes(anchor))throw new Error('Subscription source mismatch: '+anchor);
  if(!configPattern.test(source))throw new Error('Missing original Tailwind configuration');
- return addSubscriptionLoader(source
+ return addSubscriptionLoader(pausePlanPicker(source)
  // Both copies of the scrolling photo strip show handles only.
  .replace(/^( +\/[\w-]+) · (?:Athlete|Creator|Musician|Founder)$/gm,'$1')
  .replace(tailwindTag,()=>'<style id="ps-compiled-tailwind">'+styles+'</style>')
