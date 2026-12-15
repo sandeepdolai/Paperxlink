@@ -131,10 +131,18 @@ export async function manage(request,env){
  return reply(view(check?await reconcile(env,row):row));
 }
 // The original Worker remains the source of the dashboard until its next asset build.
+const billingPanel=null;
+export function insertBilling(source,panel=billingPanel){
+ if(!panel||source.includes('// Account-scoped subscription overview.'))return source;
+ const start=source.indexOf('// Product catalog mirrors');
+ const end=source.indexOf('// Account identity is read',start);
+ if(start<0||end<=start||!source.slice(start,end).includes('function psSubscriptionInfo()'))return source;
+ return source.slice(0,start)+panel+source.slice(end);
+}
 export async function dashboard(request,env){
  const res=await fetch(site+'/assets/js/dashboard.js',{redirect:'manual'});
  if(!res.ok)return res;
- const original=await res.text();
+ const original=insertBilling(await res.text());
  const old=original.indexOf('const psMethods=');
  const start=old>=0?old:original.indexOf('let psDomainVersion=');
  const end=original.indexOf('// Profile settings use',start);

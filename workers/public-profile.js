@@ -3,7 +3,7 @@ import '../assets/js/project-store.js';
 // Public pages are separate from the signed-in application. The response is
 // always scriptless and sandboxed, including if a malicious publisher supplies
 // HTML directly to the RPC. Never execute uploaded markup on the app origin.
-const reserved=new Set(['admin','api','app','assets','auth','callback','dashboard','editor','help','home','index','login','logout','my-page','pricing','privacy','profile','profile-editor','register','resources','settings','signin','signup','static','support','terms','www']);
+const reserved=new Set(['admin','api','app','assets','auth','callback','dashboard','editor','help','home','index','login','logout','my-page','pricing','privacy','profile','profile-editor','register','resources','settings','signin','signup','static','subscription','support','terms','www']);
 const tags=new Set('div main section article span p a img h1 h2 h3 h4 h5 h6 ul ol li b i u strong em br hr small blockquote code pre figure figcaption label input button svg g path rect circle ellipse line polyline polygon text defs lineargradient radialgradient stop use title desc'.split(' '));
 const attrs=new Set('id class style title alt role width height viewbox xmlns d x y x1 x2 y1 y2 cx cy r rx ry points fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray fill-rule clip-rule opacity transform text-anchor font-size font-weight font-family offset stop-color stop-opacity gradientunits gradienttransform fx fy data-lid data-bid data-cid data-sticker-id data-font-ids data-analytics-label'.split(' '));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,6 +96,9 @@ export default {async scheduled(event,env,ctx){
  if(url.pathname.startsWith('/api/public-click/')){
   if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});
   try{return await clickResponse(request,await configFor(request,env),env.PS_ANALYTICS_SECRET,url.pathname.slice('/api/public-click/'.length),ctx)}catch{return new Response('Link temporarily unavailable',{status:503})}
+ }
+ if(url.pathname==='/subscription'||url.pathname==='/subscription/'){
+  return env.ASSETS.fetch(new Request(new URL('/assets/subscription/index.html',url),request));
  }
  if(!slug)return env.ASSETS.fetch(request);
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});

@@ -53,9 +53,7 @@ test('manifest matches production files and copied source bytes',async()=>{
   }else if(p==='assets/subscription/index.html'){
    const source=await readFile(path.join(root,p),'utf8');
    const html=b.toString('utf8');
-   assert.match(html,/<style id="ps-compiled-tailwind">/);
-   const css=html.match(/<style id="ps-compiled-tailwind">([\s\S]*?)<\/style>/)[1];
-   assert.equal(html,integrateSubscription(source,css));
+   assert.equal(html,integrateSubscription(source));
    assert.equal(createHash('sha256').update(source).digest('hex'),'67095b9c5d8034d5f488c3bf38b8db486c0b22190ed1fcd14a848a3d5430196c');
   }else if(p==='index.html'){
    const source=await readFile(path.join(root,p),'utf8');
@@ -84,16 +82,15 @@ test('uploaded subscription source and artwork are exact; checkout remains isola
  const source=await readFile(path.join(root,'assets/subscription/index.html'),'utf8');
  const images=x=>[...x.matchAll(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/g)].map(m=>m[0]);
  assert.equal(images(source).length,13);
- assert.deepEqual(images(html),images(source));
- assert.match(html,/id="ps-compiled-tailwind"/);
- assert.match(html,/The link in bio trusted by/);
- assert.doesNotMatch(html,/marquee-toggle|Pause animation|Athlete · Example/);
+ assert.deepEqual(images(html),[images(source)[0]]);
+ assert.doesNotMatch(html,/trusted by|0% platform fees|params.get|checkout@|Subscribe to Plus|Get Started|PAPERSTISH_BILLING/i);
  assert.match(html,/connect-src 'none'/);
- assert.match(html,/window.PAPERSTISH_BILLING=\{products:\{\}/);
- assert.match(html,/if \(false && params.get\('upgrade'\) === 'success'\)/);
+ assert.match(html,/\[\[360,2640\],\[650,5280\],\[1450,15000\]\]/);
+ assert.match(html,/href="\/signup"/);
+ assert.match(html,/Checkout is unavailable/);
  assert.doesNotMatch(html,/<script src="https:\/\//);
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
- assert.equal(scripts.length,3);
+ assert.equal(scripts.length,2);
  for(const script of scripts)assert.doesNotThrow(()=>new Script(script[1]));
  assert.match(await read('assets/js/dashboard.js'),/frame\.setAttribute\('sandbox','allow-scripts'\)/);
 });
@@ -104,13 +101,11 @@ test('subscription skeleton is inline before artwork, with exact supplied styles
  assert.ok(html.includes('<style id="ps-skeleton-style">'+skeletonCSS+'</style>'));
  assert.ok(html.includes('<body class="ps-loading">\n'+skeletonHTML));
  assert.ok(html.indexOf('id="ps-preloader"')<html.indexOf('id="appShell"'));
- assert.ok(html.indexOf('setTimeout(dismissPreloader, 4000)')<html.indexOf('id="appShell"'));
+ assert.ok(html.indexOf('setTimeout(dismissInitialLoad, 4000)')<html.indexOf('id="appShell"'));
  assert.match(html,/const minDisplayMs = 680/);
  assert.match(html,/showLoader: showPreloader,\s*hideLoader: dismissPreloader/);
  assert.match(html,/rel="stylesheet" media="print" onload="this.media='all'"/);
- // The original app script is unchanged except for the previous verified
- // checkout guard and the addition of the two loader API properties.
- const original=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
- const rendered=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
- assert.equal(rendered,original.replace("if (params.get('upgrade') === 'success') {","if (false && params.get('upgrade') === 'success') {").replace('window.PaperStishUpgrade = {','window.PaperStishUpgrade = {\n        showLoader: showPreloader,\n        hideLoader: dismissPreloader,'));
+ assert.ok(html.includes('windowLoaded.then('));
+ assert.match(html,/if \(!initialLoadDone\) dismissPreloader\(\)/);
+ assert.match(html,/id="appShell" inert/);
 });

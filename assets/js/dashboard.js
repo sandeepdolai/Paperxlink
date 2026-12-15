@@ -518,15 +518,23 @@ function psCreateProfile(){
  });
 }
 
-// Product catalog mirrors the marketing site's illustrative pricing.
- // No entitlement or payment state is inferred from client-side data.
-const psPlanCatalog=Object.freeze([
- {name:'Free',price:'$0',cycle:'',description:'Start creating your link page.',features:['Link page editor','Links and content','Profile customization','Mobile-friendly preview','HTML export']},
- {name:'Creator',price:'$9.99',cycle:'/ month',description:'More creative control.',features:['Advanced styling','Custom fonts and themes','Layout styles','Basic analytics (planned)']},
- {name:'Pro',price:'$19.99',cycle:'/ month',description:'For a complete brand identity.',features:['Creator features','Deep visual customization','Custom domain (planned)','Advanced analytics (planned)','Premium effects']}
-]);
-// Open the approved original frontend in an isolated native dialog. The
-// iframe has no same-origin access, storage, forms, or checkout permissions.
+// Account-scoped subscription overview. No tokens enter the plans iframe.
+async function psReadBilling(){
+ const config=window.paperStishConfig,cloud=window.PaperStishCloud;
+ if(!config&&!cloud)return {preview:true,plan:'Free',status:'free',payments:[]};
+ const {data,error}=await cloud.auth.getSession();
+ if(error||!data.session||data.session.user.id!==cloud.owner)throw Error('Session changed');
+ const response=await fetch(config.url+'/rest/v1/rpc/billing_overview',{
+  method:'POST',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(9000),
+  headers:{apikey:config.key,Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},body:'{}'
+ });
+ if(!response.ok)throw Error('Billing unavailable');
+ const result=await response.json();
+ if(!Array.isArray(result?.payments)||window.PaperStishCloud?.owner!==data.session.user.id||
+    !['free','active','ending','ended','past_due','unconfirmed'].includes(result.status)||
+    ![null,'Free','Starter','Plus','Studio'].includes(result.plan))throw Error('Invalid billing response');
+ return result;
+}
 function psOpenSubscription(){
  const existing=document.getElementById('ps-subscription-dialog');
  if(existing){existing.querySelector('iframe').focus();return}
@@ -537,6 +545,11 @@ function psOpenSubscription(){
  frame.title='PaperStish Plus — Upgrade & Plans';
  frame.setAttribute('sandbox','allow-scripts');
  frame.src=new URL('assets/subscription/index.html',document.baseURI).href;
+ const billing=psReadBilling().catch(()=>null);
+ frame.addEventListener('load',async()=>{
+  const result=await billing;
+  if(frame.isConnected&&result?.plan&&!result.preview)frame.contentWindow.postMessage({type:'paperstish:billing-plan',plan:result.plan},'*');
+ },{once:true});
  dialog.append(frame);document.body.append(dialog);
  let dismissed=false;
  const dismiss=(navigate=true)=>{
@@ -559,14 +572,51 @@ function psOpenSubscription(){
  dialog.showModal();syncDashboardRoute(screenMode);
 }
 function psSubscription(){psOpenSubscription()}
-// Free access is the only currently available entitlement. Do not invent paid records.
 paths.billingCrown='<path d="M3 9l5 4 4-6 4 6 5-4-3 11H6zM12 2v2M4 3l2 3m14-3-2 3"/>';
 paths.billingCalendar='<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>';
 paths.billingStatus='<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>';
-function psSubscriptionInfo(){
+async function psSubscriptionInfo(){
  psHead('Subscription Information','billingReceipt','Settings','settings-detail',false);
- const row=(i,label,value)=>'<div class="ps-billing-row"><dt>'+icon(i)+'<span>'+esc(label)+'</span></dt><dd>'+esc(value)+'</dd></div>';
- $('#panelBody').innerHTML='<section class="ps-subscription ps-billing-info" aria-label="Subscription information"><div class="ps-billing-summary"><div class="ps-billing-art" aria-hidden="true">'+icon('billingCrown')+'</div><div class="ps-billing-copy"><span class="ps-plan-tag">Free plan</span><h2>You’re on Free</h2><p>No recurring charges right now.</p><button type="button" class="ps-sub-link" data-ps-page="subscription">View plans</button><details class="ps-included"><summary>What’s included</summary><ul>'+psPlanCatalog[0].features.map(f=>'<li>'+icon('check')+'<span>'+esc(f)+'</span></li>').join('')+'</ul></details></div></div><section class="ps-billing-section"><h2>Billing overview</h2><dl>'+[['layers','Current plan','Free'],['billingStatus','Status','Active'],['billingCalendar','Renewal','—'],['billingCard','Payment provider','—']].map(([i,k,v])=>row(i,k,v)).join('')+'</dl></section><section class="ps-billing-section"><h2>Payment history</h2><div class="ps-billing-empty"><span class="ps-billing-empty-icon">'+icon('billingReceipt')+'</span><strong>No payments yet</strong></div></section><section class="ps-billing-section"><h2>Manage subscription</h2><div class="ps-billing-manage">'+icon('billingCard')+'<p>If you upgrade later, you’ll manage billing through your payment provider.</p></div></section></section>';
+ const el=document.createElement('section');
+ el.className='ps-subscription ps-billing-info';
+ el.setAttribute('aria-label','Subscription information');
+ $('#panelBody').replaceChildren(el);
+ const view='<button type="button" class="ps-sub-link" data-ps-page="subscription" style="min-height:44px;background:#174fd6;color:white">View plans</button>';
+ el.innerHTML='<p role="status">Checking your subscription…</p>'+view;
+ try{
+  const state=await psReadBilling();
+  if(!el.isConnected)return;
+  const {plan,status,payments}=state;
+  const date=value=>new Date(value).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  const labels={active:'Active',ending:'Ends this period',ended:'Paid plan ended',past_due:'Payment overdue',unconfirmed:'Renewal unconfirmed',free:'Active'};
+  const row=(i,label,value)=>'<div class="ps-billing-row"><dt>'+icon(i)+'<span>'+esc(label)+'</span></dt><dd>'+esc(value)+'</dd></div>';
+  const headline=state.preview?'Free plan preview':plan?'You’re on '+plan:'Check your billing status';
+  const note=state.preview?'Sign in on PaperStish to see your billing information.':
+   plan==='Free'?'No recurring charges.':status==='active'?'Renews on '+date(state.period_end)+'.':
+   status==='ending'?'Access ends on '+date(state.period_end)+'.':'Check your latest payment with Dodo Payments.';
+  const features=['Link page editor','Custom fonts and colors','Profile publishing','Link analytics'];
+  const included=plan==='Free'?'<details class="ps-included"><summary style="min-height:44px;padding-top:12px">What’s included</summary><ul>'+
+   features.map(f=>'<li>'+icon('check')+'<span>'+esc(f)+'</span></li>').join('')+'</ul></details>':'';
+  const summary='<div class="ps-billing-summary" style="background:#f1f6ff"><div class="ps-billing-art" style="background:#dbe9ff" aria-hidden="true">'+icon('billingCrown')+
+   '</div><div class="ps-billing-copy"><span class="ps-plan-tag" style="background:#dceaff;color:#103faa">'+esc(state.preview?'Preview':labels[status])+'</span><h2>'+
+   esc(headline)+'</h2><p>'+esc(note)+'</p>'+view+included+'</div></div>';
+  if(state.preview){el.innerHTML=summary;return}
+  const overview=[['layers','Current plan',plan||'Unconfirmed'],['billingStatus','Status',labels[status]],
+   ['billingCalendar',status==='active'?'Renewal':status==='free'?'Renewal':'Period end',state.period_end?date(state.period_end):'None'],
+   ['billingCard','Payment provider',status==='free'?'None':'Dodo Payments']];
+  if(state.verified_at)overview.push(['billingCalendar','Last verified',date(state.verified_at)]);
+  const history=payments.length?'<dl>'+payments.map(p=>row('billingReceipt',date(p.paid_at),
+   (p.amount_paise/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})+' · '+p.status)).join('')+'</dl>':
+   '<div class="ps-billing-empty"><span class="ps-billing-empty-icon">'+icon('billingReceipt')+'</span><strong>No payments recorded</strong></div>';
+  const manage=plan==='Free'?'There’s no paid subscription to cancel.':'Use the link in your Dodo Payments email to manage billing or cancel your subscription.';
+  el.innerHTML=summary+'<section class="ps-billing-section"><h2>Billing overview</h2><dl>'+overview.map(args=>row(...args)).join('')+
+   '</dl></section><section class="ps-billing-section"><h2>'+(payments.length===25?'Last 25 payments':'Payment history')+'</h2>'+history+
+   '</section><section class="ps-billing-section"><h2>Manage subscription</h2><div class="ps-billing-manage">'+icon('billingCard')+'<p>'+manage+'</p></div></section>';
+ }catch{
+  if(!el.isConnected)return;
+  el.innerHTML='<p role="alert">We couldn’t load your plan or payment history. Check your connection and try again.</p><button class="ps-sub-link" type="button">Try again</button>'+view;
+  el.querySelector('button').onclick=psSubscriptionInfo;
+ }
 }
 // Account identity is read from the authenticated server, never from the public profile draft.
 async function psVerifiedUser(){
