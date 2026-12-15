@@ -407,7 +407,7 @@ def check_dashboard(page, label, check, out):
 
 
 
-def check_alexandrite(page, base):
+def check_alexandrite(page, base, out):
     page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
     coach=page.locator('#coachx')
     if coach.is_visible():
@@ -427,10 +427,15 @@ def check_alexandrite(page, base):
     expect(gem).to_have_attribute('data-active','true')
     expect(gem).to_have_attribute('aria-expanded','true')
     assert_bar()
+    page.screenshot(path=str(out/('alexandrite-'+str(page.viewport_size['width'])+'.png')),animations='disabled')
     page.locator('#undo').click()
     expect(gem).to_have_attribute('data-active','false')
     page.locator('#redo').click()
-    page.locator('#tb [data-tab="links"]').click()
+    expect(gem).to_have_attribute('data-active','true')
+    if page.locator('#sx').is_visible():
+        page.locator('#sx').click()
+    else:
+        page.locator('#tb [data-tab="links"]').click()
     expect(gem).to_have_attribute('aria-expanded','false')
     gem.press('Enter')
     expect(page.locator('[data-ax-mode="alexandrite"]')).to_be_focused()
@@ -685,7 +690,7 @@ def run(browser_name, base, out):
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             axpage=ctx.new_page()
-            check(f'Alexandrite {width}x{height} non-destructive switch and persisted element',lambda:check_alexandrite(axpage,base))
+            check(f'Alexandrite {width}x{height} non-destructive switch and persisted element',lambda:check_alexandrite(axpage,base,out))
             ctx.close()
         for width, height in VIEWPORTS:
             context = browser.new_context(viewport={'width':width, 'height':height},
