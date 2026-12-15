@@ -346,8 +346,11 @@ def check_dashboard(page, label, check, out):
             frame.locator('.dot-btn[data-index="0"]').click()
         expect(frame.locator('.plan-card.is-active h3')).to_have_text('Starter')
         expect(frame.locator('#due-today-amount')).to_have_text('₹360.00')
+        # The active class can change while the carousel scrolls past Plus.
+        annual=frame.locator('.plan-card[data-plan-index="0"] [data-cycle="annual"]')
+        expect(annual).to_be_in_viewport(ratio=0.95)
         check_soon()
-        frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
+        annual.click()
         expect(frame.locator('#due-today-amount')).to_have_text('₹2,640.00')
         check_soon()
         if width>=900:
@@ -356,8 +359,11 @@ def check_dashboard(page, label, check, out):
             frame.locator('.dot-btn[data-index="2"]').click()
         expect(frame.locator('.plan-card.is-active h3')).to_have_text('Studio')
         expect(frame.locator('#due-today-amount')).to_have_text('₹1,450.00')
+        # The active class can change while the carousel scrolls past Plus.
+        annual=frame.locator('.plan-card[data-plan-index="2"] [data-cycle="annual"]')
+        expect(annual).to_be_in_viewport(ratio=0.95)
         check_soon()
-        frame.locator('.plan-card.is-active [data-cycle="annual"]').click()
+        annual.click()
         expect(frame.locator('#due-today-amount')).to_have_text('₹15,000.00')
         check_soon()
         expect(frame.locator('#plans-error')).not_to_be_visible()
