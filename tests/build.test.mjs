@@ -87,6 +87,9 @@ test('uploaded subscription source and artwork are exact; checkout remains isola
  assert.deepEqual(images(html),images(source));
  assert.match(html,/id="ps-compiled-tailwind"/);
  assert.match(html,/The link in bio trusted by/);
+ const captions=[...html.matchAll(/^ +(\/[\w-]+[^\n]*)$/gm)].map(match=>match[1]);
+ const handles=['/marcus','/sora','/devon','/kai'];
+ assert.deepEqual(captions,[...handles,...handles]);
  assert.doesNotMatch(html,/marquee-toggle|Pause animation|Athlete · Example/);
  assert.match(html,/connect-src 'none'/);
  assert.match(html,/window.PAPERSTISH_BILLING=\{products:\{\}/);
