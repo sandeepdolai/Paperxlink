@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Profile editor</title>
+<link rel="icon" type="image/svg+xml" href="assets/images/paperstish-feather.svg"><title>Profile editor</title>
 <link rel="stylesheet" href="assets/css/design-system.css">
-<link rel="stylesheet" href="assets/css/profile-editor.css">
-</head>
+<link rel="stylesheet" href="assets/css/profile-editor.css?v=leave-notice-3">
+<link rel="stylesheet" href="assets/css/shop.css"></head>
 <body>
 <div class="top">
   <button class="rb" id="back" aria-label="Close panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -20,7 +20,7 @@
 <div id="stage">
   <div class="devbar" id="devbar" role="group" aria-label="Preview size"><button data-dev="phone" aria-pressed="true">Phone</button><button data-dev="tablet" aria-pressed="false">Tablet</button><button data-dev="desktop" aria-pressed="false">Desktop</button></div>
   <div class="card" id="page"><div class="scroll" id="scroll"></div><a class="sbar" id="sbar" target="_blank" rel="noopener" href="auth.html" hidden><span class="sb-l"><img class="sb-logo" id="sblogo" alt=""><b id="sbname">PaperStish</b></span><b class="sb-r">Try for free!</b></a>
-<div class="chip l" aria-hidden="true"><img src="assets/images/profile-editor-1.png" alt=""></div><div class="chip r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></div></div>
+<div class="chip l" aria-hidden="true"><img src="assets/images/paperstish-feather.svg" alt=""></div><div class="chip r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></div></div>
   <div id="sheet"><div class="sh"><h2 id="st"></h2><button id="sx" aria-label="Close">✕</button></div><div id="qs" class="qs"></div><div id="sb"></div></div>
   <nav id="tb" aria-label="Editor tools"></nav>
   <div class="coach" id="coach" hidden><div><b>Welcome</b><span>Tap anything on your page to edit it. Or use Design, Add and Find below.</span></div><button id="coachx">Got it</button></div>
@@ -39,7 +39,7 @@
   <div class="rgb"><label>R:<input id="cr" inputmode="numeric" maxlength="3" aria-label="Red"></label><label>G:<input id="cg" inputmode="numeric" maxlength="3" aria-label="Green"></label><label>B:<input id="cb" inputmode="numeric" maxlength="3" aria-label="Blue"></label><label class="hxl"><span id="cpprev"></span><input id="cphex" maxlength="7" autocomplete="off" autocapitalize="characters" aria-label="Hex color"></label></div></div>
  <div class="bri"><b id="bpct">80%</b><input type="range" id="bri" min="0" max="100" step="1" aria-label="Brightness"></div>
 </div></div>
-<div class="cpk" id="icpk" hidden><div class="cpbox" role="dialog" aria-label="Choose icon">
+<div class="cpk" id="icpk" hidden><div class="cpbox ps-icon-library" role="dialog" aria-label="Choose icon">
  <div class="cph"><h3>Choose icon</h3><div class="cpa"><button id="icx">Done</button></div></div>
  <div class="qs2"><button data-ict="icons">Icons</button><button data-ict="emoji">Emoji</button><button data-ict="upload">Upload</button></div>
  <div id="icbody"></div>
@@ -50,6 +50,6 @@
  <div class="vfoot"><span class="vmade" id="vmade">Made with <a href="auth.html">PaperStish</a></span></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="assets/js/project-store.js"></script><script src="assets/js/profile-editor.js"></script>
+<script src="assets/js/project-store.js"></script><script src="assets/js/shop.js"></script><script src="assets/js/profile-editor.js"></script>
 </body>
 </html>

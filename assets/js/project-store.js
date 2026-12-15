@@ -2,13 +2,35 @@
 (function(root){
 'use strict';
 const KEY='paperstish-project-v1', LEGACY_D='paperstish-v1', LEGACY_E='profile-editor-v2';
-const D={"name":"","username":"","bio":"","avatar":"","background":"sky","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
-const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"gradient","a":"#2a2a2e","b":"#000000"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
+const D={"name":"","username":"","bio":"","avatar":"","background":"neutral","font":"Georgia","style":"glass","shape":"pill","color":"#ffffff","textColor":"#ffffff","animation":"none","layout":"stack","links":[],"content":[],"socials":{},"domain":"","domainMethod":"automatic"};
+const E={"tc":"","altFont":false,"tfont":1,"titleStyle":"text","logo":"","hideFooter":false,"fine":{},"listLayout":"list","cfont":"","soc":{},"socOn":true,"socStyle":"both","el":{},"blocks":[],"css":"","cssOn":true,"tr":{},"canvas":{"on":false},"banner":{"on":false,"text":"","bg":"#ffd9b0","fg":"#2d1106"},"set":{"slug":"","title":"","desc":"","domain":"","noindex":false},"id":"midnight","n":"Midnight","wall":{"type":"solid","a":"#202020"},"font":0,"btnStyle":"glass","shape":"26px","btn":"#ffffff","bt":"#000000","pt":"#ffffff","layout":"hero","theme":"midnight","image":"","name":"","bio":"","ns":"40px","anim":"fade","fx":"none","links":[]};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const list=x=>Array.isArray(x)?x:[];
-const fonts=['Arial','Georgia','Trebuchet MS','Courier New','Arial Black','UserFont'];
+/* Append-only font IDs. The legacy IDs 0–5 must never change. */
+const FONT_ROWS=[["DM Sans","Modern","google",[400,500,600,700]],["Manrope","Modern","google",[400,500,600,700]],["Poppins","Modern","google",[400,500,600,700]],["Montserrat","Modern","google",[400,500,600,700]],["Outfit","Modern","google",[400,500,600,700]],["Figtree","Modern","google",[400,500,600,700]],["Plus Jakarta Sans","Modern","google",[400,500,600,700]],["Urbanist","Modern","google",[400,500,600,700]],["Sora","Modern","google",[400,500,600,700]],["Lato","Modern","google",[400,700]],["Satoshi","Modern","fontshare",[400,500,600,700]],["Instrument Sans","Modern","google",[400,500,600,700]],["Geist","Modern","google",[400,500,600,700]],["Switzer","Modern","fontshare",[400,500,600,700]],["Inter","Modern","google",[400,500,600,700]],["Archivo","Modern","google",[400,500,600,700]],["Cabinet Grotesk","Modern","fontshare",[400,500,600,700]],["Cal Sans","Modern","google",[400]],["Karla","Modern","google",[400,500,600,700]],["Source Sans 3","Modern","google",[400,500,600,700]],["Lexend","Modern","google",[400,500,600,700]],["Playfair Display","Serif & editorial","google",[400,500,600,700]],["Cormorant Garamond","Serif & editorial","google",[400,500,600,700]],["Bodoni Moda","Serif & editorial","google",[400,500,600,700]],["Cinzel","Serif & editorial","google",[400,500,600,700]],["Libre Baskerville","Serif & editorial","google",[400,500,600,700]],["Lora","Serif & editorial","google",[400,500,600,700]],["Prata","Serif & editorial","google",[400]],["DM Serif Display","Serif & editorial","google",[400]],["Marcellus","Serif & editorial","google",[400]],["Instrument Serif","Serif & editorial","google",[400]],["EB Garamond","Serif & editorial","google",[400,500,600,700]],["Cormorant","Serif & editorial","google",[400,500,600,700]],["Crimson Pro","Serif & editorial","google",[400,500,600,700]],["Libre Caslon Text","Serif & editorial","google",[400,700]],["Newsreader","Serif & editorial","google",[400,500,600,700]],["Merriweather","Serif & editorial","google",[400,500,600,700]],["Source Serif 4","Serif & editorial","google",[400,500,600,700]],["Alegreya","Serif & editorial","google",[400,500,600,700]],["Anton","Display","google",[400]],["Bebas Neue","Display","google",[400]],["Oswald","Display","google",[400,500,600,700]],["Barlow Condensed","Display","google",[400,500,600,700]],["Archivo Black","Display","google",[400]],["Unbounded","Display","google",[400,500,600,700]],["Syne","Display","google",[400,500,600,700]],["Russo One","Display","google",[400]],["Anybody","Display","google",[400,500,600,700]],["Alfa Slab One","Display","google",[400]],["Clash Display","Display","fontshare",[400,500,600,700]],["Abril Fatface","Display","google",[400]],["UnifrakturMaguntia","Display","google",[400]],["Caveat","Handwritten","google",[400,500,600,700]],["Dancing Script","Handwritten","google",[400,500,600,700]],["Great Vibes","Handwritten","google",[400]],["Allura","Handwritten","google",[400]],["Sacramento","Handwritten","google",[400]],["Pacifico","Handwritten","google",[400]],["Satisfy","Handwritten","google",[400]],["Parisienne","Handwritten","google",[400]],["Kalam","Handwritten","google",[400,700]],["Indie Flower","Handwritten","google",[400]],["Quicksand","Rounded","google",[400,500,600,700]],["Nunito","Rounded","google",[400,500,600,700]],["Comfortaa","Rounded","google",[400,500,600,700]],["Fredoka","Rounded","google",[400,500,600,700]],["Rubik","Rounded","google",[400,500,600,700]],["Space Mono","Monospace","google",[400,700]],["JetBrains Mono","Monospace","google",[400,500,600,700]],["Press Start 2P","Monospace","google",[400]],["Fira Code","Monospace","google",[400,500,600,700]],["IBM Plex Mono","Monospace","google",[400,500,600,700]]];
+const fontCatalog=Object.freeze(FONT_ROWS.map(([name,category,provider,weights],i)=>Object.freeze({id:i+6,name,category,provider,weights:Object.freeze(weights),css:"'"+name+"',"+(category==='Serif & editorial'?'Georgia,serif':category==='Handwritten'?'cursive':category==='Monospace'?'monospace':'sans-serif')})));
+const fontEntry=id=>fontCatalog.find(f=>f.id===Number(id));
+const fontByName=name=>fontCatalog.find(f=>f.name===name);
+function fontUrl(id){
+ const f=fontEntry(id);if(!f)return null;
+ if(f.provider==='fontshare')return 'https://api.fontshare.com/v2/css?f[]='+f.name.toLowerCase().replace(/ /g,'-')+'@'+f.weights.join(',')+'&display=swap';
+ return 'https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.name).replace(/%20/g,'+')+(f.weights.length===1?'':':wght@'+f.weights.join(';'))+'&display=swap';
+}
+const fontLoads=new Map();
+function loadFont(id){
+ const f=fontEntry(id);if(!f||!root.document)return Promise.resolve(false);
+ if(fontLoads.has(f.id))return fontLoads.get(f.id);
+ const promise=new Promise(resolve=>{
+  const link=root.document.createElement('link');link.rel='stylesheet';link.href=fontUrl(f.id);link.referrerPolicy='no-referrer';
+  link.onload=async()=>{try{const faces=await root.document.fonts.load('400 24px "'+f.name+'"','Aa');resolve(faces.length>0)}catch{resolve(false)}};
+  link.onerror=()=>resolve(false);root.document.head.append(link);
+ });
+ fontLoads.set(f.id,promise);return promise;
+}
+root.PaperStishFonts=Object.freeze({catalog:fontCatalog,entry:fontEntry,byName:fontByName,url:fontUrl,load:loadFont});
+const fonts=['Arial','Georgia','Trebuchet MS','Courier New','Arial Black','UserFont',...fontCatalog.map(f=>f.name)];
 const backgrounds={sky:'assets/images/dashboard-8.jpg',mountain:'assets/images/dashboard-2.jpg',ocean:'assets/images/dashboard-3.jpg'};
 const blockKinds={Text:'text',Image:'image',Video:'video',Music:'music'};
 const blockTypes={text:'Text',image:'Image',video:'Video',music:'Music'};
@@ -26,6 +48,7 @@ function dashboardKey(k){return k==='x'?'twitter':k}
 function applyD(rec,old,force){
  const d=rec.dashboard,e=rec.editor;
  const changed=k=>force||!same(d[k],old[k]);
+ if(changed('shopCard')&&obj(d.shopCard))e.shopCard=copy(d.shopCard);
  if(changed('name'))e.name=d.name;
  if(changed('bio'))e.bio=d.bio;
  if(changed('avatar'))e.image=safeImage(d.avatar);
@@ -58,12 +81,13 @@ function applyD(rec,old,force){
  if(changed('font')){const n=fonts.indexOf(d.font);if(n>=0)e.font=n;else if(d.font==='Times New Roman')e.font=1;else if(d.font==='Verdana')e.font=0}
  if(changed('animation'))e.anim=({rise:'slide',slide:'slide',none:'none',fade:'fade',pop:'pop'})[d.animation]||e.anim;
  if(changed('layout'))e.listLayout=d.layout==='grid'?'grid':'list';
- if(changed('background')){if(backgrounds[d.background])e.wall={type:'image',a:'#000000',img:backgrounds[d.background]};else if(d.background==='dark')e.wall={type:'gradient',a:'#1a1a22',b:'#363c51'};else if(d.background==='light')e.wall={type:'gradient',a:'#bbc2d0',b:'#a28e96'};}
+ if(changed('background')){if(d.background==='neutral')e.wall={type:'solid',a:'#202020'};else if(backgrounds[d.background])e.wall={type:'image',a:'#000000',img:backgrounds[d.background]};else if(d.background==='dark')e.wall={type:'gradient',a:'#1a1a22',b:'#363c51'};else if(d.background==='light')e.wall={type:'gradient',a:'#bbc2d0',b:'#a28e96'};}
  if(['style','shape','color','textColor','font','background'].some(changed))e.theme='custom';
 }
 function applyE(rec,old,force){
  const e=rec.editor,d=rec.dashboard;
  const changed=k=>force||!same(e[k],old[k]);
+ if(changed('shopCard')){if(obj(e.shopCard))d.shopCard=copy(e.shopCard);else delete d.shopCard;}
  if(changed('name'))d.name=e.name;
  if(changed('bio'))d.bio=e.bio;
  if(changed('image'))d.avatar=safeImage(e.image);
@@ -92,7 +116,7 @@ function applyE(rec,old,force){
  if(changed('font'))d.font=fonts[e.font]||d.font;
  if(changed('anim'))d.animation=e.anim==='slide'?'rise':e.anim;
  if(changed('listLayout'))d.layout=e.listLayout==='grid'?'grid':'list';
- if(changed('wall')){d.editorWall=copy(e.wall);d.background=Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
+ if(changed('wall')){d.editorWall=copy(e.wall);d.background=e.wall?.type==='solid'&&e.wall.a==='#202020'?'neutral':Object.keys(backgrounds).find(k=>backgrounds[k]===e.wall?.img)||'custom';}
 }
 function initial(a=legacy(LEGACY_D),b=legacy(LEGACY_E)){
  const rec={schema:1,revision:0,dashboard:{...copy(D),...(a||{})},editor:{...copy(E),...(b||{})}};
@@ -121,7 +145,15 @@ function load(){
  if(rec.schema!==1||!Number.isInteger(rec.revision)||!obj(rec.dashboard)||!obj(rec.editor))throw new Error('Unsupported project data; existing data has not been overwritten.');
  return rec;
 }
-function open(view){const r=load();return {revision:r.revision,state:copy(r[view])}}
+function open(view){
+ const r=load(),state=copy(r[view]);
+ // Backfill stable keys for existing products. The first dashboard save
+ // persists these before any reordering. New products use independent UUIDs.
+ if(view==='dashboard')list(state.shop?.products).forEach((item,i)=>{
+  if(!/^([a-f0-9-]{36}|legacy-\d+)$/.test(item.id))item.id='legacy-'+i;
+ });
+ return {revision:r.revision,state};
+}
 function save(view,state,revision){
  if(!['dashboard','editor'].includes(view)||!obj(state))throw new Error('Invalid project update');
  const r=load();
@@ -150,5 +182,16 @@ function save(view,state,revision){
  root.localStorage.setItem(KEY,JSON.stringify(r));
  return {revision:r.revision,state:copy(r[view])};
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,defaults:view=>copy(view==='dashboard'?D:E)});
+// Built-in portraits use ordinary asset references in the existing image fields.
+// No gender inference, duplicate uploads, or schema migration.
+const portraits=Object.freeze([
+ Object.freeze({label:'Male avatar',path:'assets/images/avatar-portrait-male.webp'}),
+ Object.freeze({label:'Female avatar',path:'assets/images/avatar-portrait-female.webp'})
+]);
+const isPortrait=path=>portraits.some(p=>p.path===path);
+function avatar(image){
+ const photo=safeImage(image)||portraits[0].path;
+ return photo.startsWith('assets/images/')&&root.document?.baseURI?new URL(photo,root.document.baseURI).href:photo;
+}
+root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);
