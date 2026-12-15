@@ -629,7 +629,7 @@ function readOriginalImage(f,cb){
  r.readAsDataURL(f);
 }
 
-const skInput=document.createElement('input');skInput.type='file';skInput.accept='image/png,image/jpeg,image/gif,image/webp';skInput.hidden=true;document.body.append(skInput);
+const skInput=document.createElement('input');skInput.type='file';skInput.id='psStickerImageInput';skInput.accept='image/png,image/jpeg,image/gif,image/webp';skInput.hidden=true;document.body.append(skInput);
 skInput.addEventListener('change',()=>{const f=skInput.files[0];skInput.value='';if(f)readOriginalImage(f,src=>skAdd('',src))});
 $('sb').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;

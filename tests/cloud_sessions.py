@@ -179,7 +179,7 @@ def main():
         a.get_by_role('button', name='Delete', exact=True).click()
         expect(a.locator('#scroll .ps-sticker')).to_have_count(1)
         a.get_by_role('button', name='‹ Library', exact=True).click()
-        a.locator('input[type=file][accept="image/png,image/jpeg,image/gif,image/webp"]').set_input_files(ROOT / 'assets/images/dashboard-3.jpg')
+        a.locator('#psStickerImageInput').set_input_files(ROOT / 'assets/images/dashboard-3.jpg')
         expect(a.locator('#scroll .ps-sticker')).to_have_count(2)
         a.wait_for_timeout(700)
         assert not edit_writes, f'Cloud write before Save: {edit_writes}'
