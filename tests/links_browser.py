@@ -1,0 +1,186 @@
+"""Exercise link management with isolated drafts, no external traffic."""
+from browser_audit import serve_build
+from playwright.sync_api import sync_playwright,expect
+from pathlib import Path
+import os
+
+def run(browser,base,w,h):
+    ctx=browser.new_context(viewport=dict(width=w,height=h),is_mobile=w<1000,has_touch=True,reduced_motion='reduce')
+    ctx.route('https://**',lambda r:r.abort())
+    pg=ctx.new_page()
+    pg.set_default_timeout(3200)
+    errors=[]
+    pg.on('pageerror',lambda e:errors.append(str(e)))
+    f=pg.locator
+    def click(key):
+        f('[data-lm="'+key+'"]:visible').first.click()
+    def add(url):
+        f('[name=newlink]').fill(url)
+        f('.lm-compose button').click()
+    def start():
+        f('[data-nav="My Page"]:visible').first.click()
+        f('#myPageView [data-open="links"]:visible').first.click()
+        expect(f('.lm')).to_be_visible()
+    def screenshot(key):
+        if os.environ.get('LINK_SHOTS'):
+            pg.screenshot(path='/tmp/links-'+str(w)+key+'.png')
+        assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    pg.goto(base+'/index.html')
+    start()
+    screenshot('empty')
+    add('javascript:bad')
+    expect(f('.lm-msg')).to_contain_text('Paste a website')
+    add('youtube.com/@paperstish')
+    expect(f('.lm-copy strong')).to_have_text('YouTube')
+    add('https://open.spotify.com/album/demo')
+    add('instagram.com/paperstish')
+    expect(f('.lm-card')).to_have_count(3)
+    screenshot('list')
+    f('[data-ref-link="0"]').click()
+    f('#refLabel').fill('Watch my new video')
+    f('[name=feat]').select_option('featured')
+    f('[name=file]').set_input_files('assets/images/avatar-portrait-male.webp')
+    expect(f('.lm-art img').first).to_be_visible()
+    screenshot('edit')
+    click('save')
+    expect(f('.lm-form')).to_have_count(0)
+    click('preview')
+    expect(f('#fullPreview .public-link')).to_have_count(3)
+    expect(f('#fullPreview .ps-featured img')).to_have_count(1)
+    expect(f('#fullPreview .public-link').first).to_have_attribute('href','https://youtube.com/@paperstish')
+    f('[data-action=close-preview]').click()
+    click('down')
+    expect(f('.lm-copy strong').first).to_have_text('Spotify')
+    click('toggle')
+    expect(f('.lm-toggle').first).to_have_attribute('aria-checked','false')
+    click('copy')
+    expect(f('.lm-card')).to_have_count(4)
+    click('archive')
+    expect(f('.lm-card')).to_have_count(3)
+    click('archive-tab')
+    expect(f('.lm-card')).to_have_count(1)
+    click('restore')
+    click('archive-tab')
+    f('[data-action=close]:visible').first.click()
+    pg.reload()
+    start()
+    expect(f('.lm-card')).to_have_count(4)
+    assert pg.evaluate("PaperStishProject.open('editor').state.links.some(x=>x.feat && x.thumb && x.label==='Watch my new video')")
+    f('[data-link-tab=gallery]').click()
+    expect(f('.ref-contentgrid')).to_be_visible()
+    f('[data-link-tab=links]').click()
+    expect(f('.lm-card')).to_have_count(4)
+    assert not errors,errors
+    ctx.close()
+    print('PASS',w,h,flush=True)
+
+def check_saves(browser,base):
+    context=browser.new_context(viewport={'width':1280,'height':860})
+    context.route('https://**',lambda r:r.abort())
+    p=context.new_page()
+    f=p.locator
+    p.set_default_timeout(5000)
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(str(e)))
+    p.goto(base+'/index.html')
+    p.evaluate("""()=>{
+      window.paperStishConfig={url:location.origin,cleanRoutes:true};
+      window.PaperStishCloud={owner:'test',analytics:async()=>({links:[{key:'link:123',count:7}]}),publication:{status:async()=>null}};
+      PaperStishProject.connect(null,async(rev,doc)=>{
+       document.body.inert=true;
+       await new Promise(r=>setTimeout(r,120));
+       document.body.inert=false;
+       if(window.fail)throw Error('Could not save');
+       window.saved=doc;
+       return rev+1
+      })
+    }""")
+    f('[data-nav="My Page"]:visible').first.click()
+    f('#myPageView [data-open="links"]:visible').first.click()
+    f('[name=newlink]').fill('test@example.com')
+    f('.lm-compose button').click()
+    expect(f('.lm-card')).to_have_count(1)
+    expect(f('.lm-preview .public-link')).to_have_attribute('href','mailto:test@example.com')
+    f('.lm-edit').click()
+    f('#refLabel').fill('Contact me')
+    expect(f('.lm-preview .public-link')).to_contain_text('Contact me')
+    p.wait_for_function("window.saved.editor.links[0].label==='Contact me'")
+    expect(f('#refLabel')).to_be_focused()
+    p.evaluate('window.fail=true')
+    f('#refLabel').fill('Please retry')
+    f('[data-lm=save]').click()
+    expect(f('.lm-error')).to_contain_text('Could not save')
+    assert p.evaluate("window.saved.editor.links[0].label")== 'Contact me'
+    p.evaluate('window.fail=false')
+    f('[data-lm=save]').click()
+    expect(f('.lm-form')).to_have_count(0)
+    assert p.evaluate("window.saved.editor.links[0].label")== 'Please retry'
+    p.route('**/api/link-info?*',lambda r:r.fulfill(json={'title':'New release'}))
+    f('[name=newlink]').fill('youtu.be/abcdefghijk')
+    f('.lm-compose button').click()
+    expect(f('.lm-copy strong').last).to_have_text('New release')
+    f('.lm-drag').last.drag_to(f('.lm-drag').first)
+    expect(f('.lm-copy strong').first).to_have_text('New release')
+    f('.lm-edit').first.click()
+    f('summary:visible').first.click()
+    f('[name=from]').fill('2099-01-01T00:00')
+    f('[data-lm=save]').click()
+    expect(f('.lm-meta').first).to_contain_text('Scheduled')
+    expect(f('.lm-preview .public-link')).to_have_count(1)
+    assert not errors,errors
+    context.close()
+    print('PASS delayed write, failure/retry, metadata, drag, visibility',flush=True)
+
+def check_publication(browser,base):
+    context=browser.new_context()
+    context.route('https://**',lambda r:r.abort())
+    p=context.new_page()
+    p.set_default_timeout(4000)
+    f=p.locator
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(base+'/index.html')
+    p.evaluate("""()=>{
+      const {state,revision}=PaperStishProject.open('editor');
+      state.set.slug='sample';
+      state.links=[{id:123,url:'https://example.org',label:'Live',type:'website',bg:'#acde22'},
+       {id:124,url:'https://example.com',label:'Future',type:'website',from:'2099-01-01T00:00'},
+       {id:125,url:'https://example.net',label:'Private',type:'website',hide:true,from:'2099-01-01T00:00'},
+       {id:126,url:'',label:'Incomplete',type:'website'},
+       {id:127,url:'https://example.org',label:'Ended',type:'website',to:'2020-01-01T00:00'}];
+      PaperStishProject.save('editor',state,revision);
+    }""")
+    p.reload()
+    p.evaluate("""()=>{
+      window.PaperStishCloud={owner:'test',analytics:async()=>({links:[{key:'link:123',count:7}]}),publication:{status:async()=>null}};
+      window.paperStishConfig={url:location.origin}
+    }""")
+    f('[data-nav="My Page"]:visible').first.click()
+    f('#myPageView [data-open="links"]:visible').first.click()
+    expect(f('.lm-meta').first).to_contain_text('7 clicks')
+    f('[name=newlink]').fill('new.example.com')
+    f('.lm-compose button').click()
+    expect(f('.lm-card')).to_have_count(6)
+    assert p.evaluate("PaperStishProject.open('editor').state.links[0].bg")== '#acde22'
+    p.add_init_script("""window.paperStishConfig={url:location.origin,cleanRoutes:true};
+     window.PaperStishCloud={owner:'test',publication:{status:async()=>null,publish:async(rev,snapshot)=>{window.result=snapshot;return 'sample'}}}""")
+    p.on('dialog',lambda d:d.accept())
+    p.goto(base+'/profile-editor.html?publish=1')
+    p.get_by_role('button',name='Publish profile',exact=True).click()
+    p.wait_for_function('!!window.result')
+    html=p.evaluate('window.result.markup')
+    assert 'Live' in html and 'Future' in html and 'new.example.com' in html
+    assert '<!--ps-time--><!--window:' in html and html.count('<!--ps-time-->')==2
+    assert 'Private' not in html and 'Incomplete' not in html and 'Ended' not in html
+    assert p.evaluate("PaperStishProject.open('editor').state.links[1].from")== '2099-01-01T00:00'
+    assert not errors,errors
+    context.close()
+    print('PASS click counts, incomplete row, snapshot windows, private data exclusion',flush=True)
+
+if __name__=='__main__':
+    with sync_playwright() as p,serve_build() as base:
+        b=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None,args=['--no-sandbox'])
+        check_saves(b,base)
+        check_publication(b,base)
+        for w,h in [(390,844),(980,1150),(1440,900),(320,650)]:
+            run(b,base,w,h)

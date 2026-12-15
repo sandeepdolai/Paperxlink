@@ -1,3 +1,5 @@
+import {integrateEditor} from '../workers/links.js';
+import {linksBundle} from './links-build.mjs';
 import { cp, mkdir, rm, stat, writeFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -17,6 +19,10 @@ for (const p of [...pages,'assets']) await cp(path.join(root,p),path.join(output
 const dashboardPath = path.join(output,'index.html');
 const dashboard = await readFile(dashboardPath,'utf8');
 await writeFile(dashboardPath,dashboard.replace(/(<nav\b[^>]*id="(?:desktopNav|mobileNav)"[^>]*>)<\/nav>/g,'$1'+dashboardNavMarkup(process.env.PAPERSTISH_CLEAN_ROUTES==='1')+'</nav>'));
+const dashboardScript=path.join(output,'assets/js/dashboard.js');
+const editorScript=path.join(output,'assets/js/profile-editor.js');
+await writeFile(editorScript,integrateEditor(await readFile(editorScript,'utf8')));
+await writeFile(dashboardScript,await readFile(dashboardScript,'utf8')+linksBundle());
 await compileSubscription(output);
 await configureCloud(output, pages);
 if (process.env.PAPERSTISH_CLEAN_ROUTES === '1') {

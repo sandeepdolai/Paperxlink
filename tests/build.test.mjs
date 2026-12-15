@@ -1,3 +1,5 @@
+import {integrateEditor} from '../workers/links.js';
+import {linksBundle} from '../scripts/links-build.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile,stat,readdir } from 'node:fs/promises';
@@ -57,6 +59,10 @@ test('manifest matches production files and copied source bytes',async()=>{
    const css=html.match(/<style id="ps-compiled-tailwind">([\s\S]*?)<\/style>/)[1];
    assert.equal(html,integrateSubscription(source,css));
    assert.equal(createHash('sha256').update(source).digest('hex'),'67095b9c5d8034d5f488c3bf38b8db486c0b22190ed1fcd14a848a3d5430196c');
+  }else if(p==='assets/js/profile-editor.js'){
+   assert.equal(b.toString('utf8'),integrateEditor(await readFile(path.join(root,p),'utf8')));
+  }else if(p==='assets/js/dashboard.js'){
+   assert.equal(b.toString('utf8'),await readFile(path.join(root,p),'utf8')+linksBundle());
   }else if(p==='index.html'){
    const source=await readFile(path.join(root,p),'utf8');
    const expected=source.replace(/(<nav\b[^>]*id="(?:desktopNav|mobileNav)"[^>]*>)<\/nav>/g,'$1'+dashboardNavMarkup(process.env.PAPERSTISH_CLEAN_ROUTES==='1')+'</nav>');

@@ -131,6 +131,7 @@ export async function manage(request,env){
  return reply(view(check?await reconcile(env,row):row));
 }
 // The original Worker remains the source of the dashboard until its next asset build.
+const linksPanel=null;
 const billingPanel=null;
 export function insertBilling(source,panel=billingPanel){
  if(!panel||source.includes('// Account-scoped subscription overview.'))return source;
@@ -147,7 +148,8 @@ export async function dashboard(request,env){
  const start=old>=0?old:original.indexOf('let psDomainVersion=');
  const end=original.indexOf('// Profile settings use',start);
  const patched=start>=0&&end>start&&original.slice(start,end).includes('function psDomainNext()');
- const js=patched?original.slice(0,start)+panelText+'\n'+original.slice(end):original;
+ const base=patched?original.slice(0,start)+panelText+'\n'+original.slice(end):original;
+ const js=linksPanel&&!base.includes('/* PaperStish link manager */')?base+linksPanel:base;
  return new Response(request.method==='HEAD'?null:js,{headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-PaperStish-Domain-Panel':patched?'overlay':js.includes('function psDomainRequest(')?'built':'unchanged'}});
 }
 export default {

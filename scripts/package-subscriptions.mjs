@@ -1,3 +1,4 @@
+import {linksBundle} from './links-build.mjs';
 // Package the temporary overlays for the current hosted static build.
 // The next full site deploy also includes these changes directly.
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -14,7 +15,7 @@ if(start<0||end<start)throw Error('Missing billing panel');
 const service=await readFile('domains/service.js','utf8');
 const hook='const billingPanel=null;';
 if(!service.includes(hook))throw Error('Missing dashboard hook');
-await writeFile(join(dir,'service.js'),service.replace(hook,()=>'const billingPanel='+JSON.stringify(dashboard.slice(start,end))+';'));
+await writeFile(join(dir,'service.js'),service.replace('const linksPanel=null;',()=>'const linksPanel='+JSON.stringify(linksBundle())+';').replace(hook,()=>'const billingPanel='+JSON.stringify(dashboard.slice(start,end))+';'));
 await writeFile(join(dir,'gateway.js'),await readFile('domains/gateway.js'));
 const worker=await readFile('workers/subscriptions.js','utf8');
 await writeFile(join(dir,'subscriptions.js'),'const page='+JSON.stringify(page)+';\n'+worker);
