@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../assets/js/profile-editor.js',import.meta.url),'utf8');
 const core=src.split('// ALEXANDRITE_CORE_START')[1].split('// ALEXANDRITE_CORE_END')[0];
-const ax=vm.runInNewContext(core+'\n;({axNew,axMode,axClean,axSafeLink,axColor})',{URL});
+const ax=vm.runInNewContext(core+'\n;({axNew,axMode,axClean,axSafeLink,axColor,axResolved,axExtent,axImageSource})',{URL});
 const plain=v=>JSON.parse(JSON.stringify(v));
 test('first switch preserves all existing design and content',()=>{
  const original={layout:'hero',wall:{type:'image',img:'original'},links:[{id:1,label:'Music'}],stickers:[{id:'existing'}],tr:{nm:{x:10}}};
@@ -17,3 +17,7 @@ test('returning to Classic retains independent Alexandrite edits',()=>{
 test('coordinates are bounded and malformed values do not reach CSS',()=>{const p=ax.axClean({x:999,y:-99999,s:'evil',r:Infinity,opacity:-2});assert.equal(p.x,200);assert.equal(p.y,-1000);assert.equal(p.s,100);assert.equal(p.r,0);assert.equal(p.opacity,0)});
 test('buttons accept safe destinations only',()=>{assert.equal(ax.axSafeLink('javascript:alert(1)'),'');assert.equal(ax.axSafeLink('https://user:pass@example.com'),'');assert.equal(ax.axSafeLink('https://example.com'),'https://example.com/');assert.equal(ax.axColor('red','#ffffff'),'#ffffff')});
 test('publication uses existing renderer and does not switch layout state',()=>{assert.match(src,/tagCanvas\(\);axRender\(\);applyCss\(\)/);assert.match(src,/const page=\$\('page'\)\.cloneNode\(false\), scroll=\$\('scroll'\)\.cloneNode\(true\)/)});
+
+test('wide placement inherits the base without modifying it',()=>{const t={x:10,y:20,wide:{x:70}};assert.equal(ax.axResolved(t,'wide').x,70);assert.equal(ax.axResolved(t,'wide').y,20);assert.equal(ax.axResolved(t,'base').x,10);assert.equal(t.x,10)});
+test('canvas extent covers independently placed elements and ignores hidden ones',()=>{assert.equal(ax.axExtent([{y:240,h:30,s:100}],100),290);assert.equal(ax.axExtent([{y:240,h:30,hidden:true}],100),100);assert.equal(ax.axExtent([{y:240,h:30,wide:{y:400}}],100,'wide'),450)});
+test('image source accepts supported original raster bytes only',()=>{assert.equal(ax.axImageSource('data:image/png;base64,aGVsbG8='),'data:image/png;base64,aGVsbG8=');assert.equal(ax.axImageSource('javascript:alert(1)'),'');assert.equal(ax.axImageSource('data:image/svg+xml;base64,PHN2Zz4='),'')});

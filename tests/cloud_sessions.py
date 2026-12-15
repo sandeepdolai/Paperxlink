@@ -131,10 +131,10 @@ def main():
         a.goto(base + '/auth.html?error=access_denied')
         expect(a.locator('#message')).to_contain_text('Sign-in was canceled')
         expect(a).to_have_url(base + '/auth.html')
-        # Both providers are disabled in the disposable stack. Email remains available.
-        for provider in ['Google', 'Apple']:
-            a.get_by_role('button', name=provider, exact=True).click()
-            expect(a.locator('#message')).to_contain_text(provider + ' sign-in is unavailable')
+        # Google is disabled in this disposable stack. Apple is deliberately hidden until configured.
+        a.get_by_role('button', name='Google', exact=True).click()
+        expect(a.locator('#message')).to_contain_text('Google sign-in is unavailable')
+        expect(a.get_by_role('button', name='Apple', exact=True)).to_have_count(0)
         login(a, base, owner, password)
         # Reopen in a new browser context with only persisted browser storage,
         # not the old tab's sessionStorage or JavaScript memory.

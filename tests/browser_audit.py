@@ -274,7 +274,11 @@ def check_dashboard(page, label, check, out):
     check(label+' private QR page',qr_private)
 
     def subscription_pages():
-        page.locator('[data-nav="Account"]:visible').first.click()
+        # QR is a nested settings page; the mobile tab bar is intentionally hidden.
+        if not page.locator('[data-nav="Account"]:visible').count():
+            page.locator('#editor .screen-back button').first.click()
+        if not page.get_by_role('button',name='Subscription',exact=True).is_visible():
+            page.locator('[data-nav="Account"]:visible').first.click()
         plans=page.get_by_role('button',name='Subscription',exact=True)
         info=page.get_by_role('button',name='Subscription Information',exact=True)
         expect(plans).to_be_visible()
@@ -423,6 +427,12 @@ def check_alexandrite(page, base):
     expect(page.locator('#scroll .ps-ax-text')).to_have_count(1)
     page.locator('[data-ax-field="text"]').fill('Alexandrite browser test')
     expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite browser test')
+    page.locator('[data-ax-variant="wide"]').click()
+    page.locator('[data-ax-range="x"]').fill('30')
+    page.locator('[data-ax-variant="base"]').click()
+    assert page.locator('[data-ax-range="x"]').input_value() == '10'
+    page.locator('[data-ax-variant="wide"]').click()
+    assert page.locator('[data-ax-range="x"]').input_value() == '30'
     page.locator('[data-ax-mode="classic"]').click()
     expect(page.locator('#scroll .ps-ax-element')).to_have_count(0)
     assert page.locator('#scroll .nm').inner_text()==original

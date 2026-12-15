@@ -103,6 +103,7 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
       await field(row, 'thumb');
     }
     for (const row of editor?.stickers || []) await field(row, 'src');
+    for (const row of editor?.alexandrite?.items || []) if (row?.kind === 'image') await field(row, 'src');
     known = next;
     return output;
   }

@@ -677,3 +677,18 @@ body.preview .scroll{padding-bottom:110px}
 .ps-ax-editing [data-ax-id] a{cursor:move}
 .ps-ax-element{transform-origin:center;overflow:visible}
 .ps-ax-editing .ps-ax-element{user-select:none}
+
+/* Alexandrite responsive placement, shared by editor and scriptless published page. */
+#scroll .ps-ax-positioned{--ax-live-x:var(--ax-base-x);--ax-live-y:var(--ax-base-y);--ax-live-w:var(--ax-base-w);--ax-live-h:var(--ax-base-h);--ax-live-scale:var(--ax-base-scale);--ax-live-rotate:var(--ax-base-rotate);--ax-live-opacity:var(--ax-base-opacity);--ax-live-z:var(--ax-base-z);--ax-live-display:var(--ax-base-display)}
+#scroll>.ps-ax-element{max-width:none;margin:0}
+#scroll>.ps-ax-extent{position:absolute;left:0;top:calc(100cqw * var(--ax-base-height,1));height:1px;width:1px;pointer-events:none;visibility:hidden;margin:0}
+@container(min-width:600px){#scroll .ps-ax-positioned{--ax-live-x:var(--ax-wide-x);--ax-live-y:var(--ax-wide-y);--ax-live-w:var(--ax-wide-w);--ax-live-h:var(--ax-wide-h);--ax-live-scale:var(--ax-wide-scale);--ax-live-rotate:var(--ax-wide-rotate);--ax-live-opacity:var(--ax-wide-opacity);--ax-live-z:var(--ax-wide-z);--ax-live-display:var(--ax-wide-display)}#scroll>.ps-ax-extent{top:calc(100cqw * var(--ax-wide-height,1))}}
+#scroll.ps-ax-edit-base .ps-ax-positioned{--ax-live-x:var(--ax-base-x);--ax-live-y:var(--ax-base-y);--ax-live-w:var(--ax-base-w);--ax-live-h:var(--ax-base-h);--ax-live-scale:var(--ax-base-scale);--ax-live-rotate:var(--ax-base-rotate);--ax-live-opacity:var(--ax-base-opacity);--ax-live-z:var(--ax-base-z);--ax-live-display:var(--ax-base-display)}
+#scroll.ps-ax-edit-wide .ps-ax-positioned{--ax-live-x:var(--ax-wide-x);--ax-live-y:var(--ax-wide-y);--ax-live-w:var(--ax-wide-w);--ax-live-h:var(--ax-wide-h);--ax-live-scale:var(--ax-wide-scale);--ax-live-rotate:var(--ax-wide-rotate);--ax-live-opacity:var(--ax-wide-opacity);--ax-live-z:var(--ax-wide-z);--ax-live-display:var(--ax-wide-display)}
+#scroll.ps-ax-edit-base>.ps-ax-extent{top:calc(100cqw * var(--ax-base-height,1))}
+#scroll.ps-ax-edit-wide>.ps-ax-extent{top:calc(100cqw * var(--ax-wide-height,1))}
+#scroll .ps-ax-handle{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;background:#007aff;border:2px solid white;border-radius:50%;cursor:nwse-resize;touch-action:none;z-index:101}
+#scroll.ps-ax-editing .ps-ax-selected{overflow:visible}
+body.public-profile #scroll.ps-ax-page{min-height:max(100dvh,calc(min(100vw,600px) * var(--ax-base-height,1)))!important}
+body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-height:max(100dvh,calc(100vw * var(--ax-base-height,1)))!important}
+@media(min-width:600px){body.public-profile #scroll.ps-ax-page{min-height:max(100dvh,calc(min(100vw,600px) * var(--ax-wide-height,1)))!important}body.public-profile #scroll.ps-ax-page.ps-ax-full{min-height:max(100dvh,calc(100vw * var(--ax-wide-height,1)))!important}}

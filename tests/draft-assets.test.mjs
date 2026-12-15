@@ -13,7 +13,7 @@ const env = {crypto: webcrypto, structuredClone, atob, Uint8Array, Blob, FileRea
 }};
 runInNewContext(source, env);
 const png = 'data:image/png;base64,iVBORw0KGgo=';
-const doc = {dashboard: {avatar: png, shop:{products:[{photos:[{src:png}]}]}, content: [{type:'Text',value:png}]}, editor: {image: png, bio:png}};
+const doc = {dashboard: {avatar: png, shop:{products:[{photos:[{src:png}]}]}, content: [{type:'Text',value:png}]}, editor: {image: png, bio:png, alexandrite:{items:[{kind:'image',src:png},{kind:'text',text:png}]}}};
 
 test('cloud media round trips once per distinct asset and preserves free text and the open draft', async () => {
   const requests = [];
@@ -26,6 +26,8 @@ test('cloud media round trips once per distinct asset and preserves free text an
   assert.equal(packed.dashboard.shop.products[0].photos[0].src, packed.editor.image);
   assert.match(packed.editor.image, /^ps-asset:[a-f0-9]{64}\.png$/);
   assert.equal(packed.editor.bio, png);
+  assert.equal(packed.editor.alexandrite.items[0].src, packed.editor.image);
+  assert.equal(packed.editor.alexandrite.items[1].text, png);
   assert.equal(packed.dashboard.content[0].value, png);
   assert.deepEqual(await store.pack(doc), packed);
   assert.equal(requests.length, 1);

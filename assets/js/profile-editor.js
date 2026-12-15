@@ -191,12 +191,15 @@ let selC=null,cvOn=false,preview=false;
 const AX_LIMITS=Object.freeze({x:[-200,200,0],y:[-1000,5000,0],s:[20,300,100],r:[-180,180,0],opacity:[0,100,100],z:[-20,100,0],w:[5,100,50],h:[3,200,20]});
 function axNumber(key,value){const [min,max,def]=AX_LIMITS[key];return typeof value==='number'&&Number.isFinite(value)?Math.min(max,Math.max(min,value)):def}
 function axClean(t={}){return Object.fromEntries(Object.keys(AX_LIMITS).map(k=>[k,axNumber(k,t?.[k])]))}
-function axNew(){return {version:1,enabled:false,snap:true,positions:{},items:[]}}
+function axNew(){return {version:1,enabled:false,snap:true,positions:{},items:[],height:100}}
+function axResolved(t={},variant='base'){return variant==='wide'?{...t,...(t?.wide||{})}:t}
+function axExtent(items=[],height=100,variant='base'){return Math.min(5500,Math.max(100,Math.min(5000,Number(height)||100),...items.filter(i=>i&&axResolved(i,variant).hidden!==true).map(i=>{const p=axClean(axResolved(i,variant));return Math.max(0,p.y)+p.h*p.s/100+20}))) }
+function axImageSource(src){return typeof src==='string'&&/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src)&&src.length<=13981100?src:''}
 function axMode(state,enabled){const prev=state.alexandrite?.version===1?state.alexandrite:axNew();return {...state,alexandrite:{...prev,enabled:!!enabled}}}
 function axSafeLink(value){try{const u=new URL(String(value||''));return ['http:','https:','mailto:','tel:'].includes(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}}
 function axColor(value,fallback){return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback}
 // ALEXANDRITE_CORE_END
-let axSelected=null;
+let axSelected=null,axVariant='base';
 const axActive=()=>S.alexandrite?.version===1&&S.alexandrite.enabled===true;
 const axEdit=()=>axActive()&&!preview&&tab==='layout';
 const axItems=()=>Array.isArray(S.alexandrite?.items)?S.alexandrite.items:[];
@@ -213,100 +216,100 @@ function axRecord(id,create=false){
  if(!Object.hasOwn(a.positions,id))a.positions[id]={};
  return a.positions[id];
 }
+function axEditRecord(id){const root=axRecord(id,true);if(!root)return null;if(axVariant==='base')return root;if(!root.wide||typeof root.wide!=='object'||Array.isArray(root.wide))root.wide={};return root.wide}
 function axTargets(){return [...$('scroll').querySelectorAll('[data-ax-id]')].filter(el=>axValidId(el.dataset.axId))}
 function axMark(){
- const sc=$('scroll');sc.classList.toggle('ps-ax-editing',axEdit());
- axTargets().forEach(el=>el.classList.toggle('ps-ax-selected',axEdit()&&el.dataset.axId===axSelected));
+ const sc=$('scroll');sc.classList.toggle('ps-ax-editing',axEdit());sc.classList.toggle('ps-ax-edit-wide',axEdit()&&axVariant==='wide');sc.classList.toggle('ps-ax-edit-base',axEdit()&&axVariant==='base');
+ sc.querySelectorAll('.ps-ax-handle').forEach(el=>el.remove());
+ axTargets().forEach(el=>{const selected=axEdit()&&el.dataset.axId===axSelected;el.classList.toggle('ps-ax-selected',selected);
+ if(selected&&getComputedStyle(el).display!=='none'){if(getComputedStyle(el).position==='static')el.style.position='relative';const handle=document.createElement('span');handle.className='ps-ax-handle';handle.dataset.axResize='';handle.setAttribute('aria-hidden','true');el.append(handle)}});
 }
 function axApply(el,t,standalone=false){
- if(!t)return;
- const p=axClean(t);
- if(standalone){
-  el.style.left=p.x+'cqw';el.style.top=p.y+'cqw';el.style.width=p.w+'cqw';el.style.minHeight=p.h+'cqw';
-  el.style.translate='none';
- }else{
-  // Offset from the existing flow position, keeping legacy content and its styling intact.
-  const legacy=S.tr?.[el.dataset.axId];
-  const lx=Number(legacy?.x)||0,ly=Number(legacy?.y)||0,lr=Number(legacy?.r)||0,ls=(Number(legacy?.s)||100)/100;
-  el.style.translate='calc('+lx+'px + '+p.x+'cqw) calc('+ly+'px + '+p.y+'cqw)';
-  el.style.scale=String(ls*p.s/100);el.style.rotate=(lr+p.r)+'deg';
+ if(!t)return;el.classList.add('ps-ax-positioned');
+ const naturalDisplay=el.style.getPropertyValue('--ax-natural-display')||getComputedStyle(el).display,naturalOpacity=el.style.getPropertyValue('--ax-natural-opacity')||getComputedStyle(el).opacity;
+ el.style.setProperty('--ax-natural-display',naturalDisplay);el.style.setProperty('--ax-natural-opacity',naturalOpacity);
+ const legacy=S.tr?.[el.dataset.axId],lx=Number(legacy?.x)||0,ly=Number(legacy?.y)||0,lr=Number(legacy?.r)||0,ls=(Number(legacy?.s)||100)/100;
+ for(const variant of ['base','wide']){
+  const v=axResolved(t,variant),p=axClean(v),prefix='--ax-'+variant+'-';
+  const values={x:standalone?p.x+'cqw':'calc('+lx+'px + '+p.x+'cqw)',y:standalone?p.y+'cqw':'calc('+ly+'px + '+p.y+'cqw)',w:p.w+'cqw',h:p.h+'cqw',scale:String((standalone?1:ls)*p.s/100),rotate:((standalone?0:lr)+p.r)+'deg',opacity:standalone||Object.hasOwn(v,'opacity')?String(p.opacity/100):naturalOpacity,z:Object.hasOwn(v,'z')?String(p.z):'auto',display:v.hidden===true?'none':naturalDisplay};
+  for(const [k,value] of Object.entries(values))el.style.setProperty(prefix+k,value);
  }
- if(standalone){el.style.scale=String(p.s/100);el.style.rotate=p.r+'deg'}
- if(standalone||Object.hasOwn(t,'opacity'))el.style.opacity=String(p.opacity/100);
- if(p.z!==0){if(getComputedStyle(el).position==='static')el.style.position='relative';el.style.zIndex=String(p.z)}
- if(t.hidden===true)el.style.display='none';
+ if(standalone){el.style.left='var(--ax-live-x)';el.style.top='var(--ax-live-y)';el.style.width='var(--ax-live-w)';el.style.minHeight='var(--ax-live-h)';if(el.classList.contains('ps-ax-image')||el.classList.contains('ps-ax-shape'))el.style.height='var(--ax-live-h)';el.style.translate='none'}
+ else el.style.translate='var(--ax-live-x) var(--ax-live-y)';
+ el.style.scale='var(--ax-live-scale)';el.style.rotate='var(--ax-live-rotate)';el.style.opacity='var(--ax-live-opacity)';el.style.display='var(--ax-live-display)';if(getComputedStyle(el).position==='static')el.style.position='relative';el.style.zIndex='var(--ax-live-z)';
 }
 function axRender(){
- const sc=$('scroll');sc.classList.remove('ps-ax-editing');sc.style.removeProperty('container-type');
+ const sc=$('scroll');sc.classList.remove('ps-ax-editing','ps-ax-edit-wide','ps-ax-edit-base','ps-ax-page','ps-ax-full');sc.style.removeProperty('container-type');for(const k of ['--ax-base-height','--ax-wide-height'])sc.style.removeProperty(k);
  if(!axActive())return;
- sc.style.containerType='inline-size';
- // Capture the existing visible elements before applying any Alexandrite-only changes.
+ sc.style.containerType='inline-size';sc.classList.add('ps-ax-page');sc.classList.toggle('ps-ax-full',S.alexandrite.fullWidth===true);
  for(const el of sc.querySelectorAll('[data-cid]')){
-  const id=el.dataset.cid;if(!axValidId(id))continue;
-  const t=axRecord(id);
-  if(getComputedStyle(el).display==='none'&&t?.hidden!==true)continue;
-  el.dataset.axId=id;
-  if(t)axApply(el,t);
+  const id=el.dataset.cid;if(!axValidId(id)||getComputedStyle(el).display==='none')continue;el.dataset.axId=id;const t=axRecord(id);if(t)axApply(el,t);
  }
  for(const item of axItems().slice(0,150)){
-  if(!axValidId(item?.id)||!item.id.startsWith('ax:')||!['text','shape','button'].includes(item.kind))continue;
+  if(!axValidId(item?.id)||!item.id.startsWith('ax:')||!['text','shape','button','image'].includes(item.kind))continue;
   const el=document.createElement(item.kind==='button'?'a':'div');el.className='ps-ax-element ps-ax-'+item.kind;el.dataset.axId=item.id;
-  el.style.position='absolute';el.style.boxSizing='border-box';el.style.display='flex';el.style.alignItems='center';el.style.justifyContent=item.kind==='text'?'flex-start':'center';el.style.overflowWrap='anywhere';el.style.whiteSpace='pre-wrap';el.style.textDecoration='none';el.style.color=axColor(item.color,'#ffffff');el.style.backgroundColor=axColor(item.fill,item.kind==='text'?'#000000':'#333333');if(item.kind==='text'&&!item.fill)el.style.backgroundColor='transparent';
-  el.style.borderRadius=Math.max(0,Math.min(100,Number(item.radius)||0))+'px';
-  el.style.fontSize=Math.max(10,Math.min(100,Number(item.fontSize)||24))+'px';el.style.fontWeight=String([400,500,600,700,800].includes(item.weight)?item.weight:600);el.style.textAlign=item.kind==='text'?'left':'center';
-  if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
+  el.style.position='absolute';el.style.boxSizing='border-box';el.style.display='flex';el.style.alignItems='center';el.style.justifyContent=item.kind==='text'?'flex-start':'center';el.style.overflowWrap='anywhere';el.style.whiteSpace='pre-wrap';el.style.textDecoration='none';el.style.color=axColor(item.color,'#ffffff');el.style.backgroundColor=axColor(item.fill,['text','image'].includes(item.kind)?'#000000':'#333333');if(['text','image'].includes(item.kind)&&!item.fill)el.style.backgroundColor='transparent';
+  el.style.borderRadius=Math.max(0,Math.min(100,Number(item.radius)||0))+'px';el.style.fontSize=Math.max(10,Math.min(100,Number(item.fontSize)||24))+'px';el.style.fontWeight=String([400,500,600,700,800].includes(item.weight)?item.weight:600);el.style.textAlign=item.kind==='text'?'left':'center';
+  if(item.kind==='image'){const src=axImageSource(item.src);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt=String(item.alt||'').slice(0,160);img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';img.style.borderRadius='inherit';el.append(img)}
+  else if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
   sc.append(el);axApply(el,item,true);
  }
- axMark();
+ const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');
+ const a=S.alexandrite,b=axExtent(axItems(),a.height,'base'),w=axExtent(axItems(),a.wideHeight??a.height,'wide');sc.style.setProperty('--ax-base-height',b/100);sc.style.setProperty('--ax-wide-height',w/100);sc.append(extent);axMark();
 }
 function axModeControls(){
  return '<div class="lbl">Layout mode</div><div class="ps-ax-mode"><button type="button" data-ax-mode="classic" aria-pressed="'+!axActive()+'"><b>Classic</b><small>Structured layout</small></button><button type="button" data-ax-mode="alexandrite" aria-pressed="'+axActive()+'"><b>Alexandrite</b><small>Free placement &amp; layers</small></button></div>'+(axActive()?axControls():'<p class="sub">Switch without losing your current design.</p>');
 }
 function axControls(){
- const rows=axTargets(),id=axSelected,t=id?axRecord(id):null,item=id?axItem(id):null,p=axClean(t||{});
+ const rows=axTargets(),id=axSelected,root=id?axRecord(id):null,t=axResolved(root||{},axVariant),item=id?axItem(id):null,p=axClean(t);
  const range=(k,label,unit)=>{const [min,max]=AX_LIMITS[k];return sld(label,'data-ax-range="'+k+'"',p[k],min,max,unit)};
- const layerList=rows.length?rows.map(el=>{const k=el.dataset.axId,rec=axRecord(k);return '<button type="button" data-ax-select="'+esc(k)+'" aria-pressed="'+(id===k)+'"><span>'+esc(axLabel(k))+'</span><small>'+ (rec?.hidden?'Hidden':axItem(k)?'Element':'Classic')+'</small></button>'}).join(''):'<p class="sub">Add your first element.</p>';
+ const layerList=rows.length?rows.map(el=>{const k=el.dataset.axId,rec=axRecord(k);return '<button type="button" data-ax-select="'+esc(k)+'" aria-pressed="'+(id===k)+'"><span>'+esc(axLabel(k))+'</span><small>'+ (axResolved(rec||{},axVariant).hidden?'Hidden':axItem(k)?'Element':'Classic')+'</small></button>'}).join(''):'<p class="sub">Add your first element.</p>';
  const edit=id&&rows.some(el=>el.dataset.axId===id)?'<div class="lbl">Selected · '+esc(axLabel(id))+'</div>'+
-  (item?'<div class="lbl">Content</div>'+(item.kind!=='shape'?'<textarea class="field" data-ax-field="text" aria-label="Element text">'+esc(item.text||'')+'</textarea>':'')+(item.kind==='button'?'<input type="url" data-ax-field="url" value="'+esc(item.url||'')+'" placeholder="https://example.com" aria-label="Button destination">':'')+
+  (item?'<div class="lbl">Content</div>'+(!['shape','image'].includes(item.kind)?'<textarea class="field" data-ax-field="text" aria-label="Element text">'+esc(item.text||'')+'</textarea>':'')+(item.kind==='button'?'<input type="url" data-ax-field="url" value="'+esc(item.url||'')+'" placeholder="https://example.com" aria-label="Button destination">':'')+(item.kind==='image'?'<input type="text" data-ax-field="alt" maxlength="160" value="'+esc(item.alt||'')+'" placeholder="Image description" aria-label="Image description"><button type="button" class="btng" data-ax-op="replace-image">Replace original image</button>':'')+
   '<div class="fr"><span>Fill</span><input type="color" data-ax-field="fill" value="'+axColor(item.fill,'#000000')+'"></div><div class="fr"><span>Text color</span><input type="color" data-ax-field="color" value="'+axColor(item.color,'#ffffff')+'"></div>'+
   '<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div><div class="fr"><span>Corner radius</span><input type="number" min="0" max="100" data-ax-field="radius" value="'+(Number(item.radius)||0)+'" aria-label="Corner radius"></div>'+range('w','Width','%')+range('h','Minimum height','%'):'')+
   range('x',item?'Horizontal position':'Horizontal offset','%')+range('y',item?'Vertical position':'Vertical offset','%')+range('s','Scale','%')+range('r','Rotation','°')+range('opacity','Opacity','%')+range('z','Layer','')+
   '<div class="ps-ax-actions"><button type="button" class="btng" data-ax-op="hide">'+(t?.hidden?'Show':'Hide')+'</button><button type="button" class="btng" data-ax-op="front">Bring forward</button><button type="button" class="btng" data-ax-op="back">Send backward</button>'+(item?'<button type="button" class="btng" data-ax-op="duplicate">Duplicate</button><button type="button" class="btng" data-ax-op="delete">Delete</button>':'<button type="button" class="btng" data-ax-op="reset">Reset position</button>')+'</div>':
   '<p class="sub">Tap an element on the page or select it from Layers.</p>';
- return '<div class="lbl">Add independent elements</div><div class="ps-ax-actions"><button type="button" class="btng" data-ax-add="text">+ Text</button><button type="button" class="btng" data-ax-add="shape">+ Shape</button><button type="button" class="btng" data-ax-add="button">+ Button</button><button type="button" class="btng" data-go="blocks">Images &amp; blocks</button><button type="button" class="btng" data-go="stickers">Stickers</button><button type="button" class="btng" data-go="links">Links &amp; icons</button></div><div class="fr"><span>Snap to grid</span><button type="button" class="tg2" data-ax-op="snap" aria-label="Snap to grid" aria-pressed="'+(S.alexandrite.snap!==false)+'"></button></div><div class="lbl">Layers</div><div class="ps-ax-layers">'+layerList+'</div>'+edit+'<div class="lbl">Shared Classic settings</div>';
+ return '<div class="lbl">Responsive placement</div><div class="seg"><button type="button" data-ax-variant="base" aria-pressed="'+(axVariant==='base')+'">Base / phone</button><button type="button" data-ax-variant="wide" aria-pressed="'+(axVariant==='wide')+'">Wide (600px+)</button></div><p class="sub">Wide placement inherits base until edited. Content is shared.</p><div class="fr"><span>Full-width published canvas</span><button type="button" class="tg2" data-ax-op="full-width" aria-label="Full-width canvas" aria-pressed="'+(S.alexandrite.fullWidth===true)+'"></button></div>'+sld('Minimum page length','data-ax-page-height',Number(axVariant==='wide'?(S.alexandrite.wideHeight??S.alexandrite.height??100):(S.alexandrite.height??100)),100,2000,'%')+'<div class="lbl">Add independent elements</div><div class="ps-ax-actions"><button type="button" class="btng" data-ax-add="text">+ Text</button><button type="button" class="btng" data-ax-add="shape">+ Shape</button><button type="button" class="btng" data-ax-add="button">+ Button</button><button type="button" class="btng" data-ax-add="image">+ Image</button><button type="button" class="btng" data-go="blocks">Images &amp; blocks</button><button type="button" class="btng" data-go="stickers">Stickers</button><button type="button" class="btng" data-go="links">Links &amp; icons</button></div><div class="fr"><span>Snap to grid</span><button type="button" class="tg2" data-ax-op="snap" aria-label="Snap to grid" aria-pressed="'+(S.alexandrite.snap!==false)+'"></button></div><div class="lbl">Layers</div><div class="ps-ax-layers">'+layerList+'</div>'+edit+'<div class="lbl">Shared Classic settings</div>';
 }
 function axSelect(id){axSelected=id;axMark();if(tab==='layout')openSheet('layout',true)}
-function axAdd(kind){
- if(!['text','shape','button'].includes(kind)||axItems().length>=150){toast('Element limit reached.');return}
+function axAdd(kind,src=''){
+ if(!['text','shape','button','image'].includes(kind)||axItems().length>=150){toast('Element limit reached.');return}
  const sc=$('scroll'),width=Math.max(sc.clientWidth,1);
- const id='ax:'+crypto.randomUUID(),item={id,kind,label:({text:'Text',shape:'Shape',button:'Button'})[kind],text:kind==='text'?'Your text':kind==='button'?'Explore':'',url:'',x:10,y:Math.round((sc.scrollTop+60)/width*100),w:80,h:kind==='shape'?25:12,s:100,r:0,opacity:100,z:10,color:'#ffffff',fill:kind==='text'?'':'#333333',radius:kind==='button'?12:0,fontSize:kind==='text'?28:18};
- S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();
+ const id='ax:'+crypto.randomUUID(),item={id,kind,label:({text:'Text',shape:'Shape',button:'Button',image:'Image'})[kind],text:kind==='text'?'Your text':kind==='button'?'Explore':'',url:'',x:10,y:Math.round((sc.scrollTop+60)/width*100),w:80,h:kind==='image'?40:kind==='shape'?25:12,s:100,r:0,opacity:100,z:10,color:'#ffffff',fill:['text','image'].includes(kind)?'':'#333333',radius:kind==='button'?12:0,fontSize:kind==='text'?28:18};
+ if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();
 }
 function axBind(){
- const panel=$('sb'),sc=$('scroll');
+ const panel=$('sb'),sc=$('scroll'),input=document.createElement('input');input.type='file';input.hidden=true;input.accept='image/png,image/jpeg,image/gif,image/webp';document.body.append(input);let replacing=null;
+ input.addEventListener('change',()=>{const file=input.files[0],id=replacing;input.value='';replacing=null;if(!file)return;readOriginalImage(file,src=>{if(id){const item=axItem(id);if(item&&item.kind==='image'){item.src=src;refresh()}}else if(axActive())axAdd('image',src)})});
  panel.addEventListener('click',e=>{
-  const b=e.target.closest('[data-ax-mode],[data-ax-select],[data-ax-add],[data-ax-op]');if(!b)return;
+  const b=e.target.closest('[data-ax-mode],[data-ax-select],[data-ax-add],[data-ax-op],[data-ax-variant]');if(!b)return;
   if(b.dataset.axMode){clearTimeout(ht);pushHist();S=axMode(S,b.dataset.axMode==='alexandrite');cvOn=false;selC=null;axSelected=null;playIn=false;refresh();pushHist();return}
   if(!axActive())return;
+  if(b.dataset.axVariant){axVariant=b.dataset.axVariant==='wide'?'wide':'base';axMark();return openSheet('layout',true)}
   if(b.dataset.axSelect)return axSelect(b.dataset.axSelect);
+  if(b.dataset.axAdd==='image'){replacing=null;return input.click()}
   if(b.dataset.axAdd)return axAdd(b.dataset.axAdd);
   const op=b.dataset.axOp;if(op==='snap'){S.alexandrite.snap=S.alexandrite.snap===false;return refresh()}
-  const t=axRecord(axSelected,true);if(!t)return;
-  if(op==='hide')t.hidden=!t.hidden;
-  else if(op==='front')t.z=axNumber('z',(t.z||0)+1);
-  else if(op==='back')t.z=axNumber('z',(t.z||0)-1);
-  else if(op==='reset'){delete S.alexandrite.positions[axSelected]}
+  if(op==='full-width'){S.alexandrite.fullWidth=!S.alexandrite.fullWidth;return refresh()}
+  const root=axRecord(axSelected,true);if(!root)return;const current=axResolved(root,axVariant),t=axEditRecord(axSelected);
+  if(op==='replace-image'&&axItem(axSelected)?.kind==='image'){replacing=axSelected;return input.click()}
+  if(op==='hide')t.hidden=!current.hidden;
+  else if(op==='front')t.z=axNumber('z',(current.z||0)+1);
+  else if(op==='back')t.z=axNumber('z',(current.z||0)-1);
+  else if(op==='reset'){if(axVariant==='wide')delete root.wide;else delete S.alexandrite.positions[axSelected]}
   else if(op==='delete'&&axItem(axSelected)){S.alexandrite.items=axItems().filter(i=>i.id!==axSelected);axSelected=null}
-  else if(op==='duplicate'&&axItem(axSelected)&&axItems().length<150){const copy={...t,id:'ax:'+crypto.randomUUID(),x:axNumber('x',(t.x||0)+4),y:axNumber('y',(t.y||0)+4)};S.alexandrite.items=axItems().concat(copy);axSelected=copy.id}
+  else if(op==='duplicate'&&axItem(axSelected)&&axItems().length<150){const copy={...structuredClone(root),id:'ax:'+crypto.randomUUID(),x:axNumber('x',(root.x||0)+4),y:axNumber('y',(root.y||0)+4)};S.alexandrite.items=axItems().concat(copy);axSelected=copy.id}
   refresh();
  });
  panel.addEventListener('input',e=>{
-  const f=e.target,k=f.dataset.axRange,field=f.dataset.axField;if(!axEdit()||(!k&&!field))return;
+  const f=e.target,k=f.dataset.axRange,field=f.dataset.axField;if(!axEdit())return;if(f.hasAttribute('data-ax-page-height')){S.alexandrite[axVariant==='wide'?'wideHeight':'height']=Math.min(2000,Math.max(100,Number(f.value)||100));rngUpd(f);return light()}if(!k&&!field)return;
   const t=axRecord(axSelected,true);if(!t)return;
-  if(k&&Object.hasOwn(AX_LIMITS,k)){t[k]=axNumber(k,Number(f.value));rngUpd(f)}
+  if(k&&Object.hasOwn(AX_LIMITS,k)){axEditRecord(axSelected)[k]=axNumber(k,Number(f.value));rngUpd(f)}
   if(field&&axItem(axSelected)){
-   if(['text','url'].includes(field))t[field]=f.value.slice(0,field==='text'?2000:2048);
+   if(['text','url','alt'].includes(field))t[field]=f.value.slice(0,field==='text'?2000:field==='alt'?160:2048);
    else if(['fill','color'].includes(field))t[field]=axColor(f.value,'#000000');
    else if(field==='radius')t.radius=Math.max(0,Math.min(100,Number(f.value)||0));
    else if(field==='fontSize')t.fontSize=Math.max(10,Math.min(100,Number(f.value)||24));
@@ -316,15 +319,16 @@ function axBind(){
  sc.addEventListener('pointerdown',e=>{
   if(!axEdit()||e.button!==0||!e.isPrimary)return;
   const el=e.target.closest('[data-ax-id]');if(!el)return;
-  const id=el.dataset.axId;if(!axValidId(id))return;
+  const id=el.dataset.axId;if(!axValidId(id))return;const resizing=!!e.target.closest('[data-ax-resize]');
   e.preventDefault();e.stopImmediatePropagation();axSelected=id;axMark();
-  const initial=axClean(axRecord(id)||{}),sx=e.clientX,sy=e.clientY,scale=Math.max(sc.getBoundingClientRect().width,1),pointer=e.pointerId;
+  const initial=axClean(axResolved(axRecord(id)||{},axVariant)),sx=e.clientX,sy=e.clientY,scale=Math.max(sc.getBoundingClientRect().width,1),pointer=e.pointerId;
   let moved=false;
   try{el.setPointerCapture(pointer)}catch{}
-  const move=ev=>{if(ev.pointerId!==pointer)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<5)return;moved=true;const t=axRecord(id,true),snap=S.alexandrite.snap!==false?1:0.1;
-   t.x=axNumber('x',Math.round((initial.x+dx/scale*100)/snap)*snap);t.y=axNumber('y',Math.round((initial.y+dy/scale*100)/snap)*snap);axApply(el,t,!!axItem(id));
+  const move=ev=>{if(ev.pointerId!==pointer)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<5)return;moved=true;const t=axEditRecord(id),snap=S.alexandrite.snap!==false?1:0.1;
+   if(resizing){if(axItem(id)){t.w=axNumber('w',Math.round(initial.w+dx/scale*100));t.h=axNumber('h',Math.round(initial.h+dy/scale*100))}else t.s=axNumber('s',Math.round(initial.s+dx/scale*150))}
+   else{t.x=axNumber('x',Math.round((initial.x+dx/scale*100)/snap)*snap);t.y=axNumber('y',Math.round((initial.y+dy/scale*100)/snap)*snap)}axApply(el,axRecord(id),!!axItem(id));
   };
-  const end=ev=>{if(ev.pointerId!==pointer)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(moved)save();axSelect(id)};
+  const end=ev=>{if(ev.pointerId!==pointer)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(moved){save();renderPage()}axSelect(id)};
   el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  },true);
  sc.addEventListener('click',e=>{if(axEdit()&&e.target.closest('[data-ax-id]')){e.preventDefault();e.stopImmediatePropagation()}},true);
