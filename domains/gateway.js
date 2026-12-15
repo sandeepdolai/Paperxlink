@@ -24,6 +24,8 @@ export async function servePublication(request,lookup,initial){
   for(const h of ['User-Agent','Referer','DNT','Sec-GPC','Purpose','Sec-Purpose']){
    if(request.headers.has(h))headers.set(h,request.headers.get(h));
   }
+  const zone=(new URL(request.url).hostname===new URL(origin).hostname&&request.headers.get('x-vercel-ip-timezone'))||request.cf?.timezone;
+  if(zone)headers.set('X-PaperStish-Visitor-Zone',zone);
   const page=await fetch(origin+'/'+row.username,{method:request.method,headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(12000)});
   const policy=page.headers.get('Content-Security-Policy')||'';
   if(page.status===404)return message('This profile is not published.');
@@ -35,6 +37,38 @@ export async function servePublication(request,lookup,initial){
   for(const h of ['Content-Type','Permissions-Policy','Referrer-Policy','X-Content-Type-Options','X-Frame-Options']){
    if(page.headers.has(h))out.set(h,page.headers.get(h));
   }
-  return new Response(page.body,{headers:out});
+  return localize(new Response(page.body,{headers:out}),zone);
  }catch{return message('This profile is temporarily unavailable.',503)}
+}
+
+// Encode the wall clock as a number comparable to datetime-local fields.
+// Formatting the instant in the visitor's IANA zone handles seasonal changes
+// and fractional offsets without gathering coordinates or setting cookies.
+export function visitorClock(zone,instant=Date.now()){
+ try{
+  if(!zone||zone.length>80)return instant;
+  const parts=new Intl.DateTimeFormat('en-GB',{
+   timeZone:zone,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',
+   minute:'numeric',second:'numeric',hourCycle:'h23'
+  }).formatToParts(instant);
+  const t=Object.fromEntries(parts.map(({type,value})=>[type,Number(value)]));
+  return Date.UTC(t.year,t.month-1,t.day,t.hour,t.minute,t.second,instant%1000);
+ }catch{return instant}
+}
+export function clockRule(now){
+ return {element(el){
+  const classes=(el.getAttribute('class')||'').split(/\s+/);
+  const marker=classes.find(c=>c.startsWith('ps-clock-'));
+  const range=/^ps-clock-(\d{1,16})-(\d{1,16})$/.exec(marker||'');
+  if(!range||now<Number(range[1])||now>=Number(range[2])){el.remove();return}
+  el.setAttribute('class',classes.filter(c=>c!==marker).join(' '));
+  const style=(el.getAttribute('style')||'').replace(/(?:^|;)\s*display:\s*none\s*!important\s*;?\s*$/i,'');
+  if(style)el.setAttribute('style',style);else el.removeAttribute('style');
+ }};
+}
+export function localize(page,zone){
+ if(typeof HTMLRewriter==='undefined'||!page.body||!page.ok||!page.headers.get('Content-Security-Policy')?.includes("script-src 'none'"))return page;
+ const response=new HTMLRewriter().on('li[class*="ps-clock-"]',clockRule(visitorClock(zone))).transform(page);
+ response.headers.set('Cache-Control','private, no-store');
+ return response;
 }

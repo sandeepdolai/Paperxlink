@@ -38,7 +38,32 @@ def run(browser,base,w,h):
     screenshot('list')
     f('[data-ref-link="0"]').click()
     f('#refLabel').fill('Watch my new video')
-    f('[name=feat]').select_option('featured')
+    click('library')
+    expect(f('.lm-library')).to_be_visible()
+    expect(f('[data-kind=ik]')).to_have_count(54)
+    screenshot('library')
+    f('[name=icon-search]').fill('launch')
+    expect(f('[data-kind=ik]')).to_have_count(1)
+    f('[data-lm=star][data-value=rocket]').click()
+    f('[data-mode=Starred]').click()
+    f('[data-kind=ik][data-value=rocket]').click()
+    expect(f('.lm-library')).not_to_be_visible()
+    click('library')
+    f('[data-mode=Emoji]').click()
+    f('[data-kind=ie]').first.click()
+    expect(f('.lm-choice .lm-emoji')).to_be_visible()
+    click('library')
+    f('[data-mode=Upload]').click()
+    f('[name=custom-icon]').set_input_files('assets/images/avatar-portrait-male.webp')
+    expect(f('.lm-choice img')).to_be_visible()
+    click('library')
+    f('[data-mode=Starred]').click()
+    f('[data-kind=ik][data-value=rocket]').click()
+    f('[data-layout=compact]').click()
+    expect(f('.lm-layout p')).to_contain_text('shorter')
+    f('[data-layout=cover]').click()
+    expect(f('.lm-layout p')).to_contain_text('photo')
+    f('[data-layout=featured]').click()
     f('[name=file]').set_input_files('assets/images/avatar-portrait-male.webp')
     expect(f('.lm-art img').first).to_be_visible()
     screenshot('edit')
@@ -47,6 +72,8 @@ def run(browser,base,w,h):
     click('preview')
     expect(f('#fullPreview .public-link')).to_have_count(3)
     expect(f('#fullPreview .ps-featured img')).to_have_count(1)
+    expect(f('#fullPreview .ps-featured .pic svg')).to_have_count(1)
+    assert pg.evaluate("PaperStishProject.open('editor').state.starredIcons.includes('rocket')")
     expect(f('#fullPreview .public-link').first).to_have_attribute('href','https://youtube.com/@paperstish')
     f('[data-action=close-preview]').click()
     click('down')
@@ -150,7 +177,7 @@ def check_publication(browser,base):
     p.evaluate("""()=>{
       const {state,revision}=PaperStishProject.open('editor');
       state.set.slug='sample';
-      state.links=[{id:123,url:'https://example.org',label:'Live',type:'website',bg:'#acde22'},
+      state.links=[{id:123,url:'https://example.org',label:'Live',type:'website',bg:'#acde22',psLayout:'cover',ik:'rocket',feat:true},
        {id:124,url:'https://example.com',label:'Future',type:'website',from:'2099-01-01T00:00'},
        {id:125,url:'https://example.net',label:'Private',type:'website',hide:true,from:'2099-01-01T00:00'},
        {id:126,url:'',label:'Incomplete',type:'website'},
@@ -180,6 +207,8 @@ def check_publication(browser,base):
     html=p.evaluate('window.result.markup')
     assert 'Saved from the dashboard' in html and 'Future' in html and 'new.example.com' in html
     assert '<!--ps-time--><!--window:' in html and html.count('<!--ps-time-->')==2
+    assert 'ps-clock-4070908800000-' in html and 'display: none !important' in html
+    assert '175px' in html
     assert 'Private' not in html and 'Incomplete' not in html and 'Ended' not in html
     assert p.evaluate("PaperStishProject.open('editor').state.links[1].from")== '2099-01-01T00:00'
     assert not errors,errors

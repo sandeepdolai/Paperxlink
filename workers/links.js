@@ -55,6 +55,31 @@ async function info(source){
  return Response.json({title,thumb},{headers:{'Cache-Control':title||thumb?'public, max-age=3600':'no-store'}});
 }
 
+// Shared across the small preview, visual editor and scriptless publication.
+export function styleLink(a,x){
+ const photo=a.querySelector('img.th,img.ps-cover'),icon=a.querySelector('.pic');
+ const title=a.querySelector(':scope > span:not(.end)');
+ if(photo&&icon&&title){
+  title.prepend(icon);
+  Object.assign(title.style,{display:'flex',alignItems:'center',gap:'8px',justifyContent:'center'});
+  const glyph=icon.querySelector('svg,img');
+  if(glyph)Object.assign(glyph.style,{width:'22px',height:'22px'});
+ }
+ if(x.psLayout==='compact'){
+  Object.assign(a.style,{display:'flex',flexDirection:'row',height:'auto',minHeight:'46px',gap:'10px',padding:'8px 16px',fontSize:'15px',justifyContent:'flex-start',aspectRatio:'auto'});
+  for(const el of a.querySelectorAll('.pic svg,img'))Object.assign(el.style,{width:'27px',height:'27px',borderRadius:'6px',objectFit:'cover'});
+ }
+ if(x.psLayout==='cover'){
+  Object.assign(a.style,{display:'flex',flexDirection:'row',alignItems:'flex-end',justifyContent:'flex-start',height:'auto',minHeight:'175px',position:'relative',isolation:'isolate',overflow:'hidden',borderRadius:x.r||'20px',padding:'18px',color:'#fff',gap:'10px',background:'#3b4051',aspectRatio:'auto'});
+  if(photo)Object.assign(photo.style,{position:'absolute',inset:'0',width:'100%',height:'100%',borderRadius:'0',objectFit:'cover',zIndex:'-2'});
+  const shade=document.createElement('i');
+  shade.setAttribute('aria-hidden','true');
+  Object.assign(shade.style,{position:'absolute',inset:'0',background:'linear-gradient(transparent,rgba(0,0,0,.78))',pointerEvents:'none',zIndex:'-1'});
+  a.prepend(shade);
+  if(title)Object.assign(title.style,{fontWeight:'650',textAlign:'left',justifyContent:'flex-start'});
+ }
+}
+
 // Runs inside publicationSnapshot only. A detached copy includes future scheduled
 // links so the public RPC can select the correct ones on each page load.
 function captureScheduledLinks(){
@@ -62,10 +87,13 @@ function captureScheduledLinks(){
  try{
   S.links=original.map(x=>{
    if(x.hide||(!x.from&&!x.to))return x;
-   const start=x.from?new Date(x.from).getTime():0;
-   const end=x.to?new Date(x.to).getTime():8640000000000000;
+   // UTC is only a numeric encoding for these wall-clock fields. Keep the
+   // widest possible interval in the RPC, then select for the incoming region.
+   const clock=value=>/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(value)?Date.parse(value+'Z'):NaN;
+   const start=x.from?clock(x.from):0;
+   const end=x.to?clock(x.to):8640000000000000;
    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error('Check the schedule for '+x.label+'.');
-   if(end<=Date.now())return {...x,hide:true};
+   if(end+12*3600000<=Date.now())return {...x,hide:true};
    windows.set(String(x.id),[Math.max(0,start),end]);
    return {...x,from:'',to:''};
   });
@@ -74,7 +102,10 @@ function captureScheduledLinks(){
   scroll.querySelectorAll('a[data-lid]').forEach(a=>{
    const times=windows.get(a.dataset.lid),row=a.closest('li');
    if(!times||!row)return;
-   row.before(document.createComment('ps-time'),document.createComment('window:'+times.join(':')));
+   const interval=[Math.max(0,times[0]-14*3600000),Math.min(8640000000000000,times[1]+12*3600000)];
+   row.classList.add('ps-clock-'+times.join('-'));
+   row.style.setProperty('display','none','important');
+   row.before(document.createComment('ps-time'),document.createComment('window:'+interval.join(':')));
    row.after(document.createComment('ps-time'));
   });
   return {page,scroll};
@@ -85,8 +116,25 @@ export function integrateEditor(js){
  const anchor="  renderPage();\n  const page=$('page').cloneNode(false), scroll=$('scroll').cloneNode(true);";
  const question='Check that you are not sharing private information.';
  if(!js.includes(anchor)||!js.includes(question))throw Error('Unrecognized editor source');
- return js.replace(anchor,()=> '  /* PaperStish publication windows */\n  const {page,scroll}=('+captureScheduledLinks.toString()+')();')
-  .replace(question,question+"'+(S.links.some(x=>!x.hide&&(x.from||x.to))?' Scheduled links will follow the dates in '+Intl.DateTimeFormat().resolvedOptions().timeZone+'.':'')+'");
+ const apply=" sc.scrollTop=y;skRender();";
+ if(!js.includes(apply))throw Error('Missing link renderer');
+ return js.replace(apply,()=>` const psRows=new Map(S.links.map(x=>[String(x.id),x]));
+ sc.querySelectorAll('a.pl[data-lid]').forEach(a=>{
+  const x=psRows.get(a.dataset.lid);
+  if(!x)return;
+  if(x.thumb&&(x.ie||x.icon||x.ik||x.psBrand)&&x.ip!=='none'){
+   const icon=document.createElement('i');icon.className='pic';icon.innerHTML=iconOf(x);a.prepend(icon);
+  }
+  (${styleLink.toString()})(a,x);
+ });
+`+apply)
+ .replaceAll('P[it.key||it.type]', 'P[it.psBrand||it.key||it.type]')
+ .replace("else if(a==='lfeat')l.feat=!l.feat;", "else if(a==='lfeat'){delete l.psLayout;l.feat=!l.feat;}")
+ .replace("else{delete l.bg;", "else{delete l.psLayout;delete l.bg;")
+ .replace('<div class="lbl">Show from</div>', '<p class="sub">Schedule uses each visitor’s local time.</p><div class="lbl">Show from</div>')
+ .replace('now>new Date(l.to)', 'now>=new Date(l.to)')
+ .replace(anchor,()=> '  /* PaperStish publication windows */\n  const {page,scroll}=('+captureScheduledLinks.toString()+')();')
+  .replace(question,question+"'+(S.links.some(x=>!x.hide&&(x.from||x.to))?' Scheduled links use each visitor’s local time.':'')+'");
 }
 export default {
  async fetch(request){
