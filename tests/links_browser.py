@@ -1,7 +1,7 @@
 """Exercise link management with isolated drafts, no external traffic."""
 from browser_audit import serve_build
 from playwright.sync_api import sync_playwright,expect
-from pathlib import Path
+from browser_audit import check_concurrent_save
 import os
 
 def run(browser,base,w,h):
@@ -127,6 +127,13 @@ def check_saves(browser,base):
     f('[data-lm=save]').click()
     expect(f('.lm-meta').first).to_contain_text('Scheduled')
     expect(f('.lm-preview .public-link')).to_have_count(1)
+    f('[data-link-tab=more]').click()
+    f('.card-action[data-ref-content=Text]').first.click()
+    f('#refLabel').fill('News')
+    f('#refUrl').fill('New show this week')
+    f('[data-ref=save-detail]').click()
+    expect(f('.ref-contentgrid')).to_be_visible()
+    assert p.evaluate("window.saved.editor.links.length===2&&window.saved.dashboard.content.length===1")
     assert not errors,errors
     context.close()
     print('PASS delayed write, failure/retry, metadata, drag, visibility',flush=True)
@@ -162,6 +169,8 @@ def check_publication(browser,base):
     f('.lm-compose button').click()
     expect(f('.lm-card')).to_have_count(6)
     assert p.evaluate("PaperStishProject.open('editor').state.links[0].bg")== '#acde22'
+    p.goto(base+'/profile-editor.html')
+    assert check_concurrent_save(p,base)
     p.add_init_script("""window.paperStishConfig={url:location.origin,cleanRoutes:true};
      window.PaperStishCloud={owner:'test',publication:{status:async()=>null,publish:async(rev,snapshot)=>{window.result=snapshot;return 'sample'}}}""")
     p.on('dialog',lambda d:d.accept())
@@ -169,7 +178,7 @@ def check_publication(browser,base):
     p.get_by_role('button',name='Publish profile',exact=True).click()
     p.wait_for_function('!!window.result')
     html=p.evaluate('window.result.markup')
-    assert 'Live' in html and 'Future' in html and 'new.example.com' in html
+    assert 'Saved from the dashboard' in html and 'Future' in html and 'new.example.com' in html
     assert '<!--ps-time--><!--window:' in html and html.count('<!--ps-time-->')==2
     assert 'Private' not in html and 'Incomplete' not in html and 'Ended' not in html
     assert p.evaluate("PaperStishProject.open('editor').state.links[1].from")== '2099-01-01T00:00'

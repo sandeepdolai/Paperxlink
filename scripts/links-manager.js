@@ -345,9 +345,9 @@ function bind(root){
   const t=e.target;
   if(t.name==='newlink'){message('');return}
   if(!editing||!t.closest('.lm-form')||!['label','url','feat','type','from','to'].includes(t.name))return;
-  if(t.name==='url'){
+  if(t.name==='url'&&!editing.icon&&!editing.ie&&!editing.ik){
    const before=address(editing.url),after=address(t.value);
-   if(after&&(!before||before.type===editing.type||editing.type==='email')){
+   if(after&&(!before||before.type===editing.type||editing.type==='email')&&after.type!==editing.type){
     editing.type=after.type;find('[name=type]').value=after.type;
    }
   }
@@ -418,6 +418,21 @@ function mount(){
   publication=x||null;updateStatus();
  }).catch(()=>{if(app===root)find('[data-lm-sub]').textContent='Could not check publication status.'});
 }
+// Other dashboard forms must not revalidate existing editor rows as HTTP-only links.
+// Preserve validation for newly added or changed dashboard links.
+const previousValidate=validate;
+validate=function(){
+ if(!draft?.links)return previousValidate();
+ const original=draft.links;
+ const existing=new Map(savedDashboard.links.map(x=>[x._psId,x]));
+ try{
+  draft.links=original.filter(x=>{
+   const old=existing.get(x._psId);
+   return !old||old.title!==x.title||old.url!==x.url||old.on!==x.on;
+  });
+  return previousValidate();
+ }finally{draft.links=original}
+};
 const previousOpen=openPanel;
 openPanel=function(k){
  if(k==='links')linkCategory='links';
