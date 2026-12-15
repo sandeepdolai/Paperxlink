@@ -684,6 +684,7 @@ body.preview .scroll{padding-bottom:110px}
 
 /* Alexandrite controls reuse the existing editor sheet, not a separate dashboard. */
 .ps-ax-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ps-ax-mode+.sub,.ps-ax-mode+.lbl+.seg+.sub{margin-top:10px;line-height:1.4}
 .ps-ax-mode button{min-width:0;text-align:left;display:grid;gap:5px;background:var(--s2);border:1px solid var(--edge);border-radius:12px;padding:12px;color:var(--ink)}
 .ps-ax-mode button[aria-pressed=true]{border-color:#b9d8ff;box-shadow:inset 0 0 0 1px #b9d8ff}
 .ps-ax-mode small,.ps-ax-layers small{font-size:11px;color:var(--mut)}
