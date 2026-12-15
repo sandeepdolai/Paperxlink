@@ -1,0 +1,42 @@
+/* Real loading placeholders only. Keep the authenticated content hidden until ready. */
+body[data-ps-loading] > :not(#ps-boot):not(script){visibility:hidden!important;pointer-events:none!important}
+#ps-boot{position:fixed;inset:0;z-index:10000;background:#fff;color:#151515;overflow:auto;font-family:var(--ps-font-ui,Arial,sans-serif);letter-spacing:-.025em}
+#ps-boot[hidden]{display:none!important}
+.ps-skeleton{display:block;background:#efefed;border-radius:12px;animation:ps-skeleton-pulse 1.5s ease-in-out infinite}
+@keyframes ps-skeleton-pulse{50%{opacity:.58}}
+.ps-sk-row{display:flex;gap:16px;align-items:center;min-height:72px;margin:10px 0}
+.ps-sk-row>.ps-skeleton{width:44px;height:44px;flex:none;border-radius:14px}
+.ps-sk-row>div{flex:1;min-width:0;display:grid;gap:9px}
+.ps-sk-row>div>.ps-skeleton:first-child{width:40%;height:16px}
+.ps-sk-row>div>.ps-skeleton:last-child{width:100%;height:13px}
+.ps-boot-nav{display:flex;gap:8px}
+.ps-boot-nav a{display:flex;align-items:center;justify-content:center;gap:8px;color:#6a6a68;text-decoration:none;font-weight:600;padding:12px;border-radius:14px}
+.ps-boot-nav a svg{width:24px;height:24px;flex:none}
+.ps-boot-nav a[aria-current="page"]{color:#111;background:#f2f2f1}
+.ps-boot-content{max-width:920px;margin:auto;padding:26px 20px 100px}
+.ps-boot-content h1{font-size:clamp(30px,5vw,40px);line-height:1.15;margin:0 0 26px;font-weight:700;letter-spacing:-.045em}
+.ps-boot-brand{font-size:24px;font-weight:700;margin:0 0 24px}
+.ps-boot-group{display:none}
+#ps-boot[data-view="home"] .ps-boot-home,#ps-boot[data-view="my-page"] .ps-boot-my-page,#ps-boot[data-view="analytics"] .ps-boot-analytics,#ps-boot[data-view="settings"] .ps-boot-settings,#ps-boot[data-view="editor"] .ps-boot-editor,#ps-boot[data-view="auth"] .ps-boot-auth{display:block}
+.ps-boot-line{height:20px;width:46%;margin:18px 0}
+.ps-boot-hero{height:clamp(184px,40vw,255px);border-radius:24px;margin:16px 0}
+.ps-boot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.ps-boot-grid .ps-skeleton{height:104px;border-radius:20px}
+.ps-boot-metrics .ps-skeleton{height:80px}
+.ps-boot-chart{height:220px;border-radius:20px}
+.ps-boot-phone{width:min(100%,380px);margin:auto;padding:30px 18px;min-height:65vh;border:1px solid #f3f3f2;border-radius:28px}
+.ps-boot-avatar{width:80px;height:80px;border-radius:50%;margin:0 auto 16px}
+.ps-boot-phone .ps-boot-line{margin:12px auto}
+.ps-boot-link{height:54px;margin:12px 0;border-radius:24px}
+.ps-boot-back{display:inline-block;margin-bottom:20px;color:#111;text-decoration:none;font-weight:600}
+.ps-boot-error{font-size:15px;line-height:1.5;margin-top:24px}
+.ps-boot-error button{display:block;margin-top:16px;background:#111;color:#fff;border:0;padding:12px 24px;border-radius:24px;cursor:pointer}
+@media(min-width:761px){#ps-boot[data-view]:not([data-view="editor"]):not([data-view="auth"]){display:grid;grid-template-columns:222px minmax(0,1fr);gap:12px;background:#f7f7f8;padding:24px 12px}.ps-boot-nav{flex-direction:column;align-self:start;background:white;border-radius:27px;min-height:calc(100dvh - 48px);padding:24px 14px}.ps-boot-content{width:100%;background:white;border-radius:27px;min-height:calc(100dvh - 48px);padding:28px 30px}.ps-boot-nav a{justify-content:flex-start}.ps-boot-editor .ps-boot-phone{min-height:calc(100dvh - 150px)}}
+@media(max-width:760px){.ps-boot-nav{position:fixed;z-index:1;bottom:0;left:0;right:0;justify-content:space-around;background:white;border-top:1px solid #eee;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}.ps-boot-nav a{flex:1;flex-direction:column;gap:4px;font-size:11px;padding:7px 2px}.ps-boot-content{padding:23px 19px 100px}.ps-boot-brand{margin-bottom:26px}}
+#ps-boot[data-view="editor"] .ps-boot-nav,#ps-boot[data-view="auth"] .ps-boot-nav{display:none}
+@media(prefers-reduced-motion:reduce){.ps-skeleton{animation:none}}
+
+/* No skeleton flash for fast reads; navigation and static headings remain available. */
+#ps-boot[data-ps-pending] .ps-skeleton{visibility:hidden;animation:none}
+
+.ps-profile-loading-delayed{visibility:hidden}
