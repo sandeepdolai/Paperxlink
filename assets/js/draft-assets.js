@@ -86,6 +86,9 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
     await field(dashboard, 'avatar');
     await field(dashboard?.editorWall, 'img');
     for (const item of dashboard?.content || []) if (item?.type === 'Image') await field(item, 'value');
+    for (const product of dashboard?.shop?.products || []) {
+      for (const photo of product.photos || []) await field(photo, 'src');
+    }
     await field(editor, 'image');
     await field(editor, 'logo');
     await field(editor, 'cfont', true);
@@ -99,6 +102,7 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
       await field(row, 'img');
       await field(row, 'thumb');
     }
+    for (const row of editor?.stickers || []) await field(row, 'src');
     known = next;
     return output;
   }
