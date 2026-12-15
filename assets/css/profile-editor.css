@@ -167,6 +167,16 @@ input[type=color]{width:40px;height:40px;border:0;border-radius:50%;padding:0;ba
 .bx i{display:block;width:100%;height:56px;border-radius:14px;background-size:cover}
 .bx .lp{width:50px;height:50px;border-radius:50%;background:#444 center/cover;margin-top:4px}
 .bx .lp.large{width:60px;height:60px}.bx .lp.hero{border-radius:12px}
+.hs.ps-photo-layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ps-photo-layouts .bx{width:100%;min-width:0;justify-content:space-between}
+.ps-photo-layouts .lp{max-width:100%;aspect-ratio:1;height:auto}
+.ps-photo-layouts .lp.large{height:auto}
+.ps-header-photo>img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.av.ps-header-photo>img{border-radius:inherit}
+.av.ps-header-photo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.hero.ps-header-photo{position:relative;width:100%;height:auto;aspect-ratio:1.15;background:none}
+.hero.ps-header-photo>img{position:absolute;inset:0;object-position:50% 22%}
+.hero.ps-header-photo,.ps-photo-layouts .lp.hero{-webkit-mask-image:linear-gradient(#000 57%,transparent 100%);mask-image:linear-gradient(#000 57%,transparent 100%)}
 .bx.big{flex:1;width:auto;padding:18px 8px;font-size:15px}
 .bx.big[aria-pressed="true"]{padding:16.5px 6.5px}
 .bx.big svg{width:28px;height:28px}

@@ -451,16 +451,12 @@ function renderPage(){
  sv('--soc-c',EV('socials','c'));sv('--soc-sz',px('socials','sz'));sv('--soc-gp',px('socials','gp'));sv('--bn-fs',px('banner','fs'));sv('--bn-r',px('banner','r'));sv('--bn-mt',px('banner','mt'));pg.style.setProperty('--font',fontCss(S.font));sv('--button-ff',S.buttonFont!=null?fontCss(S.buttonFont):null);pg.style.setProperty('--tc',S.tc||S.pt);pg.style.setProperty('--tf',S.altFont?fontCss(S.tfont):'inherit');
  pg.className='card '+S.btnStyle+' lay-'+S.layout+' an-'+S.anim+' fx-'+S.fx+(S.fine&&S.fine.bw>0?' bd':'')+(cvOn?' canvas-on':'')+(S.hideLogo?' no-logo':'')+(S.hideShare?' no-share':'')+(playIn?' play':'');
  const avatar=PaperStishProject.avatar(S.image,S.name);
- const img=`style="background-image:url('${esc(avatar)}')"`;
- // The existing Hero layout uses a full-width real photo. For an empty
- // profile keep its layout, but center the small default avatar instead.
- const portraitMode=!S.image||PaperStishProject.isPortrait(S.image);
- const heroImg=!portraitMode?img:'style="background:none;position:relative;mask-image:none;-webkit-mask-image:none"';
- const heroFallback=!portraitMode?'':`<img alt="" src="${esc(avatar)}" style="width:120px;height:120px;object-fit:cover;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">`;
+ // Render one photo so the editor, visitor preview and published snapshot share its crop.
+ const photoClass=S.layout==='hero'?'hero':'av';
 const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b.at||0,N)===i).map(b=>`<li class="stg wide" data-open="blocks" data-bid="${b.id}">${blk(b)}</li>`).join(''),items=bAt(0)+S.links.map((l,li)=>{const d=PL(l.type),st=l.hide?'Hidden':l.from&&now<new Date(l.from).getTime()?'Scheduled':(l.to&&now>new Date(l.to).getTime()?'Expired':'');
  if(preview&&(st||!l.url?.trim()))return bAt(li+1);const sty=(l.bg?`background:${l.bg};--cut:${l.bg};`:'')+(l.tx?`color:${l.tx};`:'')+(l.r?`border-radius:${l.r};`:'');
  return `<li class="stg"${liSty(l)}><a class="pl${l.feat?' feat':''} al-${l.al||S.btnAlign||'left'} ip-${l.ip||S.iconPos||'left'}${l.fx?' lfx-'+l.fx:''}${st?' dim':''}" style="${sty}" href="${esc(href(l))}" target="_blank" rel="noopener" data-open="links" data-lid="${l.id}">${l.thumb?`<img class="th" src="${l.thumb}" alt="">`:`<i class="pic">${iconOf(l)}</i>`}<span>${esc(l.label||d[0])}</span>${l.badge?`<em class="bdg" style="background:${l.bc||'#8a5bf6'}">${esc(l.badge)}</em>`:''}${st?`<em class="sch">${st}</em>`:''}</a></li>`+bAt(li+1)}).join('');
- sc.innerHTML=`<div class="hero stg" ${heroImg} data-open="header">${heroFallback}</div><div class="av stg" ${img} data-open="header"></div>
+ sc.innerHTML=`<div class="${photoClass} stg ps-header-photo" data-open="header"><img src="${esc(avatar)}" alt="" draggable="false"></div>
  ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
  ${preview?'':'<div class="addrow stg"><button class="addpill" data-open="links">+ Add link</button></div>'}
  ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
@@ -541,7 +537,7 @@ const SHEETS={
   <div class="fr"><span>Profile image</span><button class="pimg" data-act="upimg" aria-label="Change profile image" style="${bg}"><em>✎</em></button></div>
   ${S.image?'<button class="btng" data-act="rmimg">Remove image</button>':''}
   <div class="lbl">Default avatars</div><div class="ps-portrait-options" role="group" aria-label="Choose an avatar">${PaperStishProject.portraits.map(p=>`<button type="button" data-act="portrait" data-v="${p.path}" aria-pressed="${(S.image||PaperStishProject.portraits[0].path)===p.path}"><img src="${p.path}" alt=""><span>${p.label}</span></button>`).join('')}</div>
-  <div class="lbl">Layout</div><div class="hs">${tabs.map(([v,n])=>`<button class="bx" ${pr(S.layout===v)} data-act="layout" data-v="${v}"><i class="lp ${v}" style="${bg}"></i>${n}</button>`).join('')}</div>
+  <div class="lbl">Layout</div><div class="hs ps-photo-layouts" role="group" aria-label="Profile picture layout">${tabs.map(([v,n])=>`<button class="bx" ${pr(S.layout===v)} data-act="layout" data-v="${v}"><i class="lp ${v}" style="${bg}"></i>${n}</button>`).join('')}</div>
   <div class="lbl">Title style</div><div class="two"><button class="bx big" ${pr(S.titleStyle==='text')} data-act="tstyle" data-v="text"><b style="font-size:24px;font-weight:400">Aa</b>Text</button><button class="bx big" ${pr(S.titleStyle==='logo')} data-act="tstyle" data-v="logo">${IMG}Logo</button></div>
   ${S.titleStyle==='logo'?`<div class="row" style="margin-top:12px"><button class="btnp" data-act="uplogo">${S.logo?'Change logo':'Upload logo'}</button></div>`:''}
   <div class="fr"><div>Alternative title font<small>Matches page font by default</small></div>${tog(S.altFont,'altfont','Alternative title font')}</div>
@@ -750,7 +746,14 @@ function shuffle(){const o=THEMES.filter(t=>t.id!==S.theme),t=o[Math.floor(Math.
 const fi=el=>{const c=el.closest('.lk');if(!c)return -1;const id=+c.dataset.id;return S.links.findIndex(l=>l.id===id)};
 $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
  if(a==='upimg')return $('f1').click();if(a==='upwall')return $('f2').click();
- if(a==='theme'){applyTheme(v);playIn=true}else if(a==='layout')S.layout=v;else if(a==='portrait'){if(!PaperStishProject.isPortrait(v))return;S.image=v}else if(a==='rmimg')S.image='';
+ if(a==='theme'){applyTheme(v);playIn=true}else if(a==='layout'){
+  if(!['avatar','large','hero'].includes(v))return;
+  $('scroll').scrollTop=0;
+  if(S.layout===v)return;
+  clearTimeout(ht);pushHist();S.layout=v;refresh();pushHist();
+  if(e.detail===0)$('sb').querySelector('[data-act="layout"][data-v="'+v+'"]')?.focus({preventScroll:true});
+  return;
+ }else if(a==='portrait'){if(!PaperStishProject.isPortrait(v))return;S.image=v}else if(a==='rmimg')S.image='';
  else if(a==='wtype'){S.wall.type=v;if(!S.wall.b)S.wall.b=S.wall.a;if(v==='gradient'&&S.wall.b===S.wall.a)S.wall.b=lighten(S.wall.a)}
  else if(a==='wsolid')S.wall={type:'solid',a:v};else if(a==='wgrad')S.wall={type:'gradient',a:b.dataset.a,b:b.dataset.b};
  else if(a==='font')S.font=+v;else if(a==='ns')S.ns=v;else if(a==='bstyle')S.btnStyle=v;else if(a==='shape'){S.shape=v;S.fine=S.fine||{};S.fine.rad=null}
@@ -807,7 +810,7 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='col')S[b.dataset.k]=v;
  else if(a==='add')S.links.push({id:Date.now(),type:v,label:P[v][0],url:''});
  else{const i=fi(b);if(i<0)return;if(a==='del')S.links.splice(i,1);else if(a==='up'&&i>0)[S.links[i-1],S.links[i]]=[S.links[i],S.links[i-1]];else if(a==='down'&&i<S.links.length-1)[S.links[i+1],S.links[i]]=[S.links[i],S.links[i+1]]}
- if(!['theme','shuffle','custom','ttab','add','up','down','del','layout','rmimg','anim','fx','replay','tstyle','altfont','tfont','hidefooter','lstyle','lshape','lfx','lfeat','lthumb','lthumbrm','lreset','llay','fineReset','upfont','ccount','creset','vsave','vrestore','vdel','bnon','socon','noidx','copylink','sadd','sback','spick','scustom','sdel','sicon','siconrm','hidelogo','hideshare','hidebar','socst','qadd','fpreview','fshare','tmood','galign','gicon','lsort','lrev','lresetall','lposall','lal','lip','lja','lbadge','lhide','lposreset','lapply','ldup','ltop','trn','trx','try','trs','trr','cvsnap','lico','sico','ladd','cvon','trreset','trall','csson','cssins','cssex','eopen','esg','ereset','wc3','badd','bopen','bdel','bdup','bseg','bimg','bimgrm'].includes(a))S.theme='custom';
+ if(!['theme','shuffle','custom','ttab','add','up','down','del','rmimg','anim','fx','replay','tstyle','altfont','tfont','hidefooter','lstyle','lshape','lfx','lfeat','lthumb','lthumbrm','lreset','llay','fineReset','upfont','ccount','creset','vsave','vrestore','vdel','bnon','socon','noidx','copylink','sadd','sback','spick','scustom','sdel','sicon','siconrm','hidelogo','hideshare','hidebar','socst','qadd','fpreview','fshare','tmood','galign','gicon','lsort','lrev','lresetall','lposall','lal','lip','lja','lbadge','lhide','lposreset','lapply','ldup','ltop','trn','trx','try','trs','trr','cvsnap','lico','sico','ladd','cvon','trreset','trall','csson','cssins','cssex','eopen','esg','ereset','wc3','badd','bopen','bdel','bdup','bseg','bimg','bimgrm'].includes(a))S.theme='custom';
  refresh()});
 $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-font-choice],[data-font-star],[data-font-mode],[data-font-more]');if(!b)return;
  if(b.hasAttribute('data-font-choice'))return setLibraryFont(Number(b.dataset.fontChoice));

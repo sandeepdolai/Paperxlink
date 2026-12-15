@@ -407,6 +407,67 @@ def check_dashboard(page, label, check, out):
 
 
 
+def check_photo_layouts(page, base, out):
+    width=page.viewport_size['width']
+    page.goto(base+'/profile-editor.html')
+    if page.locator('#coachx').is_visible():
+        page.locator('#coachx').click()
+    photo=page.locator('#scroll > .ps-header-photo')
+    image=photo.locator('img')
+    photo.click()
+    page.locator('[data-act="portrait"]').last.click()
+    def choose(key):
+        button=page.locator(f'[data-act="layout"][data-v="{key}"]')
+        button.click()
+        expect(button).to_have_attribute('aria-pressed','true')
+        assert page.locator('.ps-photo-layouts').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        assert photo.count()==1
+        shape=photo.evaluate("""async el=>{
+            const img=el.querySelector('img');
+            await img.decode();
+            const css=getComputedStyle(el);
+            return [el.offsetWidth,el.offsetHeight,el.parentElement.clientWidth,
+                    img.offsetWidth,img.offsetHeight,css.borderRadius,css.maskImage||css.webkitMaskImage];
+        }""")
+        w,h,canvas,iw,ih,radius,mask=shape
+        assert iw==w and ih==h, shape
+        if key=='hero':
+            assert abs(canvas-w)<=1 and 'gradient' in mask and radius=='0px',shape
+        else:
+            assert w==h and w<canvas and radius=='50%',shape
+        return w
+    small=choose('avatar')
+    for key in ('avatar','large','hero'):
+        size=choose(key)
+        if key=='large':
+            assert size>small
+        expect(image).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        if width in (390,1440):
+            page.screenshot(path=str(out/f'photo-{width}-{key}.png'),animations='disabled')
+    page.locator('#undo').click()
+    expect(page.locator('#page')).to_have_class(re.compile('lay-large'))
+    page.locator('#redo').click()
+    expect(page.locator('#page')).to_have_class(re.compile('lay-hero'))
+    page.locator('#axShortcut').click()
+    page.locator('#qs [data-go="header"]').click()
+    page.locator('#f1').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
+    expect(image).to_have_attribute('src',re.compile('^data:image/webp;base64,'))
+    original=image.get_attribute('src')
+    for key in ('avatar','hero','large'):
+        choose(key)
+        assert image.get_attribute('src')==original
+    page.locator('#save').click()
+    expect(page.locator('#save')).to_be_hidden()
+    page.reload()
+    expect(page.locator('#page')).to_have_class(re.compile('lay-large'))
+    page.locator('.pvb:visible').click()
+    expect(photo).to_be_visible()
+    assert image.get_attribute('src')==original and photo.evaluate('e=>e.offsetWidth')>small
+    page.goto(base+'/index.html')
+    expect(page.locator('#livePreview .public')).to_have_attribute('data-photo-layout','large')
+    return True
+
+
 def check_alexandrite(page, base, out):
     page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
     coach=page.locator('#coachx')
@@ -691,6 +752,11 @@ def run(browser_name, base, out):
             ctx.set_default_timeout(5000)
             axpage=ctx.new_page()
             check(f'Alexandrite {width}x{height} non-destructive switch and persisted element',lambda:check_alexandrite(axpage,base,out))
+            ctx.close()
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            photos=ctx.new_page()
+            check(f'Photo layouts {width}x{height} avatar, upload and preview',lambda:check_photo_layouts(photos,base,out))
             ctx.close()
         for width, height in VIEWPORTS:
             context = browser.new_context(viewport={'width':width, 'height':height},

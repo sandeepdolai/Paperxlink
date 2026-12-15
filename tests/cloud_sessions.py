@@ -655,6 +655,8 @@ def main():
         page.locator('#psAxImageInput').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
         expect(page.locator('#scroll .ps-ax-image img')).to_be_visible()
         page.locator('[data-ax-field="alt"]').fill('Alexandrite original image')
+        page.locator('#qs [data-go="header"]').click()
+        page.locator('[data-act="layout"][data-v="large"]').click()
         page.locator('#save').click()
         expect(page.locator('#toast')).to_contain_text('Saved')
         page.reload()
@@ -681,6 +683,7 @@ def main():
         assert 'Alexandrite authenticated publication' in snapshot['markup']
         assert 'Alexandrite original image' in snapshot['markup'] and 'data:image/webp;base64,' in snapshot['markup']
         assert '--ax-wide-x: 35cqw' in snapshot['markup']
+        assert 'lay-large' in snapshot['markup'] and snapshot['markup'].count('ps-header-photo')==1
         assert 'ps-ax-handle' not in snapshot['markup']
         assert set(snapshot)=={'markup','title','css','font','noindex'}
         assert 'id="sheet"' not in snapshot['markup'] and 'id="tb"' not in snapshot['markup']

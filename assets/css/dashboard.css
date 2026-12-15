@@ -239,3 +239,12 @@ body #editor[data-reference=links] .ref-bottom,body #editor[data-reference=conte
  #analyticsView .analytics-breakdown-row{font-size:14px;margin-bottom:16px}
  #analyticsView .analytics-breakdown-row:last-child{margin-bottom:3px}
 }
+
+/* The saved photo layout is independent from the link grid. */
+.public[data-photo-layout] .p-avatar{flex:none}
+.public[data-photo-layout="large"] .p-avatar{width:140px;height:140px}
+.public[data-photo-layout="hero"],#fullPreview .public[data-photo-layout="hero"]{padding:0 var(--photo-gutter,19px) 25px}
+.public[data-photo-layout="hero"] .p-avatar{width:calc(100% + 2 * var(--photo-gutter,19px));height:auto;aspect-ratio:1.15;object-fit:cover;object-position:50% 22%;border:0;border-radius:0;margin-bottom:-32px;-webkit-mask-image:linear-gradient(#000 57%,transparent);mask-image:linear-gradient(#000 57%,transparent)}
+.public[data-photo-layout="hero"] h2{position:relative}
+.public[data-photo-layout="hero"] .public-more{z-index:1}
+@media(max-width:600px){.public[data-photo-layout="large"] .p-avatar{width:110px;height:110px}.public[data-photo-layout="hero"]{--photo-gutter:14px}}
