@@ -51,6 +51,44 @@ function btns(){$('undo').disabled=hi===0&&snap()===hist[0];$('redo').disabled=h
 function pushHist(){const j=snap();if(j===hist[hi]){btns();return}hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>100)hist.shift();hi=hist.length-1;btns()}
 function queue(){clearTimeout(ht);ht=setTimeout(pushHist,450);btns()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const officialLibraryUrl=v=>typeof v==='string'&&/^https:\/\/res\.cloudinary\.com\/cmtfrr9s\/image\/upload\/v[0-9]+\/[A-Za-z0-9_/-]+\.(png|jpe?g|webp|gif)$/.test(v)&&v.length<=500;
+function librarySection(kind,q){
+ if(!window.PaperStishCloud?.librarySearch)return '';
+ const id='ps-remote-'+kind;
+ queueMicrotask(()=>{const root=$(id);if(!root)return;setTimeout(()=>{if(root.isConnected)loadLibrary(root,kind,q,0)},260)});
+ return '<section class="ps-sk-pack" id="'+id+'"><p class="ps-sk-empty">Loading library…</p></section>';
+}
+async function loadLibrary(root,kind,q,offset){
+ if(!root.isConnected||root.dataset.loading==='1')return;
+ root.dataset.loading='1';
+ try{
+  const rows=await PaperStishCloud.librarySearch(kind,q,offset);
+  if(!root.isConnected)return;
+  if(!Array.isArray(rows))throw Error('Invalid library response');
+  let grid=root.querySelector('.ps-sk-grid');
+  if(offset===0){root.replaceChildren();const title=document.createElement('div');title.className='ps-sk-pack-title';title.textContent='PaperStish Library';root.append(title);grid=document.createElement('div');grid.className='ps-sk-grid';root.append(grid)}
+  root.querySelector('[data-library-more]')?.remove();
+  for(const a of rows){
+   if(a.kind!==kind||!officialLibraryUrl(a.url)||!['free','plus'].includes(a.tier))continue;
+   const tile=document.createElement('div');tile.className='ps-sk-tile';
+   const b=document.createElement('button');b.type='button';b.title=a.title+(a.tier==='plus'?' · Plus':'');b.setAttribute('aria-label',b.title);
+   const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=a.url;img.alt=a.title;img.style.cssText='width:100%;height:48px;object-fit:contain';b.append(img);
+   if(a.tier==='plus'){const label=document.createElement('small');label.textContent='Plus';label.style.cssText='display:block;font-size:10px';b.append(label)}
+   b.addEventListener('click',()=>{if(kind==='stickers'){skAdd('',a.url,a.title)}else{icSet(it=>{it.icon=a.url;it.ie='';it.ik=''});}});tile.append(b);grid.append(tile);
+  }
+  if(!rows.length&&offset===0){const p=document.createElement('p');p.className='ps-sk-empty';p.textContent='No matching library assets.';root.append(p)}
+  if(rows.length===60&&offset<10000){const more=document.createElement('button');more.type='button';more.dataset.libraryMore='1';more.textContent='Load more';more.className='ps-sk-pack-title';more.onclick=()=>loadLibrary(root,kind,q,offset+60);root.append(more)}
+ }catch(e){if(root.isConnected){root.replaceChildren();const p=document.createElement('p');p.className='ps-sk-empty';p.textContent='Library unavailable. Try again.';const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=()=>loadLibrary(root,kind,q,0);root.append(p,retry)}}
+ finally{root.dataset.loading='0'}
+}
+function promptLibraryUpgrade(error){
+ if(error?.status!==402)return false;
+ toast('PaperStish Plus is required. Your edits are still open.');
+ if(window.confirm('Your design includes premium library assets. Open PaperStish Plus plans in a new tab? Your current edits will remain open.'))window.open('/subscription','_blank','noopener,noreferrer');
+ return true;
+}
+
 const A='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const P={
  instagram:['Instagram','<svg viewBox="0 0 24 24" '+A+'><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor"/></svg>'],
@@ -86,7 +124,7 @@ const CAT=NAMES.map(n=>[n==='X (Twitter)'?'x':n.toLowerCase().replace(/[^a-z0-9]
 const initials=n=>{const w=String(n).replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase()};
 const mono=n=>`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" font-family="system-ui,sans-serif">${esc(initials(n))}</text></svg>`;
 const GEN={phone:'<svg viewBox="0 0 24 24" '+A+'><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',location:'<svg viewBox="0 0 24 24" '+A+'><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',custom:'<svg viewBox="0 0 24 24" '+A+'><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'};
-const iconFor=it=>it.icon?`<img class="simg" src="${it.icon}" alt="">`:(P[it.key]?P[it.key][1]:(GEN[it.key]||mono(it.name||it.key)));
+const iconFor=it=>it.icon?`<img class="simg" src="${esc(it.icon)}" alt="">`:(P[it.key]?P[it.key][1]:(GEN[it.key]||mono(it.name||it.key)));
 const hrefS=it=>{const u=(it.url||'').trim();if(!u)return '#';if(it.key==='email'&&!/^mailto:/i.test(u))return 'mailto:'+u;if(it.key==='phone'&&!/^tel:/i.test(u))return 'tel:'+u.replace(/\s/g,'');return /^(https?:|mailto:|tel:)/i.test(u)?u:'https://'+u};
 const resHtml=q=>{q=(q||'').toLowerCase().trim();const L=CAT.filter(c=>!q||c[1].toLowerCase().includes(q));return (!q||'custom link'.includes(q)?`<button class="pgb" data-act="scustom"><span class="mi">${GEN.custom}</span>Custom link</button>`:'')+L.map(c=>`<button class="pgb" data-act="spick" data-v="${c[0]}"><span class="mi">${iconFor({key:c[0],name:c[1]})}</span>${esc(c[1])}</button>`).join('')||'<p class="sub">No match. Try Custom link.</p>'};
 const IC={link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/>',play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>',music:'<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',book:'<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h3l2.5 11h10L21 7H7"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9C9 9 8 5 10 4s3 3 2 5zM12 9c3 0 4-4 2-5s-3 3-2 5z"/>',heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',bolt:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',sparkles:'<path d="M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8z"/><path d="M19 3v4M17 5h4"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5M16 5a3.5 3.5 0 0 1 0 7M18 15c2 .5 3.5 2 4 5"/>',work:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',code:'<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 14h.01"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',coffee:'<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/>',food:'<path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v6M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2 6 0 8v10"/>',send:'<path d="M21 3L3 11l7 3 3 7z"/>',home:'<path d="M4 11l8-7 8 7v9H5z"/><path d="M10 20v-6h4v6"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',rocket:'<path d="M5 19c0-3 1-5 3-6l5-5c3-3 6-4 8-4 0 2-1 5-4 8l-5 5c-1 2-3 3-6 3zM9 15l-4 4"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21a2 2 0 0 0 4 0"/>',flag:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',cloud:'<path d="M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 18z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',moon:'<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',leaf:'<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8"/>',paw:'<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6.5" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c-3 0-5 3-4.5 5s2.5 2 4.5 2 4 0 4.5-2S15 12 12 12z"/>',dollar:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-2.5-1.5c-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2A2.7 2.7 0 0 1 9.5 15M12 6v1.5M12 16.5V18"/>',card:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/>',feed:'<path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.5"/>',hash:'<path d="M5 9h15M4 15h15M10 4L8 20M16 4l-2 16"/>',at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>'};
@@ -94,7 +132,7 @@ const ICN=Object.keys(IC).map(k=>[k,k.charAt(0).toUpperCase()+k.slice(1)]);
 const EMO=['🔥','✨','💖','🎵','📸','🎮','🛍️','💼','📚','🌍','🍕','☕','⭐','🎁','📍','🎬','📝','💬','🏆','🌱','🐾','✈️','🚀','💎','🎨','📺','🎧','🤝','💌','🔔','🌙','☀️'];
 const svgI=p=>`<svg viewBox="0 0 24 24" ${A}>${p}</svg>`;
 const PL=t=>P[t]||['Link',GEN.custom];
-const iconOf=it=>it.icon?`<img class="simg" src="${it.icon}" alt="">`:it.ie?`<span class="emo">${esc(it.ie)}</span>`:(it.ik&&IC[it.ik])?svgI(IC[it.ik]):(P[it.key||it.type]?P[it.key||it.type][1]:(it.key==='custom'||it.type==='custom'?GEN.custom:mono(it.name||it.label||'?')));
+const iconOf=it=>it.icon?`<img class="simg" src="${esc(it.icon)}" alt="">`:it.ie?`<span class="emo">${esc(it.ie)}</span>`:(it.ik&&IC[it.ik])?svgI(IC[it.ik]):(P[it.key||it.type]?P[it.key||it.type][1]:(it.key==='custom'||it.type==='custom'?GEN.custom:mono(it.name||it.label||'?')));
 const IC_PACKS=[
  ['Communication','link globe mail phone pin chat send share feed hash at'],
  ['Media & creativity','camera image video play music headphones mic book pen'],
@@ -112,9 +150,10 @@ const icGrid=(q,it)=>{
  const tile=k=>`<div class="ps-sk-tile ps-ic-tile"><button type="button" data-ik="${k}" aria-label="${nameOf(k)}" title="${nameOf(k)}" aria-pressed="${it.ik===k&&!it.icon&&!it.ie}">${svgI(IC[k])}</button><button type="button" class="ps-sk-star" data-ic-star="${k}" aria-label="${stars.has(k)?'Unstar ':'Star '}${nameOf(k)}" aria-pressed="${stars.has(k)}">${stars.has(k)?'★':'☆'}</button></div>`;
  const groups=IC_PACKS.map(([name,keys])=>[name,keys.filter(k=>Object.hasOwn(IC,k)&&(!icPack||name===icPack)&&(icMode!=='starred'||stars.has(k))&&(!q||(name+' '+nameOf(k)+' '+(IC_ALIASES[k]||'')).toLowerCase().includes(q)))]);
  const items=groups.flatMap(([,keys])=>keys);
- if(!items.length)return '<p class="ps-sk-empty">'+(icMode==='starred'&&!q?'No starred icons yet.':'No matching icons.')+'</p>';
+ const remote=icMode!=='starred'&&!icPack?librarySection('icons',q):'';
+ if(!items.length)return '<p class="ps-sk-empty">'+(icMode==='starred'&&!q?'No starred icons yet.':'No matching built-in icons.')+'</p>'+remote;
  const grid=keys=>'<div class="ps-sk-grid">'+keys.map(tile).join('')+'</div>';
- return q||icPack||icMode==='starred'?grid(items):groups.filter(([,keys])=>keys.length).map(([name,keys])=>`<section class="ps-sk-pack"><button type="button" class="ps-sk-pack-title" data-ic-pack="${esc(name)}">${esc(name)} <span>›</span></button>${grid(keys.slice(0,5))}</section>`).join('');
+ return (q||icPack||icMode==='starred'?grid(items):groups.filter(([,keys])=>keys.length).map(([name,keys])=>`<section class="ps-sk-pack"><button type="button" class="ps-sk-pack-title" data-ic-pack="${esc(name)}">${esc(name)} <span>›</span></button>${grid(keys.slice(0,5))}</section>`).join(''))+remote;
 };
 function icRender(){const it=icItem();if(!it){closeIc();return}
  [].forEach.call($('icpk').querySelectorAll('[data-ict]'),b=>b.setAttribute('aria-pressed',b.dataset.ict===icTab));
@@ -244,8 +283,8 @@ let skSelected=null,skMode='all',skQuery='',skPack='';
 const skList=()=>Array.isArray(S.stickers)?S.stickers:[];
 const skCurrent=()=>skList().find(x=>x.id===skSelected);
 const skClamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Number(v))):fallback;
-const skSource=x=>skMap.get(x.asset)?.src||(/^data:image\/(?:jpeg|png|gif|webp);base64,[a-z0-9+/=]+$/i.test(x.src||'')?x.src:'');
-const skName=x=>skMap.get(x.asset)?.name||'Uploaded sticker';
+const skSource=x=>skMap.get(x.asset)?.src||(officialLibraryUrl(x.src)?x.src:(/^data:image\/(?:jpeg|png|gif|webp);base64,[a-z0-9+/=]+$/i.test(x.src||'')?x.src:''));
+const skName=x=>skMap.get(x.asset)?.name||(officialLibraryUrl(x.src)&&typeof x.libraryName==='string'?x.libraryName:'Uploaded sticker');
 const skStars=()=>Array.isArray(S.starredStickers)?S.starredStickers:[];
 function skRender(){
  const sc=$('scroll');sc.querySelectorAll('.ps-sticker').forEach(el=>el.remove());
@@ -257,17 +296,18 @@ function skRender(){
  sc.append(el);
  });
 }
-function skAdd(asset,src=''){
+function skAdd(asset,src='',libraryName=''){
  if(skList().length>=60){toast('Up to 60 stickers per profile.');return}
- const sc=$('scroll'),x={id:crypto.randomUUID(),asset,src,x:50,y:Math.max(12,Math.min(4000,(sc.scrollTop+Math.min(sc.clientHeight*.23,130))/Math.max(sc.clientWidth,1)*100)),size:22,rotation:0,opacity:100,flip:false,locked:false};
+ const sc=$('scroll'),x={id:crypto.randomUUID(),asset,src,...(libraryName?{libraryName}:{}),x:50,y:Math.max(12,Math.min(4000,(sc.scrollTop+Math.min(sc.clientHeight*.23,130))/Math.max(sc.clientWidth,1)*100)),size:22,rotation:0,opacity:100,flip:false,locked:false};
  if(!Array.isArray(S.stickers))S.stickers=[];S.stickers.push(x);skSelected=x.id;skMode='edit';refresh();
 }
 function skGrid(){
  const q=skQuery.trim().toLowerCase(),stars=new Set(skStars());
  const items=[...skMap.values()].filter(x=>(skMode!=='starred'||stars.has(x.id))&&(!skPack||x.pack===skPack)&&(!q||(x.name+' '+x.pack).toLowerCase().includes(q)));
  const tile=x=>'<div class="ps-sk-tile"><button type="button" data-sk-add="'+x.id+'" aria-label="Add '+esc(x.name)+'"><img src="'+esc(x.src)+'" alt="'+esc(x.name)+'"></button><button type="button" class="ps-sk-star" data-sk-star="'+x.id+'" aria-label="'+(stars.has(x.id)?'Unstar ':'Star ')+esc(x.name)+'" aria-pressed="'+stars.has(x.id)+'">'+(stars.has(x.id)?'★':'☆')+'</button></div>';
- if(!items.length)return '<p class="ps-sk-empty">No matching stickers.</p>';
- return (q||skPack||skMode==='starred')?'<div class="ps-sk-grid">'+items.map(tile).join('')+'</div>':SK_PACKS.map(p=>'<section class="ps-sk-pack"><button class="ps-sk-pack-title" data-sk-pack="'+esc(p)+'">'+esc(p)+' <span>›</span></button><div class="ps-sk-grid">'+items.filter(x=>x.pack===p).map(tile).join('')+'</div></section>').join('');
+ const remote=skMode!=='starred'&&!skPack?librarySection('stickers',q):'';
+ if(!items.length)return '<p class="ps-sk-empty">No matching built-in stickers.</p>'+remote;
+ return ((q||skPack||skMode==='starred')?'<div class="ps-sk-grid">'+items.map(tile).join('')+'</div>':SK_PACKS.map(p=>'<section class="ps-sk-pack"><button class="ps-sk-pack-title" data-sk-pack="'+esc(p)+'">'+esc(p)+' <span>›</span></button><div class="ps-sk-grid">'+items.filter(x=>x.pack===p).map(tile).join('')+'</div></section>').join(''))+remote;
 }
 function skSheet(){
  const x=skCurrent();if(skMode==='edit'&&x)return ['Stickers','<div class="ps-sk-actions"><button data-sk-mode="all">‹ Library</button><button data-sk-mode="layers">Layers</button></div><div class="ps-sk-selected"><img src="'+esc(skSource(x))+'" alt=""><div><strong>'+esc(skName(x))+'</strong><small>Drag the sticker on your page</small></div></div>'+[['Size','size',8,85,'%',22],['Rotation','rotation',-180,180,'°',0],['Opacity','opacity',0,100,'%',100]].map(([n,k,min,max,u,initial])=>{const v=skClamp(x[k],min,max,initial);return '<label class="ps-sk-range">'+n+' <output>'+v+u+'</output><input type="range" data-sk-range="'+k+'" min="'+min+'" max="'+max+'" value="'+v+'" aria-label="'+n+'"></label>'}).join('')+'<div class="ps-sk-tools">'+[['flip','Flip'],['duplicate','Duplicate'],['forward','Bring forward'],['backward','Send backward'],['lock',x.locked?'Unlock':'Lock'],['delete','Delete']].map(([k,n])=>'<button data-sk-op="'+k+'">'+n+'</button>').join('')+'</div>'];
@@ -762,7 +802,7 @@ async function persistEditor(){
  if(editorSaving||pendingMediaReads){if(pendingMediaReads)toast('Finish loading your selected files before saving.');return false}
  editorSaving=true;$('save').disabled=true;clearTimeout(ht);pushHist();
  try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return false}pushHist();savedSnap=snap();hist=[savedSnap];hi=0;btns();closeSheet();renderPage();toast('Saved');return true}
- catch(error){toast(error.message||'Could not save profile.');btns();return false}
+ catch(error){if(!promptLibraryUpgrade(error))toast(error.message||'Could not save profile.');btns();return false}
  finally{editorSaving=false;$('save').disabled=false}
 }
 $('save').onclick=()=>persistEditor();
@@ -827,7 +867,7 @@ function showPublicationControls(){
   if(publicationBusy)return;
   publicationBusy=true;root.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{await action();publicationBusy=false;showPublicationControls()}
-  catch(error){status.textContent=error.message||'Publication request failed. Please retry.';publicationBusy=false;root.querySelectorAll('button').forEach(b=>b.disabled=false)}
+  catch(error){promptLibraryUpgrade(error);status.textContent=error.message||'Publication request failed. Please retry.';publicationBusy=false;root.querySelectorAll('button').forEach(b=>b.disabled=false)}
  };
  status.textContent='Checking publication status…';root.replaceChildren();
  api.status().then(current=>{

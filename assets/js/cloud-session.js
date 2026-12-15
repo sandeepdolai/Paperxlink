@@ -154,6 +154,7 @@
     async function request(route, options = {}) {
       const response = await authorizedFetch('/rest/v1/' + route, {...options, headers: {'Content-Type': 'application/json'}});
       if (!response.ok) {
+        if (response.status === 402) throw Object.assign(new Error('PaperStish Plus is required to save or publish premium library assets. Your edits are still open.'), {status: 402});
         if (response.status === 422) {
           const problem = await response.json().catch(() => ({}));
           const messages = ['This username is already taken.', 'Invalid or reserved username.', 'Username fields do not match.', 'Choose and save a username first.', 'Published page is too large or invalid.'];
@@ -189,6 +190,7 @@
         location.replace(homeUrl);
       };
       PaperStishCloud.profileId = profileId;
+      PaperStishCloud.librarySearch = (kind, query, offset=0) => rpc('search_creative_library',{p_kind:kind,p_query:query,p_offset:offset});
       PaperStishCloud.analytics = days => request('rpc/analytics_summary', {
         method:'POST',body:JSON.stringify({p_profile_id:profileId,p_days:days}),signal:AbortSignal.timeout(15000)
       });

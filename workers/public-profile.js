@@ -16,21 +16,26 @@ export function outboundUrl(raw){
  try{const u=new URL(raw);if(['http:','https:','mailto:','tel:'].includes(u.protocol)&&!u.username&&!u.password)return u.href}catch{}
  return null;
 }
-function imageUrl(raw,origin){
+export function approvedLibraryUrls(snapshot){
+ const values=Array.isArray(snapshot?.library_urls)?snapshot.library_urls:[];
+ return [...new Set(values.filter(v=>typeof v==='string'&&v.length<=500&&/^https:\/\/res\.cloudinary\.com\/cmtfrr9s\/image\/upload\/v[0-9]+\/[A-Za-z0-9_/-]+\.(png|jpe?g|webp|gif)$/.test(v)))].slice(0,100);
+}
+function imageUrl(raw,origin,libraryUrls=[]){
+ if(libraryUrls.includes(raw))return raw;
  if(/^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/i.test(raw))return raw;
  try{const u=new URL(raw,origin+'/');if(u.origin===origin&&/^\/assets\/images\/[a-z0-9-]+\.(?:jpg|png|webp|gif)$/i.test(u.pathname)&&!u.search&&!u.hash)return u.href}catch{}
  return null;
 }
-function publicHeaders(origin){
+function publicHeaders(origin,libraryUrls=[]){
  return {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
- 'Content-Security-Policy':"sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline' "+origin+"/assets/css/ https://fonts.googleapis.com https://api.fontshare.com; img-src data: "+origin+"/assets/images/; font-src data: https://fonts.gstatic.com https://cdn.fontshare.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+ 'Content-Security-Policy':"sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline' "+origin+"/assets/css/ https://fonts.googleapis.com https://api.fontshare.com; img-src data: "+origin+"/assets/images/"+(libraryUrls.length?" "+libraryUrls.join(" "):"")+"; font-src data: https://fonts.gstatic.com https://cdn.fontshare.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
  'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 }
 function errorPage(origin,status,message){
  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PaperStish</title><body style="font:16px system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#202020"><main style="padding:24px;text-align:center"><h1 style="font-size:24px">'+esc(message)+'</h1><p>PaperStish</p></main></body></html>',{status,headers:publicHeaders(origin)});
 }
 function cleanCss(s){return String(s||'').replace(/</g,'\\3c ')}
-async function safeMarkup(markup,origin,visit,secret){
+async function safeMarkup(markup,origin,visit,secret,libraryUrls=[]){
  let ordinal=0;
  const rewritten=new HTMLRewriter().on('*',{async element(e){
   const tag=e.tagName.toLowerCase();
@@ -64,7 +69,7 @@ async function safeMarkup(markup,origin,visit,secret){
    else e.removeAttribute('href');
   }
   if(tag==='img'){
-   const url=imageUrl(e.getAttribute('src')||'',origin);
+   const url=imageUrl(e.getAttribute('src')||'',origin,libraryUrls);
    if(url)e.setAttribute('src',url);else e.removeAttribute('src');
   }
  }}).transform(new Response(markup,{headers:{'Content-Type':'text/html'}}));
@@ -110,7 +115,8 @@ export default {async scheduled(event,env,ctx){
   if(!snapshot)return errorPage(url.origin,404,'This profile is not published.');
   if(typeof snapshot.markup!=='string'||snapshot.markup.length>25165824)throw Error('Invalid snapshot');
   const visit=await beginVisit(request,cfg,env.PS_ANALYTICS_SECRET,slug);
-  const markup=await safeMarkup(snapshot.markup,url.origin,visit,env.PS_ANALYTICS_SECRET);
-  return new Response(request.method==='HEAD'?null:renderDocument(snapshot,markup,url.origin),{headers:publicHeaders(url.origin)});
+  const libraryUrls=approvedLibraryUrls(snapshot);
+  const markup=await safeMarkup(snapshot.markup,url.origin,visit,env.PS_ANALYTICS_SECRET,libraryUrls);
+  return new Response(request.method==='HEAD'?null:renderDocument(snapshot,markup,url.origin),{headers:publicHeaders(url.origin,libraryUrls)});
  }catch(error){console.error('Public profile unavailable',String(error));return errorPage(url.origin,503,'This profile is temporarily unavailable.')}
 }};
