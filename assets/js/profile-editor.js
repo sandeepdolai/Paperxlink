@@ -282,7 +282,7 @@ function axAdd(kind,src=''){
  if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();
 }
 function axBind(){
- const panel=$('sb'),sc=$('scroll'),input=document.createElement('input');input.type='file';input.hidden=true;input.accept='image/png,image/jpeg,image/gif,image/webp';document.body.append(input);let replacing=null;
+ const panel=$('sb'),sc=$('scroll'),input=document.createElement('input');input.type='file';input.id='psAxImageInput';input.hidden=true;input.accept='image/png,image/jpeg,image/gif,image/webp';document.body.append(input);let replacing=null;
  input.addEventListener('change',()=>{const file=input.files[0],id=replacing;input.value='';replacing=null;if(!file)return;readOriginalImage(file,src=>{if(id){const item=axItem(id);if(item&&item.kind==='image'){item.src=src;refresh()}}else if(axActive())axAdd('image',src)})});
  panel.addEventListener('click',e=>{
   const b=e.target.closest('[data-ax-mode],[data-ax-select],[data-ax-add],[data-ax-op],[data-ax-variant]');if(!b)return;

@@ -634,6 +634,35 @@ def main():
         page.locator('.pf-save').click()
         expect(page.locator('#panelTitle')).to_have_text('Settings')
         assert public_snapshot() is None
+        # Save and reload actual Alexandrite media and placements through the signed-in cloud writer.
+        page.goto(base+'/home/editor')
+        coach=page.locator('#coachx')
+        if coach.is_visible():
+            coach.click()
+        if not page.locator('#sb [data-go="layout"]').is_visible():
+            if page.locator('#sx').is_visible():
+                page.locator('#sx').click()
+            if not page.locator('#sb [data-go="layout"]').is_visible():
+                page.locator('#tb [data-tab="design"]').click()
+        page.locator('#sb [data-go="layout"]').click()
+        page.locator('[data-ax-mode="alexandrite"]').click()
+        page.locator('[data-ax-add="text"]').click()
+        page.locator('[data-ax-field="text"]').fill('Alexandrite authenticated publication')
+        page.locator('[data-ax-variant="wide"]').click()
+        page.locator('[data-ax-range="x"]').fill('35')
+        page.locator('[data-ax-variant="base"]').click()
+        assert page.locator('[data-ax-range="x"]').input_value()=='10'
+        page.locator('#psAxImageInput').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
+        expect(page.locator('#scroll .ps-ax-image img')).to_be_visible()
+        page.locator('[data-ax-field="alt"]').fill('Alexandrite original image')
+        page.locator('#save').click()
+        expect(page.locator('#toast')).to_contain_text('Saved')
+        page.reload()
+        expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite authenticated publication')
+        expect(page.locator('#scroll .ps-ax-image img')).to_have_attribute('alt','Alexandrite original image')
+        assert page.locator('#scroll .ps-ax-image img').evaluate('async img=>{await img.decode();return img.naturalWidth===256}')
+        assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.items[0].wide.x")==35
+        assert public_snapshot() is None
         page.goto(base+'/home/settings/qr-code')
         expect(page.locator('[data-qr-status]')).to_contain_text('Your profile is private')
         expect(page.locator('[data-qr-actions]')).not_to_be_visible()
@@ -649,6 +678,10 @@ def main():
         expect(page.locator('#publication-controls a')).to_have_attribute('href',base+'/'+slug)
         snapshot=public_snapshot()
         assert snapshot and 'Separate account' in snapshot['markup']
+        assert 'Alexandrite authenticated publication' in snapshot['markup']
+        assert 'Alexandrite original image' in snapshot['markup'] and 'data:image/webp;base64,' in snapshot['markup']
+        assert '--ax-wide-x: 35cqw' in snapshot['markup']
+        assert 'ps-ax-handle' not in snapshot['markup']
         assert set(snapshot)=={'markup','title','css','font','noindex'}
         assert 'id="sheet"' not in snapshot['markup'] and 'id="tb"' not in snapshot['markup']
         page.goto(base+'/home/settings/qr-code')
