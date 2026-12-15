@@ -41,6 +41,26 @@ globalThis.fetch=async(url,init)=>{
  return Response.json({success:!!remote,result:remote},{status:remote?200:404});
 };
 const rpc=(name,args,jwt)=>api('/rest/v1/rpc/'+name,args,env.PUBLIC_KEY,jwt);
+// Use the same two disposable dashboard accounts to test the billing RPC.
+const owner=JSON.parse(Buffer.from(a.split('.')[1],'base64url')).sub;
+assert.match(owner,/^[0-9a-f-]{36}$/i);
+const billing='billing_overview';
+assert.equal((await rpc(billing,{},a)).plan,'Free');
+sql(`insert into paperstish_private.account_subscription(owner_id,plan,status,period_end)
+ values ('${owner}','Plus','active',now()+interval '1 month');
+ insert into paperstish_private.account_payment values ('ci-payment','${owner}',now(),65000,'paid');`);
+const paid=await rpc(billing,{},a);
+assert.equal(paid.plan,'Plus');
+assert.equal(paid.payments[0].amount_paise,65000);
+const otherBilling=await rpc(billing,{},b);
+assert.equal(otherBilling.plan,'Free');
+assert.deepEqual(otherBilling.payments,[]);
+await assert.rejects(rpc(billing,{},env.PUBLIC_KEY),/returned (401|403|404)/);
+sql(`update paperstish_private.account_subscription set period_end=now()-interval '1 hour' where owner_id='${owner}'`);
+assert.equal((await rpc(billing,{},a)).plan,null);
+sql(`update paperstish_private.account_subscription set status='ending' where owner_id='${owner}'`);
+assert.equal((await rpc(billing,{},a)).plan,'Free');
+
 async function command(token,action,args={},expected=200){
  const res=await service.fetch(new Request('https://paperstish.online/api/domains',{method:'POST',headers:{Origin:'https://paperstish.online',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...args})}),env);
  const data=await res.json();

@@ -24,3 +24,12 @@ test('non-profile routes continue to use the existing assets binding',async()=>{
 });
 
 test('published profiles load only known selected hosted font families',()=>{const html=renderDocument({title:'Example'},'<main data-font-ids="6,16,999"></main>','https://paperstish.online');assert.match(html,/fonts\.googleapis\.com\/css2\?family=DM\+Sans/);assert.match(html,/api\.fontshare\.com\/v2\/css\?f\[\]=satoshi/);assert.doesNotMatch(html,/family=999/);assert.doesNotMatch(html,/<script/);});
+
+test('subscription page takes priority only for its reserved path',async()=>{
+ for(const suffix of ['/subscription','/subscription/','/subscription?upgrade=success']){
+  const res=await worker.fetch(new Request('https://paperstish.online'+suffix),{ASSETS:{fetch:r=>new Response(r.url)}});
+  assert.equal(await res.text(),'https://paperstish.online/assets/subscription/index.html');
+ }
+ assert.equal(profileSlug('/subscription'),null);
+ assert.equal(profileSlug('/subscription-team'),'subscription-team');
+});

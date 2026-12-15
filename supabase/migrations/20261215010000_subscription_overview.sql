@@ -48,14 +48,14 @@ grant usage on schema paperstish_private to authenticated;
 grant execute on function paperstish_private.billing_overview(),public.billing_overview() to authenticated;
 
 -- Avoid taking over an existing published page on upgrade.
-lock table paperstish_private.username_claims in share row exclusive mode;
-do $$ begin
+do $route$ begin
+ lock table paperstish_private.username_claims in share row exclusive mode;
  if exists(select 1 from paperstish_private.username_claims where username='subscription') then
    raise exception 'Subscription path already claimed';
  end if;
-end $$;
 create or replace function paperstish_private.username_valid(p_name text) returns boolean
 language sql immutable set search_path = '' as $$
     select coalesce(p_name ~ '^[a-z0-9_-]{3,30}$' and p_name not in
         ('admin','api','app','assets','auth','callback','dashboard','editor','help','home','index','login','logout','my-page','pricing','privacy','profile','profile-editor','register','resources','settings','signin','signup','static','subscription','support','terms','www'), false)
 $$;
+end $route$;
