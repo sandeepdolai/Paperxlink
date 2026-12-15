@@ -80,6 +80,81 @@ export function styleLink(a,x){
  }
 }
 
+// Shared verbatim by both editors. Keep the creator's calendar values and
+// IANA zone in the private draft. Only UTC instants reach the public RPC.
+export function createLinkClock(){
+ const device=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+ const zone=x=>x.psTimeZone||device;
+ const cache=new Map();
+ function instant(raw,tz){
+  const key=tz+'|'+raw;
+  if(cache.has(key))return cache.get(key);
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{1,3})?)?$/.test(raw))throw Error('Enter a valid date and time.');
+  const wall=Date.parse(raw+'Z');
+  if(!Number.isFinite(wall)||new Date(wall).toISOString().slice(0,16)!==raw.slice(0,16))throw Error('Enter a valid date and time.');
+  let format;
+  try{
+   format=new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+  }catch{throw Error('Check your time zone. Clear both dates to use this device’s time zone.')}
+  function at(ms){
+   const p=Object.fromEntries(format.formatToParts(ms).map(({type,value})=>[type,Number(value)]));
+   return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second,new Date(ms).getUTCMilliseconds());
+  }
+  // Check both offsets around a clock transition, then round-trip to reject
+  // skipped local times. Use the earlier occurrence of a repeated time.
+  const offsets=new Set([-36,0,36].map(h=>{
+   const sample=wall+h*3600000;
+   return at(sample)-sample;
+  }));
+  const matches=[...offsets].map(offset=>wall-offset).filter(ms=>at(ms)===wall);
+  if(!matches.length)throw Error('That time does not exist in '+tz+'. Choose another time.');
+  const result={ms:Math.min(...matches),repeated:matches.length>1};
+  if(cache.size>=256)cache.clear();
+  cache.set(key,result);
+  return result;
+ }
+ function range(x){
+  const tz=zone(x);
+  const start=x.from?instant(x.from,tz):{ms:0};
+  const end=x.to?instant(x.to,tz):{ms:8640000000000000};
+  if(end.ms<=start.ms)throw Error('The end must be after the start.');
+  return {start:start.ms,end:end.ms,repeated:start.repeated||end.repeated};
+ }
+ function status(x,now=Date.now()){
+  if(!x.from&&!x.to)return '';
+  try{
+   const {start,end}=range(x);
+   return now<start?'Scheduled':now>=end?'Expired':'';
+  }catch{return 'Check schedule'}
+ }
+ function pin(x){
+  if(!x.from&&!x.to)delete x.psTimeZone;
+  else if(!x.psTimeZone)x.psTimeZone=device;
+  return x;
+ }
+ function note(x){
+  const name=String(zone(x)).replaceAll('_',' ');
+  let text='Times are in '+name+'. Everyone sees the link at the same moment worldwide.';
+  try{if(range(x).repeated)text+=' A repeated time uses its first occurrence.'}
+  catch(error){text+=' '+error.message}
+  return text;
+ }
+ function validate(links){
+  for(const x of links){
+   if(!x.from&&!x.to)continue;
+   if(!x.hide){
+    try{range(x)}catch(error){throw Error((x.label||'Link')+' — '+error.message)}
+   }
+   pin(x);
+  }
+ }
+ function confirmation(links){
+  const zones=[...new Set(links.filter(x=>!x.hide&&(x.from||x.to)).map(zone))];
+  return zones.length?' Scheduled links use '+zones.join(', ').replaceAll('_',' ')+'. Each link opens and closes at the same moment worldwide.':'';
+ }
+ return {zone,range,status,pin,note,validate,confirmation};
+}
+
 // Runs inside publicationSnapshot only. A detached copy includes future scheduled
 // links so the public RPC can select the correct ones on each page load.
 function captureScheduledLinks(){
@@ -87,13 +162,8 @@ function captureScheduledLinks(){
  try{
   S.links=original.map(x=>{
    if(x.hide||(!x.from&&!x.to))return x;
-   // UTC is only a numeric encoding for these wall-clock fields. Keep the
-   // widest possible interval in the RPC, then select for the incoming region.
-   const clock=value=>/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(value)?Date.parse(value+'Z'):NaN;
-   const start=x.from?clock(x.from):0;
-   const end=x.to?clock(x.to):8640000000000000;
-   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error('Check the schedule for '+x.label+'.');
-   if(end+12*3600000<=Date.now())return {...x,hide:true};
+   const {start,end}=psClock.range(x);
+   if(end<=Date.now())return {...x,hide:true};
    windows.set(String(x.id),[Math.max(0,start),end]);
    return {...x,from:'',to:''};
   });
@@ -102,10 +172,7 @@ function captureScheduledLinks(){
   scroll.querySelectorAll('a[data-lid]').forEach(a=>{
    const times=windows.get(a.dataset.lid),row=a.closest('li');
    if(!times||!row)return;
-   const interval=[Math.max(0,times[0]-14*3600000),Math.min(8640000000000000,times[1]+12*3600000)];
-   row.classList.add('ps-clock-'+times.join('-'));
-   row.style.setProperty('display','none','important');
-   row.before(document.createComment('ps-time'),document.createComment('window:'+interval.join(':')));
+   row.before(document.createComment('ps-time'),document.createComment('window:'+times.join(':')));
    row.after(document.createComment('ps-time'));
   });
   return {page,scroll};
@@ -170,10 +237,20 @@ export function integrateEditor(js){
  });
 `+apply)
  .replaceAll('P[it.key||it.type]', 'P[it.psBrand||it.key||it.type]')
- .replace('<div class="lbl">Show from</div>', '<p class="sub">Schedule uses each visitor’s local time.</p><div class="lbl">Show from</div>')
- .replace('now>new Date(l.to)', 'now>=new Date(l.to)')
+ .replace('const snap=()=>JSON.stringify(S);',()=> 'const psClock=('+createLinkClock.toString()+')();\nconst snap=()=>JSON.stringify(S);')
+ .replace("l.from&&now<new Date(l.from).getTime()?'Scheduled':(l.to&&now>new Date(l.to).getTime()?'Expired':'')","psClock.status(l,now)")
+ .replace('<div class="lbl">Show from</div>',()=>'<p class="sub" data-ps-zone>${esc(psClock.note(l))}</p><div class="lbl">Show from</div>')
+ .replaceAll('value="${l.from||\'\'}"',()=> 'value="${esc(l.from||\'\')}"')
+ .replaceAll('value="${l.to||\'\'}"',()=> 'value="${esc(l.to||\'\')}"')
+ .replace('S.links[i][t.dataset.f]=t.value;light()',()=>`S.links[i][t.dataset.f]=t.value;
+ if(['from','to'].includes(t.dataset.f)){
+  const x=psClock.pin(S.links[i]),hint=t.closest('.lk')?.querySelector('[data-ps-zone]');
+  if(hint)hint.textContent=psClock.note(x);
+ }
+ light()`)
+ .replace("try{const p=await PaperStishProject.save('editor',S,projectRevision);","try{psClock.validate(S.links);const p=await PaperStishProject.save('editor',S,projectRevision);")
  .replace(anchor,()=> '  /* PaperStish publication windows */\n  const {page,scroll}=('+captureScheduledLinks.toString()+')();')
-  .replace(question,question+"'+(S.links.some(x=>!x.hide&&(x.from||x.to))?' Scheduled links use each visitor’s local time.':'')+'");
+  .replace(question,question+"'+psClock.confirmation(S.links)+'");
 }
 export default {
  async fetch(request){

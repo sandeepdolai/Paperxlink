@@ -1,15 +1,11 @@
-# Links and visitor-local schedules
+# Creator time and worldwide link schedules
 
-Build with `npm test`, then run `python tests/links_browser.py` with Playwright Chromium. Use `node scripts/package-subscriptions.mjs /tmp/packed` for the current Worker overlays. The dashboard bundle uses the icon definitions and aliases in the visual editor. The build tests check that both bundles are generated.
+Both editors detect the creator’s device time zone from the browser. The first schedule entry saves that IANA zone with the link as `psTimeZone`. Both dates use the same zone. The zone stays with the link when the creator changes devices or travels. Clear both dates to start a new schedule in the current device zone. A legacy draft with no zone uses the zone shown in the editor.
 
-## Delivery
+The editor resolves each date using the daylight-saving rules for that date. Skipped times are rejected. A repeated time uses the earlier occurrence. The private draft keeps the calendar values. Publishing embeds a single UTC interval in the profile snapshot. The public profile database function checks its clock on each request, including on custom domains. The start is inclusive and the end is exclusive. Visitors who have the page open across a boundary can refresh to see the change.
 
-- The Cloudflare Worker for public usernames is `paperstish-visitor-clock`. Deploy the packed `visitor-clock.js` with `gateway.js`. Its route is `paperstish.online/*`. More specific scripts take priority. The routes for `assets/*`, `home/*`, `api/*` and `auth/*` bypass the catch-all. The clock filters only scriptless public profile HTML.
-- Deploy the standalone `domains/gateway.js` on the custom domain Pages project, with DB_URL and PUBLIC_KEY from the public app configuration. Deploy packed `service.js` and `gateway.js` together on the domain service with its existing bindings. Preserve the clock rule when replacing the temporary dashboard overlay.
-- The `paperstish-links` Worker serves media lookups and the temporary visual editor overlay. A full static build already contains the visual editor integration. Deploy the public clock and gateways before enabling the publication hook.
+## Deployment and tests
 
-## What visitors see
+Run `npm test`, then `python tests/links_browser.py` with Playwright Chromium. The browser tests use private fixtures and a simulated publication call. They save schedules in several creator zones and verify identical UTC release times when publishing the same draft from other zones.
 
-An opening of 09:00 on a date means 09:00 on that date in each visitor's region. The end is exclusive. Each request uses Cloudflare's estimated IANA time zone or a forwarded zone from a domain proxy. An unknown zone falls back to UTC. The browser preview follows the device's clock. A VPN or proxy can change the region used for public visits. An open profile must be reloaded to see a transition.
-
-Newly published scheduled rows carry a local calendar range. The existing snapshot RPC bounds delivery to the interval from the earliest opening (UTC+14) to the latest closing (UTC−12). Within that interval, a scriptless row starts hidden and the edge removes it completely outside the visitor's window. This is a visibility feature. Scheduled URLs are public across regions and should never hold secrets. Hidden and archived links are excluded at publication. Older snapshots retain their absolute windows until republished.
+Run `node scripts/package-subscriptions.mjs /tmp/packed` to package the current overlays. Deploy `links.js` for the advanced editor and media route. Deploy `service.js` together with `gateway.js` on the dashboard and domain service. The standalone custom-domain Pages project also serves `gateway.js` with DB_URL and PUBLIC_KEY from the public app configuration. The public profile RPC handles all scheduling. No visitor time zone or location header is required.

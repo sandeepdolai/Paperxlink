@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import worker,{integrateEditor} from '../workers/links.js';
+import worker,{integrateEditor,createLinkClock} from '../workers/links.js';
 const request=params=>worker.fetch(new Request('https://paperstish.online/api/link-info?'+params));
 test('media lookups accept only provider IDs and bounded images from the matching CDN',async t=>{
  const got=[];
@@ -40,33 +40,40 @@ test('publication hook is idempotent and guards against changing an unrelated bu
  new Function(updated);
 });
 
-import {clockRule,visitorClock} from '../domains/gateway.js';
-test('one instant follows the calendar and local time in every visitor region',()=>{
- const now=Date.parse('2026-12-15T03:30:00Z');
- for(const [zone,time] of [
-  ['Asia/Kolkata','15T09:00'],['Asia/Kathmandu','15T09:15'],
-  ['America/New_York','14T22:30'],['Pacific/Kiritimati','15T17:30'],
-  ['Pacific/Pago_Pago','14T16:30'],['Australia/Adelaide','15T14:00'],
-  ['Etc/GMT+12','14T15:30'],['UTC','15T03:30'],['invalid','15T03:30']
- ])assert.equal(visitorClock(zone,now),Date.parse('2026-12-'+time+':00Z'),zone);
- assert.equal(visitorClock(null,now),now);
- for(const zone of Intl.supportedValuesOf('timeZone'))assert.ok(Number.isFinite(visitorClock(zone,now)));
-});
-test('spring and autumn clock changes are evaluated in the visitor region',()=>{
- const check=(at,want)=>assert.equal(visitorClock('America/New_York',Date.parse(at+'Z')),Date.parse(want+'Z'));
- check('2026-03-08T06:59','2026-03-08T01:59');
- check('2026-03-08T07:00','2026-03-08T03:00');
- check('2026-11-01T05:59','2026-11-01T01:59');
- check('2026-11-01T06:00','2026-11-01T01:00');
-});
-test('the edge omits link HTML before the local opening and at the local closing',()=>{
- function row(at,marker='ps-clock-100-200'){
-  let attrs={class:'stg '+marker,style:'width: 80%; display: none !important;'};
-  clockRule(at).element({getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v,remove:()=>attrs=null});
-  return attrs;
+test('09:00 is resolved in the specific creator zone, including midnight crossings',()=>{
+ const clock=createLinkClock();
+ const user={from:'2026-12-15T09:00'};
+ for(const [tz,utc] of [
+  ['Asia/Kolkata','15T03:30'],['Asia/Kathmandu','15T03:15'],['Asia/Tokyo','15T00:00'],
+  ['America/New_York','15T14:00'],['Europe/London','15T09:00'],['Pacific/Kiritimati','14T19:00'],
+  ['Australia/Adelaide','14T22:30'],['Pacific/Pago_Pago','15T20:00']
+ ])assert.equal(clock.range({...user,psTimeZone:tz}).start,Date.parse('2026-12-'+utc+'Z'),tz);
+ for(const psTimeZone of Intl.supportedValuesOf('timeZone')){
+  const {start}=clock.range({...user,psTimeZone});
+  const local=new Intl.DateTimeFormat('en-GB',{timeZone:psTimeZone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(start);
+  assert.match(local,/15\/12.*09:00/,psTimeZone);
  }
- assert.deepEqual(row(100),{class:'stg',style:'width: 80%'});
- assert.equal(row(99),null);
- assert.equal(row(200),null);
- assert.equal(row(120,'ps-clock-X'),null);
+});
+test('start inclusive, end exclusive and persisted zone wins over the current device',()=>{
+ const clock=createLinkClock(),x={from:'2027-07-09T09:00',to:'2027-07-09T10:00',psTimeZone:'America/New_York'};
+ clock.pin(x);
+ const {start,end}=clock.range(x);
+ assert.equal(start,Date.parse('2027-07-09T13:00Z'));
+ assert.equal(end,Date.parse('2027-07-09T14:00Z'));
+ assert.equal(clock.status(x,start-1),'Scheduled');
+ assert.equal(clock.status(x,start),'');
+ assert.equal(clock.status(x,end-1),'');
+ assert.equal(clock.status(x,end),'Expired');
+ x.from=x.to='';
+ clock.pin(x);
+ assert.equal(x.psTimeZone,undefined);
+});
+test('daylight saving gaps are rejected and repeats use the earlier occurrence',()=>{
+ const clock=createLinkClock(),from=value=>clock.range({from:value,psTimeZone:'America/New_York'});
+ assert.throws(()=>from('2027-03-14T02:30'),/does not exist/);
+ assert.equal(from('2027-11-07T01:30').start,Date.parse('2027-11-07T05:30Z'));
+ assert.equal(from('2027-11-07T01:30').repeated,true);
+ assert.throws(()=>from('2027-02-30T11:20'),/valid date/);
+ assert.throws(()=>clock.range({from:'2027-01-01T01:00',psTimeZone:'invalid'}),/time zone/);
+ assert.throws(()=>clock.range({from:'2027-01-01T01:00',to:'2027-01-01T00:00'}),/end must be after/);
 });

@@ -215,7 +215,9 @@ def check_publication(browser,base):
     html=p.evaluate('window.result.markup')
     assert 'Saved from the dashboard' in html and 'Future' in html and 'new.example.com' in html
     assert '<!--ps-time--><!--window:' in html and html.count('<!--ps-time-->')==2
-    assert 'ps-clock-4070908800000-' in html and 'display: none !important' in html
+    assert 'ps-clock-' not in html
+    start=p.evaluate("Date.parse('2099-01-01T00:00')")
+    assert f'<!--window:{start}:8640000000000000-->' in html
     assert '175px' in html
     assert 'Private' not in html and 'Incomplete' not in html and 'Ended' not in html
     assert p.evaluate("PaperStishProject.open('editor').state.links[1].from")== '2099-01-01T00:00'
@@ -223,9 +225,73 @@ def check_publication(browser,base):
     context.close()
     print('PASS click counts, incomplete row, snapshot windows, private data exclusion',flush=True)
 
+def check_creator_time(browser,base):
+    # Save a link in one device zone, then publish the identical draft in two others.
+    for zone,when,using_editor in [
+        ('Asia/Kolkata','2099-01-14T03:30Z',False),
+        ('America/New_York','2099-01-14T14:00Z',True),
+        ('Asia/Tokyo','2099-01-14T00:00Z',False),
+    ]:
+        ctx=browser.new_context(timezone_id=zone)
+        ctx.route('https://**',lambda r:r.abort())
+        p=ctx.new_page()
+        p.set_default_timeout(4500)
+        f=p.locator
+        p.goto(base+'/index.html')
+        p.evaluate("""()=>{
+          const {state,revision}=PaperStishProject.open('editor');
+          state.set.slug='sample';
+          state.links=[{id:131,url:'https://example.org',label:'Launch',type:'website'}];
+          PaperStishProject.save('editor',state,revision);
+        }""")
+        if using_editor:
+            p.goto(base+'/profile-editor.html')
+            f('#tb [data-tab="links"]').click()
+            f('[data-act=lstyle]').first.click()
+            f('[data-f=from]').fill('2099-01-14T09:00')
+            f('[data-f=to]').fill('2099-01-14T10:00')
+            f('#save').click()
+        else:
+            p.reload()
+            f('[data-nav="My Page"]:visible').first.click()
+            f('#myPageView [data-open="links"]:visible').first.click()
+            f('.lm-edit').click()
+            f('.lm-form summary').click()
+            f('[name=from]').fill('2099-01-14T09:00')
+            f('[name=to]').fill('2099-01-14T10:00')
+            f('[data-lm=save]').click()
+        p.wait_for_function("PaperStishProject.open('editor').state.links[0].to==='2099-01-14T10:00'")
+        actual=p.evaluate("Intl.DateTimeFormat().resolvedOptions().timeZone")
+        assert p.evaluate("PaperStishProject.open('editor').state.links[0].psTimeZone")==actual
+        start=p.evaluate("d=>Date.parse(d)",when)
+        state=ctx.storage_state()
+        ctx.close()
+        for other in ['Europe/London','Pacific/Honolulu']:
+            ctx=browser.new_context(timezone_id=other,storage_state=state)
+            ctx.route('https://**',lambda r:r.abort())
+            p=ctx.new_page()
+            p.set_default_timeout(4500)
+            p.add_init_script("""window.paperStishConfig={url:location.origin,cleanRoutes:true};
+              window.PaperStishCloud={owner:'test',publication:{status:async()=>null,publish:async(rev,snapshot)=>{window.result=snapshot;return 'sample'}}}""")
+            prompts=[]
+            def confirm(d):
+                prompts.append(d.message)
+                d.accept()
+            p.on('dialog',confirm)
+            p.goto(base+'/profile-editor.html?publish=1')
+            p.get_by_role('button',name='Publish profile',exact=True).click()
+            p.wait_for_function('!!window.result')
+            html=p.evaluate('window.result.markup')
+            assert f'<!--window:{start}:{start+3600000}-->' in html, (zone,other)
+            assert 'ps-clock-' not in html
+            assert actual.replace('_',' ') in prompts[0]
+            ctx.close()
+        print('PASS creator time',zone,when,'same release from London and Honolulu',flush=True)
+
 if __name__=='__main__':
     with sync_playwright() as p,serve_build() as base:
         b=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None,args=['--no-sandbox'])
+        check_creator_time(b,base)
         check_saves(b,base)
         check_publication(b,base)
         for w,h in [(390,844),(980,1150),(1440,900),(320,650)]:

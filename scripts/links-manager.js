@@ -33,8 +33,9 @@ const address=(raw,email=false)=>{
 };
 const cover=x=>typeof x==='string'&&/^data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/=]+$/.test(x)?x:'';
 const archived=x=>x.psArchived===true&&x.hide;
+/* schedule clock */
 const phase=x=>archived(x)?'Archived':x.hide?'Hidden':!address(x.url,x.type==='email')?'Check URL':
- x.from&&Date.now()<new Date(x.from).getTime()?'Scheduled':x.to&&Date.now()>=new Date(x.to).getTime()?'Expired':'Visible';
+ psClock.status(x)||'Visible';
 const label=x=>x.label||address(x.url)?.title||'Untitled link';
 const newId=()=>{let id;do{id=crypto.getRandomValues(new Uint32Array(1))[0]}while(!id||rows.some(x=>x.id===id));return id};
 const store=()=>PaperStishProject.open('editor');
@@ -121,7 +122,7 @@ async function save(next,notice='Draft saved',options={}){
  const pos=focus?.selectionStart,end=focus?.selectionEnd;
  root.inert=true;
  try{
-  const saved=await PaperStishProject.save('editor',{...record.state,links:clone(next)},projectRevision);
+  const saved=await PaperStishProject.save('editor',{...record.state,links:clone(next).map(psClock.pin)},projectRevision);
   if(saved.recovered){writing=wasChanged=false;location.reload();return false}
   const dashboard=PaperStishProject.open('dashboard');
   state=dashboard.state;savedDashboard=clone(state);projectRevision=dashboard.revision;
@@ -178,7 +179,7 @@ function form(x){
  return '<form class="lm-form" novalidate><label>Title<input id="refLabel" name="label" value="'+esc(x.label)+'" maxlength="160" placeholder="Link title"></label>'+
  '<label>URL<input id="refUrl" name="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" value="'+esc(x.url)+'"></label>'+
  '<details '+(x.from||x.to?'open':'')+'><summary>Schedule</summary><div class="lm-pair"><label>Show from<input type="datetime-local" name="from" value="'+esc(x.from)+'"></label><label>Hide after<input type="datetime-local" name="to" value="'+esc(x.to)+'"></label></div>'+
- '<div class="lm-hint">Each visitor sees the link in their local time. For example, 9 AM means 9 AM wherever they are. Publish to apply.</div></details>'+
+ '<div class="lm-hint"><span data-ps-zone>'+esc(psClock.note(x))+'</span> Publish to apply.</div></details>'+
  '<span class="lm-error" role="alert"></span><div class="lm-line lm-between"><button type="button" data-lm="done">Close</button><button class="lm-dark" data-ref="save-detail" data-lm="save" type="submit">Done</button></div></form>';
 }
 function paint(){
@@ -206,7 +207,7 @@ function valid(){
  const u=address(editing.url,editing.type==='email');
  if(!u)return 'Enter a valid website or email address.';
  if(!editing.label?.trim())return 'Add a title for this link.';
- if(editing.from&&editing.to&&editing.from>=editing.to)return 'The end must be after the start.';
+ try{psClock.range(editing)}catch(error){return error.message}
  return '';
 }
 async function finish(keepOpen=false){
@@ -336,6 +337,7 @@ function bind(root){
    if(after)editing.type=after.type;
   }
   editing[t.name]=t.value;
+  if(t.name==='from'||t.name==='to')find('[data-ps-zone]').textContent=psClock.note(psClock.pin(editing));
   changed();
  });
  root.addEventListener('keydown',e=>{

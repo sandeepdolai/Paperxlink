@@ -19,6 +19,4 @@ await writeFile(join(dir,'service.js'),service.replace('const linksPanel=null;',
 await writeFile(join(dir,'gateway.js'),await readFile('domains/gateway.js'));
 const worker=await readFile('workers/subscriptions.js','utf8');
 await writeFile(join(dir,'subscriptions.js'),'const page='+JSON.stringify(page)+';\n'+worker);
-const clock=await readFile('workers/visitor-clock.js','utf8');
-await writeFile(join(dir,'visitor-clock.js'),clock.replace('../domains/gateway.js','./gateway.js'));
 await writeFile(join(dir,'links.js'),await readFile('workers/links.js'));

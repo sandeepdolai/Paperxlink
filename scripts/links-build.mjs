@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {styleLink} from '../workers/links.js';
+import {styleLink,createLinkClock} from '../workers/links.js';
 const source=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 export function linksBundle(){
  const js=source('./links-manager.js'),css=source('./links-manager.css');
@@ -13,5 +13,6 @@ export function linksBundle(){
  const library=section("const A='fill=", 'const href=l=>')+
   section('const IC={','const ICN=')+section('const svgI=','const PL=t=>');
  return '\n/* PaperStish link manager */\n'+js.replace('/* manager css */',()=>JSON.stringify(css))
+  .replace('/* schedule clock */',()=> 'const psClock=('+createLinkClock.toString()+')();')
   .replace('/* editor library */',()=>library+'\n'+styleLink.toString());
 }
