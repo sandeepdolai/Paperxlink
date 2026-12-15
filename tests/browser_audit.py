@@ -403,6 +403,37 @@ def check_dashboard(page, label, check, out):
 
 
 
+def check_alexandrite(page, base):
+    page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
+    coach=page.locator('#coachx')
+    if coach.is_visible():
+        coach.click()
+    # The editor may already have the Design sheet open on desktop.
+    if not page.locator('#sb [data-go="layout"]').is_visible():
+        if page.locator('#sx').is_visible():
+            page.locator('#sx').click()
+        if not page.locator('#sb [data-go="layout"]').is_visible():
+            page.locator('#tb [data-tab="design"]').click()
+    page.locator('#sb [data-go="layout"]').click()
+    original=page.locator('#scroll .nm').inner_text()
+    page.locator('[data-ax-mode="alexandrite"]').click()
+    expect(page.locator('[data-ax-mode="alexandrite"]')).to_have_attribute('aria-pressed','true')
+    assert page.locator('#scroll .nm').inner_text()==original
+    page.locator('[data-ax-add="text"]').click()
+    expect(page.locator('#scroll .ps-ax-text')).to_have_count(1)
+    page.locator('[data-ax-field="text"]').fill('Alexandrite browser test')
+    expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite browser test')
+    page.locator('[data-ax-mode="classic"]').click()
+    expect(page.locator('#scroll .ps-ax-element')).to_have_count(0)
+    assert page.locator('#scroll .nm').inner_text()==original
+    page.locator('[data-ax-mode="alexandrite"]').click()
+    expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite browser test')
+    page.locator('#save').click()
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite browser test')
+    assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.enabled") is True
+    return True
+
 def check_editor(page, label, check, results, base):
     check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
     def switch_portrait():
@@ -627,6 +658,12 @@ def run(browser_name, base, out):
         browser = getattr(playwright, browser_name).launch()
         for width,height in [(390,844),(1440,900)]:
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
+        for width,height in [(390,844),(1440,900)]:
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            axpage=ctx.new_page()
+            check(f'Alexandrite {width}x{height} non-destructive switch and persisted element',lambda:check_alexandrite(axpage,base))
+            ctx.close()
         for width, height in VIEWPORTS:
             context = browser.new_context(viewport={'width':width, 'height':height},
                                           device_scale_factor=3 if width == 390 else 1,
