@@ -241,7 +241,7 @@ const axActive=()=>S.alexandrite?.version===1&&S.alexandrite.enabled===true;
 const axEdit=()=>axActive()&&!preview&&tab==='layout';
 const axItems=()=>Array.isArray(S.alexandrite?.items)?S.alexandrite.items:[];
 const axPositions=()=>S.alexandrite?.positions||{};
-const axItem=id=>axItems().find(a=>a.id===id);
+const axItem=id=>axItems().find(a=>a?.id===id);
 const axValidId=id=>typeof id==='string'&&/^(?:av|hero|nm|bio|socs|banner|link:[0-9]+|blk:[0-9]+|ax:[a-f0-9-]{36})$/.test(id);
 const axLabel=id=>axItem(id)?.label||({av:'Profile image',hero:'Cover image',nm:'Name or logo',bio:'Biography',socs:'Social icons',banner:'Announcement'})[id]||cname(id);
 function axRecord(id,create=false){
@@ -272,7 +272,7 @@ function axApply(el,t,standalone=false){
   el.style.scale=String(ls*p.s/100);el.style.rotate=(lr+p.r)+'deg';
  }
  if(standalone){el.style.scale=String(p.s/100);el.style.rotate=p.r+'deg'}
- el.style.opacity=String(p.opacity/100);
+ if(standalone||Object.hasOwn(t,'opacity'))el.style.opacity=String(p.opacity/100);
  if(p.z!==0){if(getComputedStyle(el).position==='static')el.style.position='relative';el.style.zIndex=String(p.z)}
  if(t.hidden===true)el.style.display='none';
 }
