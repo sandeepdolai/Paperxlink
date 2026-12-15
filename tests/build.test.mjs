@@ -53,7 +53,9 @@ test('manifest matches production files and copied source bytes',async()=>{
   }else if(p==='assets/subscription/index.html'){
    const source=await readFile(path.join(root,p),'utf8');
    const html=b.toString('utf8');
-   assert.equal(html,integrateSubscription(source));
+   assert.match(html,/<style id="ps-compiled-tailwind">/);
+   const css=html.match(/<style id="ps-compiled-tailwind">([\s\S]*?)<\/style>/)[1];
+   assert.equal(html,integrateSubscription(source,css));
    assert.equal(createHash('sha256').update(source).digest('hex'),'67095b9c5d8034d5f488c3bf38b8db486c0b22190ed1fcd14a848a3d5430196c');
   }else if(p==='index.html'){
    const source=await readFile(path.join(root,p),'utf8');
@@ -82,15 +84,16 @@ test('uploaded subscription source and artwork are exact; checkout remains isola
  const source=await readFile(path.join(root,'assets/subscription/index.html'),'utf8');
  const images=x=>[...x.matchAll(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/g)].map(m=>m[0]);
  assert.equal(images(source).length,13);
- assert.deepEqual(images(html),[images(source)[0]]);
- assert.doesNotMatch(html,/trusted by|0% platform fees|params.get|checkout@|Subscribe to Plus|Get Started|PAPERSTISH_BILLING/i);
+ assert.deepEqual(images(html),images(source));
+ assert.match(html,/id="ps-compiled-tailwind"/);
+ assert.match(html,/The link in bio trusted by/);
+ assert.doesNotMatch(html,/marquee-toggle|Pause animation|Athlete · Example/);
  assert.match(html,/connect-src 'none'/);
- assert.match(html,/\[\[360,2640\],\[650,5280\],\[1450,15000\]\]/);
- assert.match(html,/href="\/signup"/);
- assert.match(html,/Checkout is unavailable/);
+ assert.match(html,/window.PAPERSTISH_BILLING=\{products:\{\}/);
+ assert.match(html,/if \(false && params.get\('upgrade'\) === 'success'\)/);
  assert.doesNotMatch(html,/<script src="https:\/\//);
  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
- assert.equal(scripts.length,2);
+ assert.equal(scripts.length,3);
  for(const script of scripts)assert.doesNotThrow(()=>new Script(script[1]));
  assert.match(await read('assets/js/dashboard.js'),/frame\.setAttribute\('sandbox','allow-scripts'\)/);
 });

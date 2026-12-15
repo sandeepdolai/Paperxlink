@@ -581,7 +581,7 @@ async function psSubscriptionInfo(){
  el.className='ps-subscription ps-billing-info';
  el.setAttribute('aria-label','Subscription information');
  $('#panelBody').replaceChildren(el);
- const view='<button type="button" class="ps-sub-link" data-ps-page="subscription" style="min-height:44px;background:#174fd6;color:white">View plans</button>';
+ const view='<button type="button" class="ps-sub-link" data-ps-page="subscription">View plans</button>';
  el.innerHTML='<p role="status">Checking your subscription…</p>'+view;
  try{
   const state=await psReadBilling();
@@ -592,22 +592,22 @@ async function psSubscriptionInfo(){
   const row=(i,label,value)=>'<div class="ps-billing-row"><dt>'+icon(i)+'<span>'+esc(label)+'</span></dt><dd>'+esc(value)+'</dd></div>';
   const headline=state.preview?'Free plan preview':plan?'You’re on '+plan:'Check your billing status';
   const note=state.preview?'Sign in on PaperStish to see your billing information.':
-   plan==='Free'?'No recurring charges.':status==='active'?'Renews on '+date(state.period_end)+'.':
+   plan==='Free'?'No recurring charges right now.':status==='active'?'Renews on '+date(state.period_end)+'.':
    status==='ending'?'Access ends on '+date(state.period_end)+'.':'Check your latest payment with Dodo Payments.';
   const features=['Link page editor','Custom fonts and colors','Profile publishing','Link analytics'];
-  const included=plan==='Free'?'<details class="ps-included"><summary style="min-height:44px;padding-top:12px">What’s included</summary><ul>'+
+  const included=plan==='Free'?'<details class="ps-included"><summary>What’s included</summary><ul>'+
    features.map(f=>'<li>'+icon('check')+'<span>'+esc(f)+'</span></li>').join('')+'</ul></details>':'';
-  const summary='<div class="ps-billing-summary" style="background:#f1f6ff"><div class="ps-billing-art" style="background:#dbe9ff" aria-hidden="true">'+icon('billingCrown')+
-   '</div><div class="ps-billing-copy"><span class="ps-plan-tag" style="background:#dceaff;color:#103faa">'+esc(state.preview?'Preview':labels[status])+'</span><h2>'+
+  const summary='<div class="ps-billing-summary"><div class="ps-billing-art" aria-hidden="true">'+icon('billingCrown')+
+   '</div><div class="ps-billing-copy"><span class="ps-plan-tag">'+esc(state.preview?'Preview':plan?plan+' plan':labels[status])+'</span><h2>'+
    esc(headline)+'</h2><p>'+esc(note)+'</p>'+view+included+'</div></div>';
   if(state.preview){el.innerHTML=summary;return}
   const overview=[['layers','Current plan',plan||'Unconfirmed'],['billingStatus','Status',labels[status]],
-   ['billingCalendar',status==='active'?'Renewal':status==='free'?'Renewal':'Period end',state.period_end?date(state.period_end):'None'],
-   ['billingCard','Payment provider',status==='free'?'None':'Dodo Payments']];
+   ['billingCalendar',status==='active'?'Renewal':status==='free'?'Renewal':'Period end',state.period_end?date(state.period_end):'—'],
+   ['billingCard','Payment provider',status==='free'?'—':'Dodo Payments']];
   if(state.verified_at)overview.push(['billingCalendar','Last verified',date(state.verified_at)]);
   const history=payments.length?'<dl>'+payments.map(p=>row('billingReceipt',date(p.paid_at),
    (p.amount_paise/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})+' · '+p.status)).join('')+'</dl>':
-   '<div class="ps-billing-empty"><span class="ps-billing-empty-icon">'+icon('billingReceipt')+'</span><strong>No payments recorded</strong></div>';
+   '<div class="ps-billing-empty"><span class="ps-billing-empty-icon">'+icon('billingReceipt')+'</span><strong>No payments yet</strong></div>';
   const manage=plan==='Free'?'There’s no paid subscription to cancel.':'Use the link in your Dodo Payments email to manage billing or cancel your subscription.';
   el.innerHTML=summary+'<section class="ps-billing-section"><h2>Billing overview</h2><dl>'+overview.map(args=>row(...args)).join('')+
    '</dl></section><section class="ps-billing-section"><h2>'+(payments.length===25?'Last 25 payments':'Payment history')+'</h2>'+history+
