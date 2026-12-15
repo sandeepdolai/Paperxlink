@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../assets/js/profile-editor.js',import.meta.url),'utf8');
+const core=src.split('// ALEXANDRITE_CORE_START')[1].split('// ALEXANDRITE_CORE_END')[0];
+const ax=vm.runInNewContext(core+'\n;({axNew,axMode,axClean,axSafeLink,axColor})',{URL});
+const plain=v=>JSON.parse(JSON.stringify(v));
+test('first switch preserves all existing design and content',()=>{
+ const original={layout:'hero',wall:{type:'image',img:'original'},links:[{id:1,label:'Music'}],stickers:[{id:'existing'}],tr:{nm:{x:10}}};
+ const before=structuredClone(original),next=plain(ax.axMode(original,true));assert.equal(next.alexandrite.enabled,true);delete next.alexandrite;assert.deepEqual(next,before);assert.deepEqual(original,before);
+});
+test('returning to Classic retains independent Alexandrite edits',()=>{
+ const original={name:'Creator'},active=ax.axMode(original,true);active.alexandrite.positions.nm={x:32};active.alexandrite.items.push({id:'x',kind:'text',text:'hello'});
+ const classic=ax.axMode(active,false),again=ax.axMode(classic,true);assert.equal(classic.alexandrite.enabled,false);assert.equal(again.alexandrite.positions.nm.x,32);assert.equal(again.alexandrite.items[0].text,'hello');assert.equal(original.alexandrite,undefined);
+});
+test('coordinates are bounded and malformed values do not reach CSS',()=>{const p=ax.axClean({x:999,y:-99999,s:'evil',r:Infinity,opacity:-2});assert.equal(p.x,200);assert.equal(p.y,-1000);assert.equal(p.s,100);assert.equal(p.r,0);assert.equal(p.opacity,0)});
+test('buttons accept safe destinations only',()=>{assert.equal(ax.axSafeLink('javascript:alert(1)'),'');assert.equal(ax.axSafeLink('https://user:pass@example.com'),'');assert.equal(ax.axSafeLink('https://example.com'),'https://example.com/');assert.equal(ax.axColor('red','#ffffff'),'#ffffff')});
+test('publication uses existing renderer and does not switch layout state',()=>{assert.match(src,/tagCanvas\(\);axRender\(\);applyCss\(\)/);assert.match(src,/const page=\$\('page'\)\.cloneNode\(false\), scroll=\$\('scroll'\)\.cloneNode\(true\)/)});

@@ -662,3 +662,18 @@ body.preview .scroll{padding-bottom:110px}
 #psLeaveNotice button:focus-visible{outline:2px solid #2762EE;outline-offset:3px}
 #psLeaveNotice #psLeaveError{color:#b42318;font-size:13px;margin:0 0 12px}
 @media(max-width:360px){#psLeaveNotice{padding:20px}}
+
+/* Alexandrite controls reuse the existing editor sheet, not a separate dashboard. */
+.ps-ax-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ps-ax-mode button{min-width:0;text-align:left;display:grid;gap:5px;background:var(--s2);border:1px solid var(--edge);border-radius:12px;padding:12px;color:var(--ink)}
+.ps-ax-mode button[aria-pressed=true]{border-color:#b9d8ff;box-shadow:inset 0 0 0 1px #b9d8ff}
+.ps-ax-mode small,.ps-ax-layers small{font-size:11px;color:var(--mut)}
+.ps-ax-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ps-ax-layers{display:grid;gap:4px;max-height:260px;overflow:auto}
+.ps-ax-layers button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--s2);border:1px solid transparent;color:var(--ink);border-radius:8px;padding:10px}
+.ps-ax-layers button[aria-pressed=true]{border-color:#b9d8ff}
+.ps-ax-editing [data-ax-id]{touch-action:none;cursor:move}
+.ps-ax-editing .ps-ax-selected{outline:2px solid #007aff;outline-offset:3px}
+.ps-ax-editing [data-ax-id] a{cursor:move}
+.ps-ax-element{transform-origin:center;overflow:visible}
+.ps-ax-editing .ps-ax-element{user-select:none}
