@@ -412,15 +412,28 @@ def check_alexandrite(page, base):
     coach=page.locator('#coachx')
     if coach.is_visible():
         coach.click()
-    # The editor may already have the Design sheet open on desktop.
-    if not page.locator('#sb [data-go="layout"]').is_visible():
-        if page.locator('#sx').is_visible():
-            page.locator('#sx').click()
-        if not page.locator('#sb [data-go="layout"]').is_visible():
-            page.locator('#tb [data-tab="design"]').click()
-    page.locator('#sb [data-go="layout"]').click()
+    gem=page.locator('#axShortcut')
+    def assert_bar():
+        assert gem.evaluate("""el=>{
+            const box=el.getBoundingClientRect();
+            const buttons=[...document.querySelectorAll('.top button')].map(b=>b.getBoundingClientRect()).filter(b=>b.width);
+            return box.width>=44 && box.height>=44 &&
+                buttons.every((b,i)=>b.left>=0 && b.right<=innerWidth+0.5 && (!i || buttons[i-1].right<=b.left+0.5));
+        }""")
+    expect(gem).to_have_accessible_name('Open Alexandrite')
+    assert_bar()
     original=page.locator('#scroll .nm').inner_text()
-    page.locator('[data-ax-mode="alexandrite"]').click()
+    gem.click()
+    expect(gem).to_have_attribute('data-active','true')
+    expect(gem).to_have_attribute('aria-expanded','true')
+    assert_bar()
+    page.locator('#undo').click()
+    expect(gem).to_have_attribute('data-active','false')
+    page.locator('#redo').click()
+    page.locator('#tb [data-tab="links"]').click()
+    expect(gem).to_have_attribute('aria-expanded','false')
+    gem.press('Enter')
+    expect(page.locator('[data-ax-mode="alexandrite"]')).to_be_focused()
     expect(page.locator('[data-ax-mode="alexandrite"]')).to_have_attribute('aria-pressed','true')
     assert page.locator('#scroll .nm').inner_text()==original
     page.locator('[data-ax-add="text"]').click()
@@ -668,7 +681,7 @@ def run(browser_name, base, out):
         browser = getattr(playwright, browser_name).launch()
         for width,height in [(390,844),(1440,900)]:
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
-        for width,height in [(390,844),(1440,900)]:
+        for width,height in [(320,720),(360,800),(390,844),(1440,900)]:
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             axpage=ctx.new_page()

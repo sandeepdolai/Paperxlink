@@ -5,11 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="assets/images/paperstish-feather.svg"><title>Profile editor</title>
 <link rel="stylesheet" href="assets/css/design-system.css">
-<link rel="stylesheet" href="assets/css/profile-editor.css?v=leave-notice-3">
+<link rel="stylesheet" href="assets/css/profile-editor.css?v=ax-shortcut-1">
 <link rel="stylesheet" href="assets/css/shop.css"></head>
 <body>
 <div class="top">
   <button class="rb" id="back" aria-label="Close panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="rb" type="button" id="axShortcut" aria-label="Open Alexandrite" title="Open Alexandrite" aria-controls="sheet" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linejoin="round">
+      <path fill="#8edfff" d="M6 4h12l4 6-10 11L2 10z"/>
+      <path fill="#c6f6ff" d="M6 4h6l-4 6z"/>
+      <path fill="#70a2ff" d="M12 4h6l-2 6z"/>
+      <path fill="#b4a2ff" d="M18 4l4 6h-6z"/>
+      <path fill="#4a8aff" d="M2 10h6l4 11z"/>
+      <path fill="#8261f5" d="M16 10h6L12 21z"/>
+      <path fill="#a6b7ff" d="M8 10h8l-4 11z"/>
+      <path stroke="#f3fbff" stroke-width="1.15" d="M6 4h12l4 6-10 11L2 10zM2 10h20M12 4l-4 6 4 11 4-11z"/>
+    </svg>
+  </button>
   <div class="grp view"><button class="enh" id="enh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 5l1.8 5.2L17 12l-5.2 1.8L10 19l-1.8-5.2L3 12l5.2-1.8z"/><path d="M18 3v4M16 5h4" stroke-linecap="round"/></svg>Enhance</button><button class="ic pvb" aria-label="Preview as a visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="share" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg></button></div>
   <div class="grp edit"><button class="ic" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5L3 9l4 4M3 9h11a6 6 0 0 1 0 12H9"/></svg></button>
   <button class="ic" id="redo" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5L3 9l4 4M3 9h11a6 6 0 0 1 0 12H9"/></svg></button>

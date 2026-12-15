@@ -139,7 +139,11 @@ input[type=color]{width:40px;height:40px;border:0;border-radius:50%;padding:0;ba
 
 /* edit-mode bar + panel components */
 .top{justify-content:flex-end;gap:8px}
-#back{margin-right:auto}
+#axShortcut{flex:0 0 44px;margin-right:auto;background:#252a3c;box-shadow:inset 0 0 0 1px #48506c}
+#axShortcut svg{width:26px;height:26px}
+#axShortcut[data-active="true"]{background:#293b68;box-shadow:inset 0 0 0 2px #93bcff}
+#axShortcut:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (hover:hover){#axShortcut:hover{background:#364673}}
 .ic{width:44px;height:44px;border:0;background:none;color:#fff;display:grid;place-items:center}
 .ic:disabled{opacity:.35}
 .ic svg{width:28px;height:28px}
@@ -477,6 +481,21 @@ body.preview .scroll{padding-bottom:110px}
  .sbar{left:0;right:0;margin:0 auto;width:min(520px,calc(100% - 28px))}
 }
 @media (max-width:360px){.cancel{padding:0 11px}.save{padding:0 11px 0 8px}.grp.edit .ic{width:34px}.top{padding:6px 8px}#tb button{font-size:11px}}
+/* Keep both modes of the top bar on one row, including at 320px. */
+@media (max-width:419px){
+ .top{padding-inline:8px}
+ .top .grp.edit{gap:2px}
+ .top .grp.edit .ic{width:clamp(34px,10vw,40px)}
+ .top #save,.top #cancel{padding-inline:10px;font-size:14px}
+ .top #save svg{display:none}
+}
+@media (max-width:359px){
+ .top{gap:2px;padding-inline:5px}
+ .top .grp{gap:1px}
+ .top #back{width:38px}
+ .top #save,.top #cancel{font-size:13px;padding-inline:7px}
+ .top .enh{padding-inline:10px;gap:4px;font-size:14px}
+}
 @media (max-height:540px) and (max-width:819px){#sheet{height:72vh}#stage.open .card{transform:scale(.6)}}
 @media (min-width:820px){
  .top{padding:10px 20px}

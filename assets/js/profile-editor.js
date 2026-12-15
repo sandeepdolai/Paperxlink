@@ -281,12 +281,23 @@ function axAdd(kind,src=''){
  const id='ax:'+crypto.randomUUID(),item={id,kind,label:({text:'Text',shape:'Shape',button:'Button',image:'Image'})[kind],text:kind==='text'?'Your text':kind==='button'?'Explore':'',url:'',x:10,y:Math.round((sc.scrollTop+60)/width*100),w:80,h:kind==='image'?40:kind==='shape'?25:12,s:100,r:0,opacity:100,z:10,color:'#ffffff',fill:['text','image'].includes(kind)?'':'#333333',radius:kind==='button'?12:0,fontSize:kind==='text'?28:18};
  if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();
 }
+function axSetMode(enabled){
+ if(axActive()===enabled)return;
+ clearTimeout(ht);pushHist();
+ S=axMode(S,enabled);cvOn=false;selC=null;axSelected=null;playIn=false;
+ refresh();pushHist();
+}
 function axBind(){
+ $('axShortcut')?.addEventListener('click',event=>{
+  openSheet('layout');
+  axSetMode(true);
+  if(event.detail===0)$('sb').querySelector('[data-ax-mode="alexandrite"]')?.focus({preventScroll:true});
+ });
  const panel=$('sb'),sc=$('scroll'),input=document.createElement('input');input.type='file';input.id='psAxImageInput';input.hidden=true;input.accept='image/png,image/jpeg,image/gif,image/webp';document.body.append(input);let replacing=null;
  input.addEventListener('change',()=>{const file=input.files[0],id=replacing;input.value='';replacing=null;if(!file)return;readOriginalImage(file,src=>{if(id){const item=axItem(id);if(item&&item.kind==='image'){item.src=src;refresh()}}else if(axActive())axAdd('image',src)})});
  panel.addEventListener('click',e=>{
   const b=e.target.closest('[data-ax-mode],[data-ax-select],[data-ax-add],[data-ax-op],[data-ax-variant]');if(!b)return;
-  if(b.dataset.axMode){clearTimeout(ht);pushHist();S=axMode(S,b.dataset.axMode==='alexandrite');cvOn=false;selC=null;axSelected=null;playIn=false;refresh();pushHist();return}
+  if(b.dataset.axMode)return axSetMode(b.dataset.axMode==='alexandrite');
   if(!axActive())return;
   if(b.dataset.axVariant){axVariant=b.dataset.axVariant==='wide'?'wide':'base';axMark();return openSheet('layout',true)}
   if(b.dataset.axSelect)return axSelect(b.dataset.axSelect);
@@ -456,6 +467,13 @@ const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b
  sc.scrollTop=y;skRender();tickCd();tagCanvas();axRender();applyCss();syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
 }
 function renderTb(){
+ const gem=$('axShortcut');
+ if(gem){
+  gem.dataset.active=String(axActive());
+  gem.setAttribute('aria-expanded',String(tab==='layout'&&axActive()));
+  gem.title=axActive()?'Open Alexandrite tools':'Open Alexandrite';
+  gem.setAttribute('aria-label',gem.title);
+ }
  const w=wallCss(S.wall),tile={
   theme:`background:${w};color:${S.pt};font-family:${fontCss(S.font)}">Aa`,
   header:`background:#000;color:#fff">GZ`,
