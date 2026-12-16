@@ -419,7 +419,7 @@ function deleteTarget(){
  if(!id)return null;
  if(axEdit()&&axItem(id)){
   const item=axItem(id);
-  return {list:axItems(),item,id,label:axObjects[item.kind]||item.kind};
+  return {list:axItems(),item,id,label:(axObjects[item.kind]||item.kind).toLowerCase()};
  }
  const [type,key]=id.split(':');
  const list=type==='link'?S.links:type==='blk'?S.blocks:null;

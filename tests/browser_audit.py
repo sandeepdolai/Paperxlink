@@ -623,7 +623,7 @@ def check_delete_selection(page,base,out):
     expect(trash).to_be_hidden()
     f('[data-ax-add=text]').click()
     f('[data-ax-field=text]').fill('Keep this edit')
-    expect(trash).to_have_accessible_name('Delete selected Text')
+    expect(trash).to_have_accessible_name('Delete selected text')
     trash.click()
     expect(trash).to_be_hidden()
     expect(f('.ps-ax-text')).to_have_count(0)
@@ -638,7 +638,7 @@ def check_delete_selection(page,base,out):
     expect(f('#save')).to_be_hidden()
     page.reload()
     f('#scroll .ps-ax-vinyl').click()
-    expect(trash).to_have_accessible_name('Delete selected Music disk')
+    expect(trash).to_have_accessible_name('Delete selected music disk')
     toolbar()
     f('.pvb:visible').click()
     expect(trash).to_be_hidden()
@@ -665,6 +665,28 @@ def check_delete_selection(page,base,out):
     expect(f('.ps-sticker')).to_have_count(0)
     f('#undo').click()
     expect(f('.ps-sticker')).to_have_count(1)
+    f('#cancel').click()
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.links=[{id:101,type:'custom',label:'First',url:'https://example.org'},{id:102,type:'custom',label:'Second',url:'https://example.com'}];
+        p.state.blocks=[{id:101,kind:'text',title:'Separate block',at:0}];
+        PaperStishProject.save('editor',p.state,p.revision);
+    }""")
+    page.reload()
+    f('#axShortcut').click()
+    f('[data-ax-select="link:101"]').click()
+    expect(trash).to_have_accessible_name('Delete selected link')
+    trash.click()
+    expect(f('#scroll [data-lid="101"]')).to_have_count(0)
+    expect(f('#scroll [data-lid="102"]')).to_have_count(1)
+    expect(f('#scroll [data-bid="101"]')).to_have_count(1)
+    f('[data-ax-select="blk:101"]').click()
+    expect(trash).to_have_accessible_name('Delete selected content block')
+    trash.click()
+    expect(f('#scroll [data-bid="101"]')).to_have_count(0)
+    f('#undo').click()
+    expect(f('#scroll [data-bid="101"]')).to_have_count(1)
+    expect(f('#scroll [data-lid="101"]')).to_have_count(0)
     return True
 
 
