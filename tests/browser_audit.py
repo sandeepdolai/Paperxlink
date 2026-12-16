@@ -599,6 +599,92 @@ def check_photo_layouts(page, base, out):
     return True
 
 
+def check_objects(page, base, out):
+    f=page.locator
+    width=page.viewport_size['width']
+    page.goto(base+'/profile-editor.html')
+    if f('#coachx').is_visible():
+        f('#coachx').click()
+    f('#axShortcut').click()
+    expect(f('.ax-objects')).to_be_visible()
+    f('[data-ax-add=vinyl]').click()
+    vinyl=f('#scroll .ps-ax-vinyl')
+    expect(vinyl).to_have_count(1)
+    expect(f('#scroll .blk .ps-record')).to_have_count(0)
+    def art(key,name):
+        f('[data-ax-art='+key+']').set_input_files(ROOT/'assets/images'/name)
+        expect(f('[data-ax-clear='+key+']')).to_be_visible()
+    def set_range(key,value):
+        f('[data-ax-range='+key+']').fill(str(value))
+    art('thumb','avatar-hero-female.webp')
+    art('diskArt','avatar-hero-male.webp')
+    f('[data-ax-choice=sleeveShape][data-value=rounded]').click()
+    f('[data-ax-choice=diskMode][data-value=picture]').click()
+    expect(vinyl.locator('.hv-picture.hv-rounded')).to_be_visible()
+    assert f('#sb').evaluate('el=>el.scrollWidth<=el.clientWidth+2')
+    if width in (390,1440):
+        f('#sb').evaluate('el=>el.scrollTop=0')
+        page.screenshot(path=str(out/f'objects-{width}-edit.png'),animations='disabled')
+    if width==1440:
+        def drag(el,x,y):
+            box=el.bounding_box()
+            page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+            page.mouse.down()
+            page.mouse.move(box['x']+box['width']/2+x,box['y']+box['height']/2+y,steps=6)
+            page.mouse.up()
+        x=vinyl.bounding_box()['x']
+        drag(vinyl,22,16)
+        assert vinyl.bounding_box()['x']>x+10
+        old=vinyl.bounding_box()['width']
+        drag(vinyl.locator('.ps-ax-handle'),26,12)
+        assert vinyl.bounding_box()['width']>old+12
+    f('[data-ax-field=title]').fill('Vinyl object')
+    f('[data-ax-field=url]').fill('https://example.org/record')
+    set_range('x',16)
+    set_range('y',75)
+    set_range('w',68)
+    set_range('r',-7)
+    f('[data-ax-variant=wide]').click()
+    set_range('r',10)
+    f('[data-ax-variant=base]').click()
+    assert f('[data-ax-range=r]').input_value()=='-7'
+    f('[data-ax-op=duplicate]').click()
+    expect(vinyl).to_have_count(2)
+    f('[data-ax-clear=thumb]').click()
+    f('[data-ax-op=delete]').click()
+    expect(vinyl).to_have_count(1)
+    f('[data-ax-add=bookshelf]').click()
+    f('[data-ax-field=bookTitle]').fill('First volume')
+    art('cover','avatar-hero-female.webp')
+    f('[data-ax-book=add]').click()
+    f('[data-ax-field=bookTitle]').fill('Second volume')
+    art('spine','avatar-portrait-male.webp')
+    set_range('y',163)
+    f('[data-ax-mode=classic]').click()
+    expect(f('.ps-ax-element')).to_have_count(0)
+    f('[data-ax-mode=alexandrite]').click()
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    assert page.evaluate("PaperStishProject.open('dashboard').state.content.length")==0
+    assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.items[0].wide.r")==10
+    f('.pvb:visible').click()
+    expect(vinyl.locator('.hv-track')).to_have_attribute('href','https://example.org/record')
+    assert vinyl.locator('.hv-sleeve').evaluate("el=>getComputedStyle(el).backgroundImage.includes('data:image/webp')")
+    vinyl.locator('.hv-toggle').click()
+    expect(vinyl.locator('.hv-disk-rotor')).to_have_css('animation-play-state','running')
+    vinyl.locator('.hv-toggle').click()
+    expect(vinyl.locator('.hv-disk-rotor')).to_have_css('animation-play-state','paused')
+    books=f('#scroll .ax-book-choice')
+    expect(books).to_have_count(2)
+    expect(books.last).to_be_checked()
+    books.first.click()
+    expect(books.first).to_be_checked()
+    if width in (390,1440):
+        page.screenshot(path=str(out/f'objects-{width}-preview.png'),animations='disabled')
+    return True
+
+
 def check_alexandrite(page, base, out):
     page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
     coach=page.locator('#coachx')
@@ -879,6 +965,11 @@ def run(browser_name, base, out):
         for width,height in [(390,844),(1440,900)]:
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         for width,height in [(320,720),(360,800),(390,844),(1440,900)]:
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            objects=ctx.new_page()
+            check(f'Alexandrite objects {width}x{height} art, placement and interactions',lambda:check_objects(objects,base,out))
+            ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             axpage=ctx.new_page()

@@ -110,7 +110,19 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
       await field(row, 'thumb');
     }
     for (const row of editor?.stickers || []) await field(row, 'src');
-    for (const row of editor?.alexandrite?.items || []) if (row?.kind === 'image') await field(row, 'src');
+    for (const row of editor?.alexandrite?.items || []) {
+      if (row?.kind === 'image') await field(row, 'src');
+      if (row?.kind === 'vinyl') {
+        await field(row, 'thumb');
+        await field(row, 'diskArt');
+      }
+      if (row?.kind === 'bookshelf' && Array.isArray(row.books)) {
+        for (const book of row.books) {
+          await field(book, 'cover');
+          await field(book, 'spine');
+        }
+      }
+    }
     known = next;
     return output;
   }

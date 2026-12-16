@@ -198,7 +198,7 @@ function axNumber(key,value){const [min,max,def]=AX_LIMITS[key];return typeof va
 function axClean(t={}){return Object.fromEntries(Object.keys(AX_LIMITS).map(k=>[k,axNumber(k,t?.[k])]))}
 function axNew(){return {version:1,enabled:false,snap:true,positions:{},items:[],height:100}}
 function axResolved(t={},variant='base'){return variant==='wide'?{...t,...(t?.wide||{})}:t}
-function axExtent(items=[],height=100,variant='base'){return Math.min(5500,Math.max(100,Math.min(5000,Number(height)||100),...items.filter(i=>i&&axResolved(i,variant).hidden!==true).map(i=>{const p=axClean(axResolved(i,variant));return Math.max(0,p.y)+p.h*p.s/100+20}))) }
+function axExtent(items=[],height=100,variant='base'){return Math.min(5500,Math.max(100,Math.min(5000,Number(height)||100),...items.filter(i=>i&&axResolved(i,variant).hidden!==true).map(i=>{const p=axClean(axResolved(i,variant));const h=i.kind==='vinyl'?p.w*(i.sleeveShape==='disk'?1:.58)+(i.title||i.url||i.sub?24:0):i.kind==='bookshelf'?p.w*.75:p.h;return Math.max(0,p.y)+h*p.s/100+20}))) }
 function axImageSource(src){return typeof src==='string'&&/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src)&&src.length<=13981100?src:''}
 function axMode(state,enabled){const prev=state.alexandrite?.version===1?state.alexandrite:axNew();return {...state,alexandrite:{...prev,enabled:!!enabled}}}
 function axSafeLink(value){try{const u=new URL(String(value||''));return ['http:','https:','mailto:','tel:'].includes(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}}
@@ -243,6 +243,79 @@ function axApply(el,t,standalone=false){
  else el.style.translate='var(--ax-live-x) var(--ax-live-y)';
  el.style.scale='var(--ax-live-scale)';el.style.rotate='var(--ax-live-rotate)';el.style.opacity='var(--ax-live-opacity)';el.style.display='var(--ax-live-display)';if(getComputedStyle(el).position==='static')el.style.position='relative';el.style.zIndex='var(--ax-live-z)';
 }
+// Objects live only in the Alexandrite document. Classic content and links stay untouched.
+const axObjects={vinyl:'Music disk',bookshelf:'Bookshelf'};
+const axIsObject=item=>!!item&&Object.hasOwn(axObjects,item.kind);
+const axBook=()=>({title:'',cover:'',spine:'',color:'#9b372d',depth:8});
+const axBooks=item=>Array.isArray(item.books)?item.books.filter(book=>book&&typeof book==='object'):[];
+const axBookIndex=item=>Math.max(0,Math.min(axBooks(item).length-1,Number.isInteger(item.activeBook)?item.activeBook:0));
+function axLibrary(){
+ return `<div class="lbl ax-objects-label">Objects</div>
+ <div class="ax-objects">
+  <button type="button" data-ax-add="vinyl"><span class="ax-mini-vinyl" aria-hidden="true"></span><span>Music disk</span><i aria-hidden="true">+</i></button>
+  <button type="button" data-ax-add="bookshelf"><span class="ax-mini-books" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Bookshelf</span><i aria-hidden="true">+</i></button>
+ </div>`;
+}
+function axShelf(item){
+ const face=(src,alt,content)=>axImageSource(src)?`<img src="${src}" alt="${esc(alt)}" draggable="false">`:content;
+ const selected=axBookIndex(item);
+ return `<div class="ax-shelf">${item.title?`<div class="ax-shelf-name">${esc(item.title)}</div>`:''}
+ <div class="ax-volumes">${axBooks(item).map((book,i)=>{
+  const title=esc(book.title||'Book '+(i+1)),color=axColor(book.color,'#9b372d');
+  const depth=Math.min(15,Math.max(6,Number(book.depth)||8));
+  const ink=(parseInt(color.slice(1,3),16)*299+parseInt(color.slice(3,5),16)*587+parseInt(color.slice(5),16)*114)>145000?'#151515':'#fff';
+  return `<label class="ax-book" style="--book-color:${color};--book-ink:${ink};--depth:${depth}cqw">
+   <input class="ax-book-choice" type="radio" name="ps-shelf-${item.id.slice(3)}" aria-label="${title}" ${selected===i?'checked':''}>
+   <span class="ax-volume"><span class="ax-binding">${face(book.spine,'',`<b>${title}</b>`)}</span>
+   <span class="ax-jacket">${face(book.cover,book.title||'',`<b>${title}</b>`)}</span></span>
+  </label>`;
+ }).join('')}</div></div>`;
+}
+function axObjectPanel(item,range){
+ const field=(key,label,value,placeholder='')=>`<label class="ax-obj-field">${label}<input type="${key==='url'?'url':'text'}" class="field" data-ax-field="${key}" value="${esc(value||'')}" maxlength="${key==='url'?2048:100}" placeholder="${esc(placeholder)}"></label>`;
+ const upload=(key,title,src)=>`<div class="ax-art-picker"><label>${axImageSource(src)?`<img src="${src}" alt="">`:'<span aria-hidden="true">+</span>'}<b>${title}</b>
+ <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${title}" data-ax-art="${key}"></label>
+ ${src?`<button type="button" data-ax-clear="${key}" aria-label="Remove ${title.toLowerCase()}">×</button>`:''}</div>`;
+ const options=(key,title)=>`<div class="lbl">${title}</div><div class="ax-object-options" role="group" aria-label="${title}">${PaperStishProject.vinylOptions[key].map(([value,label])=>`<button type="button" data-ax-choice="${key}" data-value="${value}" aria-pressed="${item[key]===value}">${label}</button>`).join('')}</div>`;
+ let body='';
+ if(item.kind==='vinyl'){
+  body=`<div class="ax-art-grid">${upload('thumb','Cover',item.thumb)}${upload('diskArt','Disk image',item.diskArt)}</div>
+   <p class="sub">${item.diskMode==='black'?'Black vinyl hides the disk artwork.':item.diskArt?'The disk has its own artwork.':'The disk uses the cover until you add a disk image.'}</p>
+   ${options('sleeveShape','Cover shape')}${options('diskMode','Disk artwork')}${options('spinSpeed','Spin speed')}
+   ${field('title','Song title',item.title,'Optional')}${field('sub','Artist',item.sub,'Optional')}${field('url','Music link',item.url,'https://')}`;
+ }else{
+  const books=axBooks(item),i=axBookIndex(item),book=books[i]||axBook();
+  body=`<div class="ax-book-list">${books.map((b,j)=>`<button type="button" data-ax-book="${j}" aria-pressed="${i===j}" aria-label="Edit book ${j+1}">${j+1}</button>`).join('')}<button type="button" data-ax-book="add">+ Add book</button></div>
+   <div class="ax-art-grid">${upload('cover','Front cover',book.cover)}${upload('spine','Spine',book.spine)}</div>
+   ${field('bookTitle','Book title',book.title,'Book '+(i+1))}
+   <div class="fr"><span>Binding color</span><input type="color" aria-label="Binding color" data-ax-field="binding" value="${axColor(book.color,'#9b372d')}"></div>
+   ${sld('Thickness','data-ax-field="depth"',book.depth,6,15,'%')}
+   <div class="ps-ax-actions"><button type="button" class="btng" data-ax-book="left" ${!i?'disabled':''}>Move left</button><button type="button" class="btng" data-ax-book="right" ${i>=books.length-1?'disabled':''}>Move right</button><button type="button" class="btng" data-ax-book="remove" ${books.length<=1?'disabled':''}>Remove book</button></div>
+   ${field('title','Shelf title',item.title,'Optional')}`;
+ }
+ return `<div class="ax-inspector">
+  <div class="fr"><strong>${axObjects[item.kind]}</strong><button type="button" class="btng" data-ax-op="library">Objects</button></div>
+  <p class="sub">Drag to move. Use the blue corner to resize. ${item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine in Preview to open that book.'}</p>
+  ${body}<div class="fr"><span>Text color</span><input type="color" aria-label="Text color" data-ax-field="color" value="${axColor(item.color,'#ffffff')}"></div>
+  ${range('w','Width','%')}</div>`;
+}
+function axBookAction(item,action){
+ const books=item.books,i=axBookIndex(item);
+ let next=i;
+ if(action==='add'){books.push(axBook());next=books.length-1}
+ else if(action==='remove'&&books.length>1){books.splice(i,1);next=Math.min(i,books.length-1)}
+ else if(action==='left'||action==='right'){
+  next=i+(action==='left'?-1:1);if(!books[next])return;
+  [books[i],books[next]]=[books[next],books[i]];
+ }else if(books[Number(action)])next=Number(action);
+ else return;
+ item.activeBook=next;refresh();
+}
+function axArtwork(item,key){
+ if(item?.kind==='vinyl'&&['thumb','diskArt'].includes(key))return item;
+ if(item?.kind==='bookshelf'&&['cover','spine'].includes(key))return axBooks(item)[axBookIndex(item)];
+}
+
 function axRender(){
  const sc=$('scroll');sc.classList.remove('ps-ax-editing','ps-ax-edit-wide','ps-ax-edit-base','ps-ax-page','ps-ax-full');sc.style.removeProperty('container-type');for(const k of ['--ax-base-height','--ax-wide-height'])sc.style.removeProperty(k);
  if(!axActive())return;
@@ -251,14 +324,22 @@ function axRender(){
   const id=el.dataset.cid;if(!axValidId(id)||getComputedStyle(el).display==='none')continue;el.dataset.axId=id;const t=axRecord(id);if(t)axApply(el,t);
  }
  for(const item of axItems().slice(0,150)){
-  if(!axValidId(item?.id)||!item.id.startsWith('ax:')||!['text','shape','button','image'].includes(item.kind))continue;
+  if(!axValidId(item?.id)||!item.id.startsWith('ax:')||(!axIsObject(item)&&!['text','shape','button','image'].includes(item.kind)))continue;
   const el=document.createElement(item.kind==='button'?'a':'div');el.className='ps-ax-element ps-ax-'+item.kind;el.dataset.axId=item.id;
   el.style.position='absolute';el.style.boxSizing='border-box';el.style.display='flex';el.style.alignItems='center';el.style.justifyContent=item.kind==='text'?'flex-start':'center';el.style.overflowWrap='anywhere';el.style.whiteSpace='pre-wrap';el.style.textDecoration='none';el.style.color=axColor(item.color,'#ffffff');el.style.backgroundColor=axColor(item.fill,['text','image'].includes(item.kind)?'#000000':'#333333');if(['text','image'].includes(item.kind)&&!item.fill)el.style.backgroundColor='transparent';
   el.style.borderRadius=Math.max(0,Math.min(100,Number(item.radius)||0))+'px';el.style.fontSize=Math.max(10,Math.min(100,Number(item.fontSize)||24))+'px';el.style.fontWeight=String([400,500,600,700,800].includes(item.weight)?item.weight:600);el.style.textAlign=item.kind==='text'?'left':'center';
-  if(item.kind==='image'){const src=axImageSource(item.src);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt=String(item.alt||'').slice(0,160);img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';img.style.borderRadius='inherit';el.append(img)}
+  if(axIsObject(item)){
+   el.style.backgroundColor='transparent';el.style.whiteSpace='normal';el.style.fontSize='16px';
+   el.innerHTML=item.kind==='vinyl'?PaperStishProject.vinyl(item):axShelf(item);
+  }
+  else if(item.kind==='image'){const src=axImageSource(item.src);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt=String(item.alt||'').slice(0,160);img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';img.style.borderRadius='inherit';el.append(img)}
   else if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
   sc.append(el);axApply(el,item,true);
+  if(item.kind==='bookshelf'){
+   const pick=el.querySelector('.ax-book-choice:checked'),row=el.querySelector('.ax-volumes');
+   if(pick&&row)row.scrollLeft=pick.parentElement.offsetLeft-(row.clientWidth-pick.parentElement.offsetWidth)/2;
+  }
  }
  const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');
  const a=S.alexandrite,b=axExtent(axItems(),a.height,'base'),w=axExtent(axItems(),a.wideHeight??a.height,'wide');sc.style.setProperty('--ax-base-height',b/100);sc.style.setProperty('--ax-wide-height',w/100);sc.append(extent);axMark();
@@ -270,21 +351,34 @@ function axControls(){
  const rows=axTargets(),id=axSelected,root=id?axRecord(id):null,t=axResolved(root||{},axVariant),item=id?axItem(id):null,p=axClean(t);
  const range=(k,label,unit)=>{const [min,max]=AX_LIMITS[k];return sld(label,'data-ax-range="'+k+'"',p[k],min,max,unit)};
  const layerList=rows.length?rows.map(el=>{const k=el.dataset.axId,rec=axRecord(k);return '<button type="button" data-ax-select="'+esc(k)+'" aria-pressed="'+(id===k)+'"><span>'+esc(axLabel(k))+'</span><small>'+ (axResolved(rec||{},axVariant).hidden?'Hidden':axItem(k)?'Element':'Classic')+'</small></button>'}).join(''):'<p class="sub">Add your first element.</p>';
- const edit=id&&rows.some(el=>el.dataset.axId===id)?'<div class="lbl">Selected · '+esc(axLabel(id))+'</div>'+
-  (item?'<div class="lbl">Content</div>'+(!['shape','image'].includes(item.kind)?'<textarea class="field" data-ax-field="text" aria-label="Element text">'+esc(item.text||'')+'</textarea>':'')+(item.kind==='button'?'<input type="url" data-ax-field="url" value="'+esc(item.url||'')+'" placeholder="https://example.com" aria-label="Button destination">':'')+(item.kind==='image'?'<input type="text" data-ax-field="alt" maxlength="160" value="'+esc(item.alt||'')+'" placeholder="Image description" aria-label="Image description"><button type="button" class="btng" data-ax-op="replace-image">Replace original image</button>':'')+
+ const object=axIsObject(item);
+ const edit=id&&rows.some(el=>el.dataset.axId===id)?(object?'':'<div class="lbl">Selected · '+esc(axLabel(id))+'</div>')+
+  (object?axObjectPanel(item,range):item?'<div class="lbl">Content</div>'+(!['shape','image'].includes(item.kind)?'<textarea class="field" data-ax-field="text" aria-label="Element text">'+esc(item.text||'')+'</textarea>':'')+(item.kind==='button'?'<input type="url" data-ax-field="url" value="'+esc(item.url||'')+'" placeholder="https://example.com" aria-label="Button destination">':'')+(item.kind==='image'?'<input type="text" data-ax-field="alt" maxlength="160" value="'+esc(item.alt||'')+'" placeholder="Image description" aria-label="Image description"><button type="button" class="btng" data-ax-op="replace-image">Replace original image</button>':'')+
   '<div class="fr"><span>Fill</span><input type="color" data-ax-field="fill" value="'+axColor(item.fill,'#000000')+'"></div><div class="fr"><span>Text color</span><input type="color" data-ax-field="color" value="'+axColor(item.color,'#ffffff')+'"></div>'+
   '<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div><div class="fr"><span>Corner radius</span><input type="number" min="0" max="100" data-ax-field="radius" value="'+(Number(item.radius)||0)+'" aria-label="Corner radius"></div>'+range('w','Width','%')+range('h','Minimum height','%'):'')+
   range('x',item?'Horizontal position':'Horizontal offset','%')+range('y',item?'Vertical position':'Vertical offset','%')+range('s','Scale','%')+range('r','Rotation','°')+range('opacity','Opacity','%')+range('z','Layer','')+
   '<div class="ps-ax-actions"><button type="button" class="btng" data-ax-op="hide">'+(t?.hidden?'Show':'Hide')+'</button><button type="button" class="btng" data-ax-op="front">Bring forward</button><button type="button" class="btng" data-ax-op="back">Send backward</button>'+(item?'<button type="button" class="btng" data-ax-op="duplicate">Duplicate</button><button type="button" class="btng" data-ax-op="delete">Delete</button>':'<button type="button" class="btng" data-ax-op="reset">Reset position</button>')+'</div>':
   '<p class="sub">Tap an element on the page or select it from Layers.</p>';
- return '<div class="lbl">Responsive placement</div><div class="seg"><button type="button" data-ax-variant="base" aria-pressed="'+(axVariant==='base')+'">Base / phone</button><button type="button" data-ax-variant="wide" aria-pressed="'+(axVariant==='wide')+'">Wide (600px+)</button></div><p class="sub">Wide placement inherits base until edited. Content is shared.</p><div class="fr"><span>Full-width published canvas</span><button type="button" class="tg2" data-ax-op="full-width" aria-label="Full-width canvas" aria-pressed="'+(S.alexandrite.fullWidth===true)+'"></button></div>'+sld('Minimum page length','data-ax-page-height',Number(axVariant==='wide'?(S.alexandrite.wideHeight??S.alexandrite.height??100):(S.alexandrite.height??100)),100,2000,'%')+'<div class="lbl">Add independent elements</div><div class="ps-ax-actions"><button type="button" class="btng" data-ax-add="text">+ Text</button><button type="button" class="btng" data-ax-add="shape">+ Shape</button><button type="button" class="btng" data-ax-add="button">+ Button</button><button type="button" class="btng" data-ax-add="image">+ Image</button><button type="button" class="btng" data-go="blocks">Images &amp; blocks</button><button type="button" class="btng" data-go="stickers">Stickers</button><button type="button" class="btng" data-go="links">Links &amp; icons</button></div><div class="fr"><span>Snap to grid</span><button type="button" class="tg2" data-ax-op="snap" aria-label="Snap to grid" aria-pressed="'+(S.alexandrite.snap!==false)+'"></button></div><div class="lbl">Layers</div><div class="ps-ax-layers">'+layerList+'</div>'+edit+'<div class="lbl">Shared Classic settings</div>';
+ return (object?edit:axLibrary())+'<div class="lbl">Responsive placement</div><div class="seg"><button type="button" data-ax-variant="base" aria-pressed="'+(axVariant==='base')+'">Base / phone</button><button type="button" data-ax-variant="wide" aria-pressed="'+(axVariant==='wide')+'">Wide (600px+)</button></div><p class="sub">Wide placement inherits base until edited. Content is shared.</p><div class="fr"><span>Full-width published canvas</span><button type="button" class="tg2" data-ax-op="full-width" aria-label="Full-width canvas" aria-pressed="'+(S.alexandrite.fullWidth===true)+'"></button></div>'+sld('Minimum page length','data-ax-page-height',Number(axVariant==='wide'?(S.alexandrite.wideHeight??S.alexandrite.height??100):(S.alexandrite.height??100)),100,2000,'%')+'<div class="lbl">Add independent elements</div><div class="ps-ax-actions"><button type="button" class="btng" data-ax-add="text">+ Text</button><button type="button" class="btng" data-ax-add="shape">+ Shape</button><button type="button" class="btng" data-ax-add="button">+ Button</button><button type="button" class="btng" data-ax-add="image">+ Image</button><button type="button" class="btng" data-go="blocks">Images &amp; blocks</button><button type="button" class="btng" data-go="stickers">Stickers</button><button type="button" class="btng" data-go="links">Links &amp; icons</button></div><div class="fr"><span>Snap to grid</span><button type="button" class="tg2" data-ax-op="snap" aria-label="Snap to grid" aria-pressed="'+(S.alexandrite.snap!==false)+'"></button></div><div class="lbl">Layers</div><div class="ps-ax-layers">' +layerList+'</div>'+(object?'':edit)+'<div class="lbl">Shared Classic settings</div>';
 }
-function axSelect(id){axSelected=id;axMark();if(tab==='layout')openSheet('layout',true)}
+function axSelect(id){
+ axSelected=id;axMark();
+ if(tab==='layout'){
+  openSheet('layout',true);
+  if(axIsObject(axItem(id)))$('sb').scrollTop=0;
+ }
+}
 function axAdd(kind,src=''){
- if(!['text','shape','button','image'].includes(kind)||axItems().length>=150){toast('Element limit reached.');return}
+ if((!Object.hasOwn(axObjects,kind)&&!['text','shape','button','image'].includes(kind))||axItems().length>=150){toast('Element limit reached.');return}
  const sc=$('scroll'),width=Math.max(sc.clientWidth,1);
  const id='ax:'+crypto.randomUUID(),item={id,kind,label:({text:'Text',shape:'Shape',button:'Button',image:'Image'})[kind],text:kind==='text'?'Your text':kind==='button'?'Explore':'',url:'',x:10,y:Math.round((sc.scrollTop+60)/width*100),w:80,h:kind==='image'?40:kind==='shape'?25:12,s:100,r:0,opacity:100,z:10,color:'#ffffff',fill:['text','image'].includes(kind)?'':'#333333',radius:kind==='button'?12:0,fontSize:kind==='text'?28:18};
- if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();
+ if(axIsObject(item)){
+  const w=kind==='vinyl'?68:84;
+  Object.assign(item,{label:axObjects[kind],title:'',x:(100-w)/2,y:Math.round((sc.scrollTop+28)/width*100),w,h:3,fill:'',z:Math.min(100,1+Math.max(9,...axItems().map(t=>axNumber('z',t.z))))});
+  if(kind==='vinyl')Object.assign(item,PaperStishProject.musicFields({musicStyle:'vinyl'}));
+  else Object.assign(item,{books:[axBook()],activeBook:0});
+ }
+ if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();if(axIsObject(item))$('sb').scrollTop=0;
 }
 function axSetMode(enabled){
  if(axActive()===enabled)return;
@@ -300,7 +394,28 @@ function axBind(){
  });
  const panel=$('sb'),sc=$('scroll'),input=document.createElement('input');input.type='file';input.id='psAxImageInput';input.hidden=true;input.accept='image/png,image/jpeg,image/gif,image/webp';document.body.append(input);let replacing=null;
  input.addEventListener('change',()=>{const file=input.files[0],id=replacing;input.value='';replacing=null;if(!file)return;readOriginalImage(file,src=>{if(id){const item=axItem(id);if(item&&item.kind==='image'){item.src=src;refresh()}}else if(axActive())axAdd('image',src)})});
+ panel.addEventListener('change',e=>{
+  const key=e.target.dataset.axArt;if(!key||!axEdit())return;
+  const file=e.target.files[0],item=axItem(axSelected),target=axArtwork(item,key);
+  e.target.value='';
+  if(!file||!target)return;
+  readOriginalImage(file,src=>{
+   if(axItem(item.id)!==item||!axImageSource(src))return;
+   target[key]=src;
+   if(key==='diskArt'&&item.diskMode==='black')item.diskMode='label';
+   refresh();
+  });
+ });
  panel.addEventListener('click',e=>{
+  const obj=e.target.closest('[data-ax-choice],[data-ax-clear],[data-ax-book]');
+  if(obj&&axEdit()){
+   const item=axItem(axSelected),{axChoice:key,value,axClear,axBook}=obj.dataset;
+   if(!axIsObject(item))return;
+   if(axBook&&item.kind==='bookshelf')return axBookAction(item,axBook);
+   if(axClear){const dest=axArtwork(item,axClear);if(dest)dest[axClear]=''}
+   else if(item.kind==='vinyl'&&Object.hasOwn(PaperStishProject.vinylOptions,key)&&PaperStishProject.vinylOptions[key].some(([v])=>v===value))item[key]=value;
+   return refresh();
+  }
   const b=e.target.closest('[data-ax-mode],[data-ax-select],[data-ax-add],[data-ax-op],[data-ax-variant]');if(!b)return;
   if(b.dataset.axMode)return axSetMode(b.dataset.axMode==='alexandrite');
   if(!axActive())return;
@@ -308,7 +423,9 @@ function axBind(){
   if(b.dataset.axSelect)return axSelect(b.dataset.axSelect);
   if(b.dataset.axAdd==='image'){replacing=null;return input.click()}
   if(b.dataset.axAdd)return axAdd(b.dataset.axAdd);
-  const op=b.dataset.axOp;if(op==='snap'){S.alexandrite.snap=S.alexandrite.snap===false;return refresh()}
+  const op=b.dataset.axOp;
+  if(op==='library'){axSelected=null;axMark();return openSheet('layout',true)}
+  if(op==='snap'){S.alexandrite.snap=S.alexandrite.snap===false;return refresh()}
   if(op==='full-width'){S.alexandrite.fullWidth=!S.alexandrite.fullWidth;return refresh()}
   const root=axRecord(axSelected,true);if(!root)return;const current=axResolved(root,axVariant),t=axEditRecord(axSelected);
   if(op==='replace-image'&&axItem(axSelected)?.kind==='image'){replacing=axSelected;return input.click()}
@@ -325,7 +442,14 @@ function axBind(){
   const t=axRecord(axSelected,true);if(!t)return;
   if(k&&Object.hasOwn(AX_LIMITS,k)){axEditRecord(axSelected)[k]=axNumber(k,Number(f.value));rngUpd(f)}
   if(field&&axItem(axSelected)){
-   if(['text','url','alt'].includes(field))t[field]=f.value.slice(0,field==='text'?2000:field==='alt'?160:2048);
+   if(axIsObject(t)&&['title','sub'].includes(field))t[field]=f.value.slice(0,100);
+   else if(t.kind==='bookshelf'&&['bookTitle','binding','depth'].includes(field)){
+    const book=axBooks(t)[axBookIndex(t)];if(!book)return;
+    if(field==='bookTitle')book.title=f.value.slice(0,100);
+    if(field==='binding')book.color=axColor(f.value,'#9b372d');
+    if(field==='depth'){book.depth=Number(f.value);rngUpd(f)}
+   }
+   else if(['text','url','alt'].includes(field))t[field]=f.value.slice(0,field==='text'?2000:field==='alt'?160:2048);
    else if(['fill','color'].includes(field))t[field]=axColor(f.value,'#000000');
    else if(field==='radius')t.radius=Math.max(0,Math.min(100,Number(f.value)||0));
    else if(field==='fontSize')t.fontSize=Math.max(10,Math.min(100,Number(f.value)||24));
@@ -341,13 +465,25 @@ function axBind(){
   let moved=false;
   try{el.setPointerCapture(pointer)}catch{}
   const move=ev=>{if(ev.pointerId!==pointer)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.abs(dx)+Math.abs(dy)<5)return;moved=true;const t=axEditRecord(id),snap=S.alexandrite.snap!==false?1:0.1;
-   if(resizing){if(axItem(id)){t.w=axNumber('w',Math.round(initial.w+dx/scale*100));t.h=axNumber('h',Math.round(initial.h+dy/scale*100))}else t.s=axNumber('s',Math.round(initial.s+dx/scale*150))}
+   if(resizing&&axIsObject(axItem(id))){
+    const angle=initial.r*Math.PI/180;
+    const delta=(dx*Math.cos(angle)+dy*Math.sin(angle))*100/scale;
+    const width=axNumber('w',Math.round(initial.w+delta*100/initial.s));
+    t.w=width;
+    t.x=axNumber('x',initial.x+(width-initial.w)*(Math.cos(angle)*initial.s/100-1)/2);
+   }
+   else if(resizing){if(axItem(id)){t.w=axNumber('w',Math.round(initial.w+dx/scale*100));t.h=axNumber('h',Math.round(initial.h+dy/scale*100))}else t.s=axNumber('s',Math.round(initial.s+dx/scale*150))}
    else{t.x=axNumber('x',Math.round((initial.x+dx/scale*100)/snap)*snap);t.y=axNumber('y',Math.round((initial.y+dy/scale*100)/snap)*snap)}axApply(el,axRecord(id),!!axItem(id));
   };
   const end=ev=>{if(ev.pointerId!==pointer)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(moved){save();renderPage()}axSelect(id)};
   el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  },true);
- sc.addEventListener('click',e=>{if(axEdit()&&e.target.closest('[data-ax-id]')){e.preventDefault();e.stopImmediatePropagation()}},true);
+ sc.addEventListener('click',e=>{
+  const el=e.target.closest('.ps-ax-element');
+  if(!preview&&el&&axIsObject(axItem(el.dataset.axId))&&!axEdit()){
+   e.preventDefault();e.stopImmediatePropagation();axSelected=el.dataset.axId;openSheet('layout');return;
+  }
+  if(axEdit()&&e.target.closest('[data-ax-id]')){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
 
 
@@ -465,8 +601,8 @@ const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b
  sc.innerHTML=`<div class="${photoClass} stg ps-header-photo" data-open="header"><img src="${esc(avatar)}" alt="" draggable="false"></div>
  ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
  ${preview?'':'<div class="addrow stg"><button class="addpill" data-open="links">+ Add link</button></div>'}
- ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
- sc.scrollTop=y;skRender();tickCd();tagCanvas();axRender();applyCss();syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
+ ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:axActive()&&axItems().some(axIsObject)?'':'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
+ sc.scrollTop=y;skRender();tickCd();tagCanvas();axRender();applyCss();if(axActive())sc.scrollTop=y;syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
 }
 function renderTb(){
  const gem=$('axShortcut');

@@ -727,3 +727,65 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .hero.ps-header-photo.ps-wide-portrait>img{object-position:center}
 .lay-hero .ps-wide-portrait+.nm{margin-top:-18px}
 .ps-photo-layouts .lp.hero.ps-wide-portrait{width:76px;margin-block:auto;border-radius:8px}
+
+/* Alexandrite object picker and contextual controls. */
+.ax-objects,.ax-art-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ax-objects button,.ax-art-picker{position:relative;display:grid;justify-items:center;align-content:center;gap:10px;background:var(--s2);border:1px solid var(--edge);border-radius:18px;min-height:106px;font-size:14px;font-weight:550}
+.ax-objects button>i{position:absolute;right:10px;top:6px;font:400 21px/1.2 sans-serif}
+.ax-objects button:hover,.ax-art-picker:focus-within{border-color:#95bcff}
+.ax-mini-vinyl{width:78px;height:48px;background:url('../images/hybrid-vinyl.webp') no-repeat right center/48px 48px;display:block;filter:drop-shadow(0 4px 6px #0004)}
+.ax-mini-vinyl:before{content:'';display:block;width:48px;height:48px;border-radius:3px;background:linear-gradient(90deg,#0014,transparent 12%),linear-gradient(145deg,#dbe7ff,#7398e8 50%,#1c2857);box-shadow:2px 1px 5px #0006,inset 0 0 0 1px #fff2}
+.ax-mini-books{display:flex;align-items:end;gap:2px;height:48px;filter:drop-shadow(0 4px 6px #0004)}
+.ax-mini-books i{display:block;border-radius:2px;width:9px;height:45px;background:linear-gradient(90deg,#0004,#fff2,transparent),#ab5731}
+.ax-mini-books i:nth-child(2){height:40px;background-color:#567384}
+.ax-mini-books i:nth-child(3){width:31px;height:48px;background:linear-gradient(90deg,#6f221c 8%,#cb4230 9% 12%,#aa2a21 13%);border-top:1px solid #fff4}
+.ax-mini-books i:nth-child(4){height:42px;background-color:#b69b61}
+.ax-inspector{margin-top:14px}
+.ax-inspector .sub{line-height:1.4;margin:8px 0 12px}
+.ax-inspector .ax-obj-field{display:grid;gap:7px;font-size:14px;margin:15px 0}
+.ax-inspector .ax-art-picker{min-height:88px;min-width:0}
+.ax-art-picker label{display:grid;justify-items:center;align-content:center;cursor:pointer;gap:5px}
+.ax-art-picker label span,.ax-art-picker label img{width:40px;height:40px;border-radius:10px;background:#ffffff13;object-fit:cover;display:grid;place-items:center;font-size:22px}
+.ax-art-picker:has([data-ax-art=diskArt]) label :is(img,span){border-radius:50%}
+.ax-art-picker label b{font-size:13px;font-weight:500}
+.ax-art-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ax-art-picker button{position:absolute;right:0;top:0;width:34px;height:34px;font-size:20px}
+.ax-object-options,.ax-book-list{display:flex;gap:6px;flex-wrap:wrap}
+.ax-object-options button,.ax-book-list button{flex:1 1 70px;min-height:44px;padding:6px;font-size:13px;border-radius:13px;border:1px solid var(--edge);color:var(--mut)}
+.ax-object-options:has([data-ax-choice=sleeveShape]){display:grid;grid-template-columns:1fr 1fr}
+.ax-book-list{margin:10px 0}
+.ax-book-list button{flex:0 0 auto;min-width:44px;padding:6px 10px}
+.ax-object-options button[aria-pressed=true],.ax-book-list button[aria-pressed=true]{background:white;color:#141416;border-color:white}
+#scroll :is(.ps-ax-vinyl,.ps-ax-bookshelf){container-type:inline-size}
+#scroll :is(.ps-ax-vinyl,.ps-ax-bookshelf)>:not(.ps-ax-handle){width:100%;min-width:0}
+#scroll.ps-ax-editing :is(.ps-ax-vinyl,.ps-ax-bookshelf)>:not(.ps-ax-handle){pointer-events:none}
+#scroll .ps-ax-vinyl .ps-record{padding:0;gap:1.5cqw}
+#scroll .ps-ax-vinyl .hv-control{width:100%;max-width:none}
+#scroll .ps-ax-vinyl .hv-motion{display:none}
+#scroll .ps-ax-vinyl .hv-track{font-size:clamp(11px,6cqw,24px);padding-block:2cqw;min-height:0}
+#scroll .ps-ax-vinyl .hv-track>span{top:2cqw}
+#scroll .ps-ax-vinyl .hv-disk .hybrid-vinyl{aspect-ratio:1}
+#scroll .ps-ax-vinyl .hv-disk .hv-disk-wrap{height:97%}
+#scroll .ps-ax-vinyl .hv-toggle:focus-visible+.hybrid-vinyl{outline:2px solid currentColor}
+#scroll.ps-ax-editing :is(.ps-ax-vinyl,.ps-ax-bookshelf) .ps-ax-handle{width:26px;height:26px;bottom:-12px;right:-12px}
+#scroll .ps-ax-handle:before{content:'';position:absolute;inset:-10px}
+/* A compact shelf. The selected book turns from its binding to its front cover. */
+.ax-shelf{display:grid;grid-template-columns:minmax(0,1fr);gap:4cqw}
+.ax-shelf-name{display:flex;align-items:center;gap:3cqw;font:500 7cqw/1.1 Georgia,serif;text-align:center;overflow-wrap:anywhere}
+.ax-shelf-name:before,.ax-shelf-name:after{content:'';height:1px;background:currentColor;opacity:.55;flex:1}
+.ax-volumes{position:relative;display:flex;justify-content:safe center;align-items:flex-end;gap:1.5cqw;overflow-x:auto;overflow-y:hidden;padding:4cqw 2cqw 2cqw;border-bottom:1px solid #8888;scrollbar-width:thin}
+.ax-book{display:block;position:relative;height:53cqw;flex:0 0 var(--depth);cursor:pointer;perspective:190cqw;transition:flex-basis .4s ease}
+.ax-book:has(.ax-book-choice:checked){flex-basis:calc(38cqw + var(--depth)*.34)}
+.ax-book input.ax-book-choice{position:absolute;inset:0;margin:0;opacity:0;width:100%;height:100%;cursor:pointer;z-index:2}
+.ax-volume{display:block;position:absolute;top:0;left:var(--depth);width:38cqw;height:100%;transform-style:preserve-3d;transform-origin:left center;transform:rotateY(90deg);transition:transform .4s ease,left .4s ease;pointer-events:none}
+.ax-book-choice:checked+.ax-volume{transform:rotateY(16deg);left:calc(var(--depth)*.32)}
+.ax-book-choice:focus-visible+.ax-volume :is(.ax-binding,.ax-jacket){outline:2px solid currentColor}
+.ax-volume :is(.ax-binding,.ax-jacket){display:grid;place-items:center;position:absolute;height:100%;overflow:hidden;backface-visibility:hidden;box-shadow:inset 0 0 1px #fff7;background:var(--book-color);color:var(--book-ink)}
+.ax-jacket{inset:0;width:100%;border-radius:0 2% 2% 0}
+.ax-jacket b{width:90%;font:500 5cqw/1.15 Georgia,serif;text-align:center;overflow-wrap:anywhere}
+.ax-binding{right:100%;width:var(--depth);transform-origin:right center;transform:rotateY(-90deg);border-radius:6% 0 0 6%}
+.ax-binding b{writing-mode:vertical-rl;max-height:46cqw;font:600 3.6cqw/1.15 var(--ps-font-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ax-volume img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.ax-binding:after,.ax-jacket:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0005,#fff1 5%,transparent 10%,transparent 95%,#0002)}
+.ax-binding:after{background:linear-gradient(90deg,#0006,#fff1 20%,#0001 80%,#0005)}
+@media(prefers-reduced-motion:reduce){.ax-book,.ax-volume{transition:none}}

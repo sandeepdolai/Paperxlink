@@ -676,6 +676,17 @@ def main():
         page.locator('#psAxImageInput').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
         expect(page.locator('#scroll .ps-ax-image img')).to_be_visible()
         page.locator('[data-ax-field="alt"]').fill('Alexandrite original image')
+        page.locator('[data-ax-add=vinyl]').click()
+        page.locator('[data-ax-field=title]').fill('Independent disk')
+        for key,name in [('thumb','female'),('diskArt','male')]:
+            page.locator(f'[data-ax-art={key}]').set_input_files(ROOT/f'assets/images/avatar-portrait-{name}.webp')
+            expect(page.locator(f'[data-ax-clear={key}]')).to_be_visible()
+        page.locator('[data-ax-range=r]').fill('14')
+        page.locator('[data-ax-op=library]').click()
+        page.locator('[data-ax-add=bookshelf]').click()
+        page.locator('[data-ax-field=bookTitle]').fill('Independent book')
+        page.locator('[data-ax-art=cover]').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
+        expect(page.locator('[data-ax-clear=cover]')).to_be_visible()
         page.locator('#qs [data-go="header"]').click()
         page.locator('[data-act="portrait"]').last.click()
         page.locator('[data-act="layout"][data-v="hero"]').click()
@@ -703,6 +714,10 @@ def main():
         snapshot=public_snapshot()
         assert snapshot and 'Separate account' in snapshot['markup']
         assert 'Alexandrite authenticated publication' in snapshot['markup']
+        assert 'ps-ax-vinyl' in snapshot['markup'] and 'Independent disk' in snapshot['markup']
+        assert 'ps-ax-bookshelf' in snapshot['markup'] and 'Independent book' in snapshot['markup']
+        assert 'ax-book-choice' in snapshot['markup'] and '--ax-base-rotate: 14deg' in snapshot['markup']
+        assert 'ps-asset:' not in snapshot['markup']
         for kind in ('Image','Music','Product','Embed link'):
             assert 'Published '+kind in snapshot['markup']
         assert 'hv-rounded hv-picture' in snapshot['markup'] and 'Vinyl artist' in snapshot['markup']

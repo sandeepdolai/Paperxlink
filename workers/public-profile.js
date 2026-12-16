@@ -39,7 +39,8 @@ async function safeMarkup(markup,origin,visit,secret){
   if(tag==='input'){
    const store=e.getAttribute('type')==='radio'&&e.getAttribute('name')==='ps-store';
    const spin=e.getAttribute('type')==='checkbox'&&e.getAttribute('class')==='hv-toggle'&&!e.getAttribute('name');
-   if(!store&&!spin){e.remove();return}
+   const book=e.getAttribute('type')==='radio'&&e.getAttribute('class')==='ax-book-choice'&&/^ps-shelf-[a-f0-9-]{36}$/.test(e.getAttribute('name')||'');
+   if(!store&&!spin&&!book){e.remove();return}
   }
   for(const [name] of Array.from(e.attributes)){
    const key=name.toLowerCase();

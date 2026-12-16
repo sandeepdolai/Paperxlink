@@ -64,3 +64,15 @@ test('music cover and disk data are stored as media once across the dashboard an
  const reader=env.createPaperStishDraftAssets(async()=>new Response(Buffer.from('89504e470d0a1a0a','hex')));
  assert.deepEqual(await reader.unpack(packed),draft);
 });
+
+test('Alexandrite object artwork survives a fresh session without creating Media blocks',async()=>{
+ const items=[{kind:'vinyl',thumb:png,diskArt:png},{kind:'bookshelf',books:[{cover:png,spine:png}]}];
+ const draft={dashboard:{content:[]},editor:{blocks:[],alexandrite:{items}}};
+ let writes=0;
+ const writer=env.createPaperStishDraftAssets(async(name,opts)=>{writes++;return new Response(opts.body)});
+ const packed=await writer.pack(draft);
+ assert.equal(writes,1);
+ assert.equal(JSON.stringify(packed).includes('data:image/'),false);
+ const reader=env.createPaperStishDraftAssets(async()=>new Response(Buffer.from('89504e470d0a1a0a','hex')));
+ assert.deepEqual(await reader.unpack(packed),draft);
+});

@@ -21,3 +21,10 @@ test('publication uses existing renderer and does not switch layout state',()=>{
 test('wide placement inherits the base without modifying it',()=>{const t={x:10,y:20,wide:{x:70}};assert.equal(ax.axResolved(t,'wide').x,70);assert.equal(ax.axResolved(t,'wide').y,20);assert.equal(ax.axResolved(t,'base').x,10);assert.equal(t.x,10)});
 test('canvas extent covers independently placed elements and ignores hidden ones',()=>{assert.equal(ax.axExtent([{y:240,h:30,s:100}],100),290);assert.equal(ax.axExtent([{y:240,h:30,hidden:true}],100),100);assert.equal(ax.axExtent([{y:240,h:30,wide:{y:400}}],100,'wide'),450)});
 test('image source accepts supported original raster bytes only',()=>{assert.equal(ax.axImageSource('data:image/png;base64,aGVsbG8='),'data:image/png;base64,aGVsbG8=');assert.equal(ax.axImageSource('javascript:alert(1)'),'');assert.equal(ax.axImageSource('data:image/svg+xml;base64,PHN2Zz4='),'')});
+
+test('free-standing disks and shelves extend the page according to their own proportions',()=>{
+ const disk={kind:'vinyl',sleeveShape:'disk',w:60,h:3,y:150,wide:{w:90}};
+ assert.equal(ax.axExtent([disk]),230);
+ assert.equal(ax.axExtent([disk],100,'wide'),260);
+ assert.equal(ax.axExtent([{kind:'bookshelf',w:80,h:3,y:180}]),260);
+});
