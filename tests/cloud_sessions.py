@@ -644,6 +644,13 @@ def main():
                 expect(page.locator('.ps-photo-input img')).to_be_visible()
             else:
                 page.locator('#refUrl').fill('https://example.org/'+kind.split()[0])
+            if kind=='Music':
+                for key,avatar in [('thumb','female'),('diskArt','male')]:
+                    page.locator(f'[data-art={key}]').set_input_files(ROOT/f'assets/images/avatar-portrait-{avatar}.webp')
+                    expect(page.locator(f'[data-clear-art={key}]')).to_be_visible()
+                page.locator('[data-option=picture]').click()
+                page.locator('[data-option=rounded]').click()
+                page.locator('#hvArtist').fill('Vinyl artist')
             page.locator('#refLabel').fill('Published '+kind)
             page.locator('.ps-entry-dialog [type=submit]').click()
             expect(page.locator('.ps-entry-dialog')).to_have_count(0)
@@ -698,6 +705,9 @@ def main():
         assert 'Alexandrite authenticated publication' in snapshot['markup']
         for kind in ('Image','Music','Product','Embed link'):
             assert 'Published '+kind in snapshot['markup']
+        assert 'hv-rounded hv-picture' in snapshot['markup'] and 'Vinyl artist' in snapshot['markup']
+        assert 'hv-toggle' in snapshot['markup'] and 'hv-track' in snapshot['markup']
+        assert '--hv-cover:url(data:image/webp' in snapshot['markup'] and '--hv-art:url(data:image/webp' in snapshot['markup']
         assert 'Alexandrite original image' in snapshot['markup'] and 'data:image/webp;base64,' in snapshot['markup']
         assert '--ax-wide-x: 35cqw' in snapshot['markup']
         assert 'lay-hero' in snapshot['markup'] and snapshot['markup'].count('ps-header-photo')==1

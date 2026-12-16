@@ -306,3 +306,26 @@ body #editor[data-reference=links] .ref-bottom,body #editor[data-reference=conte
 .public-content figcaption{margin-top:6px;font-size:14px;overflow-wrap:anywhere}
 .public-content{grid-template-columns:minmax(0,1fr)}
 .public-content .public-link span{min-width:0;overflow-wrap:anywhere}
+
+/* Music entry controls */
+.ps-music-dialog form{gap:14px}
+.ps-music-dialog .hv-custom{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.ps-music-dialog .hv-custom[hidden]{display:none}
+.ps-music-dialog .hv-demo{background:linear-gradient(150deg,#f2f3f6,#dee1e7);border-radius:16px;padding:8px}
+.ps-music-dialog .hv-control{display:grid;max-width:270px}
+.ps-music-dialog .hv-options{display:flex;padding:4px;background:#f2f2f5;border-radius:14px;gap:3px}
+.ps-music-dialog .hv-options button{flex:1;min-width:0;padding:4px 2px;color:#55565b;font-size:13px;border-radius:11px;line-height:1.2;min-height:40px;background:transparent}
+.ps-music-dialog .hv-options button[aria-pressed=true]{color:white;background:#18181a}
+.ps-music-dialog .hv-files{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ps-music-dialog .hv-upload{position:relative}
+.ps-music-dialog .hv-upload label{background:#fafafb;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border:1px solid #e3e3e6;border-radius:14px;cursor:pointer;font-size:13px}
+.ps-music-dialog .hv-upload label:focus-within{outline:2px solid #1667dc}
+.ps-music-dialog .hv-upload label span{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:#515158;background:#ececf0}
+.ps-music-dialog .hv-upload img{border-radius:inherit;object-fit:cover;width:36px;height:36px}
+.ps-music-dialog .hv-upload [data-art=diskArt]{border-radius:50%}
+.ps-music-dialog .hv-upload:last-child label span{border-radius:50%}
+.ps-music-dialog .hv-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ps-music-dialog [data-clear-art]{position:absolute;top:0;right:0;width:34px;min-height:34px;padding:0;background:transparent}
+.ps-music-dialog footer{position:sticky;bottom:0;background:white;padding-block:10px}
+.ps-music-dialog [role=alert]:not(:empty){position:sticky;bottom:64px;padding:8px 0;background:white}
+@media(max-width:380px){.ps-music-dialog .hv-options[aria-label="Cover shape"]{display:grid;grid-template-columns:1fr 1fr}}

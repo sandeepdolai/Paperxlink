@@ -48,3 +48,19 @@ test('failed uploads can be retried, and a duplicate requires the expected bytes
   await assert.rejects(store.pack(doc), /does not match/);
   assert.equal(call, 3);
 });
+
+test('music cover and disk data are stored as media once across the dashboard and editor',async()=>{
+ const row={thumb:png,diskArt:png};
+ const draft={dashboard:{content:[{type:'Music',...row}]},editor:{blocks:[{kind:'music',...row}]}};
+ let writes=0;
+ const writer=env.createPaperStishDraftAssets(async(name,opts)=>{writes++;return new Response(opts.body)});
+ const packed=await writer.pack(draft);
+ assert.equal(writes,1);
+ const id=packed.dashboard.content[0].thumb;
+ assert.match(id,/^ps-asset:/);
+ assert.equal(packed.dashboard.content[0].diskArt,id);
+ assert.equal(packed.editor.blocks[0].thumb,id);
+ assert.equal(packed.editor.blocks[0].diskArt,id);
+ const reader=env.createPaperStishDraftAssets(async()=>new Response(Buffer.from('89504e470d0a1a0a','hex')));
+ assert.deepEqual(await reader.unpack(packed),draft);
+});

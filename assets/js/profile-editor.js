@@ -148,8 +148,9 @@ const ctl=(e,c)=>{const [k,t,l,a,b,u]=c;
  const cur=EV(e,k);return `<div class="lbl">${l}</div><select data-ef="${e}:${k}"><option value="">Page font</option>${FONTS.map((f,i)=>i===5&&!S.cfont?'':`<option value="${i}" ${cur===i?'selected':''}>${esc(f[0])}</option>`).join('')}</select>`};
 const BK=[['text','Text'],['image','Image'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['duo','2 buttons'],['video','Video'],['music','Music'],['productLink','Product link'],['webLink','Web link'],['html','HTML / Embed']];
 const BKI={text:'T',image:'▣',divider:'—',spacer:'↕',countdown:'⏱',duo:'▭▭',video:'▶',music:'♪',productLink:'↗',webLink:'↗',html:'‹›'};
-const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'Launching soon',to:''}),duo:()=>({a:{label:'Button one',url:''},b:{label:'Button two',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:''}),productLink:()=>({title:'',url:''}),webLink:()=>({title:'',url:''}),html:()=>({code:''})};
+const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'Launching soon',to:''}),duo:()=>({a:{label:'Button one',url:''},b:{label:'Button two',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:'',musicStyle:'vinyl'}),productLink:()=>({title:'',url:''}),webLink:()=>({title:'',url:''}),html:()=>({code:''})};
 const blk=b=>{const tag=u=>u?`href="${esc(hrefS({url:u}))}" target="_blank" rel="noopener"`:'';
+ if(b.kind==='music'&&b.musicStyle==='vinyl')return PaperStishProject.vinyl(b);
  if(b.kind==='text')return `<div class="blk btxt" style="text-align:${b.align||'center'}">${b.title?`<h3>${esc(b.title)}</h3>`:''}<p>${esc(b.body||'').replace(/\n/g,'<br>')}</p></div>`;
  if(b.kind==='productLink'||b.kind==='webLink'){
   const title=b.title||(b.kind==='productLink'?'Product link':'Web link');
@@ -588,6 +589,16 @@ const SHEETS={
    else if(b.kind==='duo')body=F('a.label','Left button','Button one')+F('a.url','Left link','https://')+F('b.label','Right button','Button two')+F('b.url','Right link','https://');
    else if(b.kind==='html')body=`<div class="lbl">HTML or embed code</div><textarea class="field mono" data-bf="${b.id}:code" spellcheck="false" placeholder="<iframe src=&quot;https://...&quot;></iframe>">${esc(b.code||'')}</textarea><p class="sub">Embeds from YouTube, Vimeo, Spotify, SoundCloud, Maps and Calendly are allowed. Scripts and other code are removed for safety.</p>`;
    else if(b.kind==='webLink'||b.kind==='productLink')body=F('title','Title','')+F('url','URL','https://');
+   else if(b.kind==='music'){
+    const options=PaperStishProject.vinylOptions;
+    const style=b.musicStyle==='vinyl';
+    const control=(key,title)=>`<div class="lbl">${title}</div>`+SG(key,options[key]);
+    body=SG('musicStyle',[...options.musicStyle].reverse())+
+     (style?PaperStishProject.vinyl(b,true)+UP('thumb','Cover')+UP('diskArt','Disk image')+
+      '<small class="sub">The cover also appears on the disk until you add a disk image.</small>'+
+      control('sleeveShape','Cover shape')+control('diskMode','Disk artwork')+control('spinSpeed','Spin speed'):UP('thumb','Thumbnail'))+
+     F('title','Title','')+F('sub','Artist or note','')+F('url',style?'Music link (optional)':'Music link','https://');
+   }
    else body=F('title','Title','')+F('sub',b.kind==='video'?'Subtitle':'Artist or note','')+F('url',b.kind==='video'?'Video link':'Music link','https://')+UP('thumb','Thumbnail');
    return `<div class="lk" data-bid="${b.id}"><div class="t"><b style="flex:1;font-size:15px;margin-left:4px">${BKI[b.kind]||''} ${nm}</b><button class="sm w" data-act="bopen" aria-pressed="${o}">${o?'Close':'Edit'}</button><button class="sm" data-act="bdup" aria-label="Duplicate">⧉</button><button class="sm" data-act="bdel" aria-label="Delete">✕</button></div>${o?`<div class="lsp">${body}<div class="lbl">Place</div><select data-bat="${b.id}">${atOpts.replace(`value="${at}"`,`value="${at}" selected`)}</select></div>`:''}</div>`};
   return ['Blocks',`<div class="lbl">Add a block</div><div class="mg">${BK.map(([k,n])=>`<button class="mgb" data-act="badd" data-v="${k}"><span>${BKI[k]}</span>${n}</button>`).join('')}</div>${(S.blocks||[]).length?`<div class="lbl">Your blocks</div>`:''}${(S.blocks||[]).map(card).join('')}`]},
@@ -693,7 +704,17 @@ $('scroll').addEventListener('pointerdown',e=>{if(!(cvOn))return;const el=e.targ
  const mv=ev=>{if(!moved&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)<4)return;moved=true;S.tr=S.tr||{};const t=S.tr[id]=S.tr[id]||{x:0,y:0,s:100,r:0};t.x=Math.round((t0.x||0)+(ev.clientX-sx)/k);t.y=Math.round((t0.y||0)+(ev.clientY-sy)/k);if(S.canvas&&S.canvas.snap){t.x=Math.round(t.x/8)*8;t.y=Math.round(t.y/8)*8}el.style.translate=t.x+'px '+t.y+'px'};
  const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);if(moved)save();if(tab==='canvas')openSheet('canvas')};
  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);if(tab==='canvas')openSheet('canvas')});
-$('f7').onchange=e=>{const f=e.target.files[0];if(f&&pendingBlk)readOriginalImage(f,d=>{const b=(S.blocks||[]).find(x=>x.id===pendingBlk.id);if(b){b[pendingBlk.f]=d;refresh()}e.target.value=''})};
+$('f7').onchange=e=>{
+ const file=e.target.files[0],dest=pendingBlk;
+ e.target.value='';pendingBlk=null;
+ if(file&&dest)readOriginalImage(file,d=>{
+  const b=(S.blocks||[]).find(x=>x.id===dest.id);
+  if(!b)return;
+  b[dest.f]=d;
+  if(dest.f==='diskArt'&&b.diskMode==='black')b.diskMode='label';
+  refresh();
+ });
+};
 $('sb').addEventListener('change',e=>{const t=e.target;if(t.dataset.bat){const b=(S.blocks||[]).find(x=>x.id==t.dataset.bat);if(b){b.at=+t.value;refresh()}}else if(t.dataset.ls){refresh()}else if(t.dataset.ef){const a=t.dataset.ef.split(':');S.el=S.el||{};S.el[a[0]]=S.el[a[0]]||{};if(t.value==='')delete S.el[a[0]][a[1]];else S.el[a[0]][a[1]]=+t.value;refresh()}});
 $('f6').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{const it=icItem();if(it){it.icon=d;it.ie='';save();renderPage();icRender()}e.target.value=''})};
 $('icpk').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;

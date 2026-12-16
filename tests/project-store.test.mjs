@@ -184,3 +184,33 @@ test('older dashboard-only product links survive editing another block without a
   assert.equal(api.open('editor').state.blocks.length,2);
  });
 });
+
+test('vinyl artwork and settings survive both editors, including the cover fallback and simple links',()=>{
+ const {api}=make(),d=api.open('dashboard');
+ const thumb='data:image/png;base64,YWJj',diskArt='data:image/webp;base64,Zm9v';
+ d.state.content=[{type:'Music',title:'Record',value:'https://example.org/song',sub:'Band',thumb,diskArt,musicStyle:'vinyl',sleeveShape:'circle',diskMode:'picture',spinSpeed:'slow'},{type:'Music',value:'https://example.org/old'}];
+ api.save('dashboard',d.state,d.revision);
+ const e=api.open('editor'),b=e.state.blocks[0];
+ assert.equal(e.state.blocks[1].musicStyle,'link');
+ assert.equal(b.thumb,thumb);
+ assert.equal(b.diskArt,diskArt);
+ assert.equal(b.sub,'Band');
+ const html=api.vinyl(b);
+ assert.match(html,/hv-circle hv-picture hv-slow/);
+ assert.ok(html.includes(thumb)&&html.includes(diskArt));
+ b.sleeveShape='disk';b.diskArt='';b.spinSpeed='fast';b.diskMode='label';
+ api.save('editor',e.state,e.revision);
+ const next=api.open('dashboard').state.content[0];
+ assert.equal(next.diskArt,'');
+ assert.equal(next.sleeveShape,'disk');
+ assert.equal(next.spinSpeed,'fast');
+ assert.ok(api.vinyl(next).includes(thumb));
+ assert.doesNotMatch(api.vinyl(next),/class="hv-sleeve"/);
+ assert.ok(!api.vinyl({...next,diskMode:'black'}).includes(thumb));
+});
+test('vinyl renderer escapes titles, validates styles and excludes unsafe image and link inputs',()=>{
+ const {api}=make();
+ const html=api.vinyl({title:'"><script>alert(1)</script>',sub:'<b>',value:'javascript:bad',thumb:'data:image/png;base64,xx);color:red',diskArt:'https://example.org/external',sleeveShape:'a" onclick="',spinSpeed:'evil'});
+ assert.doesNotMatch(html,/<script>|<b>|href=|color:red|external|onclick=|evil/);
+ assert.match(html,/hv-square hv-label hv-normal/);
+});

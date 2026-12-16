@@ -35,8 +35,12 @@ async function safeMarkup(markup,origin,visit,secret){
  const rewritten=new HTMLRewriter().on('*',{async element(e){
   const tag=e.tagName.toLowerCase();
   if(!tags.has(tag)){e.remove();return}
-  // Only profile view selectors may use an input. No editable fields or form submissions.
-  if(tag==='input'&&(e.getAttribute('type')!=='radio'||e.getAttribute('name')!=='ps-store')){e.remove();return}
+  // Only scriptless view selectors and unnamed vinyl controls, never text fields.
+  if(tag==='input'){
+   const store=e.getAttribute('type')==='radio'&&e.getAttribute('name')==='ps-store';
+   const spin=e.getAttribute('type')==='checkbox'&&e.getAttribute('class')==='hv-toggle'&&!e.getAttribute('name');
+   if(!store&&!spin){e.remove();return}
+  }
   for(const [name] of Array.from(e.attributes)){
    const key=name.toLowerCase();
    if(tag==='input'&&['type','name','checked'].includes(key))continue;

@@ -32,6 +32,48 @@ function loadFont(id){
 root.PaperStishFonts=Object.freeze({catalog:fontCatalog,entry:fontEntry,byName:fontByName,url:fontUrl,load:loadFont});
 const fonts=['Arial','Georgia','Trebuchet MS','Courier New','Arial Black','UserFont',...fontCatalog.map(f=>f.name)];
 const backgrounds={sky:'assets/images/dashboard-8.jpg',mountain:'assets/images/dashboard-2.jpg',ocean:'assets/images/dashboard-3.jpg'};
+// One representation for music in the dashboard, editor, offline export and public snapshot.
+const vinylOptions=Object.freeze({
+ musicStyle:[['vinyl','Music disk'],['link','Simple link']],
+ sleeveShape:[['square','Square'],['rounded','Rounded'],['circle','Circle'],['disk','Disk only']],
+ diskMode:[['label','Center label'],['picture','Full disk'],['black','Black']],
+ spinSpeed:[['normal','Normal'],['slow','Slow'],['fast','Fast']]
+});
+function musicFields(row,previous={}){
+ const result={};
+ for(const [key,options] of Object.entries(vinylOptions)){
+  const val=row[key]??previous[key];
+  result[key]=options.some(([v])=>v===val)?val:key==='musicStyle'?'link':options[0][0];
+ }
+ for(const key of ['thumb','diskArt'])result[key]=safeImage(row[key]??previous[key]);
+ result.sub=String(row.sub??previous.sub??'');
+ return result;
+}
+function vinyl(row,artOnly=false){
+ const m=musicFields(row);
+ const escape=s=>String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ // Use only uploaded raster data for CSS. The cover is stored once even when it is also the label.
+ const art=s=>s.startsWith('data:image/')?s:'';
+ const sleeve=m.sleeveShape!=='disk', cover=art(m.thumb);
+ const disk=m.diskMode==='black'?'':art(m.diskArt)||cover;
+ const vars=[];
+ if(sleeve&&cover)vars.push('--hv-cover:url('+cover+')');
+ if(disk)vars.push('--hv-art:'+(sleeve&&cover===disk?'var(--hv-cover)':'url('+disk+')'));
+ const title=escape(row.title),artist=escape(m.sub);
+ let url='';
+ try{const u=new URL(row.url??row.value);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)url=escape(u.href)}catch{}
+ const text=artOnly?'':`${title||url?`<strong>${title||'Listen now'}</strong>`:''}${artist?`<small>${artist}</small>`:''}`;
+ const caption=text&&url?`<a class="hv-track" href="${url}" target="_blank" rel="noopener noreferrer">${text}<span aria-hidden="true">↗</span></a>`:text?`<div class="hv-track">${text}</div>`:'';
+ return `<div class="ps-record hv-${m.sleeveShape} hv-${m.diskMode} hv-${m.spinSpeed}">
+  <label class="hv-control">
+   <input type="checkbox" class="hv-toggle" aria-label="Spin record${title?' · '+title:''}">
+   <span class="hybrid-vinyl" style="${vars.join(';')}" aria-hidden="true">
+    <span class="hv-disk-wrap"><span class="hv-disk-rotor">${disk?'<span class="hv-art"></span>':''}</span></span>
+    ${sleeve?'<span class="hv-sleeve"><span class="hv-sleeve-overlay"></span></span>':''}
+   </span>
+   <span class="hv-motion" aria-hidden="true"><span>Spin</span><span>Pause</span></span>
+  </label>${caption}</div>`;
+}
 const blockKinds={Text:'text',Image:'image',Video:'video',Music:'music',Product:'productLink','Embed link':'webLink'};
 const blockTypes={text:'Text',image:'Image',video:'Video',music:'Music',productLink:'Product',webLink:'Embed link'};
 function read(key){const raw=root.localStorage.getItem(key);if(raw===null)return null;const x=JSON.parse(raw);if(!obj(x))throw new Error('Invalid stored project data: '+key);return x}
@@ -70,6 +112,7 @@ function applyD(rec,old,force){
   d.content=normalizeIds(list(d.content),'_psId',list(e.blocks).map(x=>({_psId:x.id})));
   const previous=new Map(list(e.blocks).map(x=>[x.id,x]));
   const mapped=d.content.filter(x=>blockKinds[x.type]).map(x=>{const p=previous.get(x._psId)||{};const kind=blockKinds[x.type];const b={...p,id:x._psId,kind,at:p.at??e.links.length,title:x.title||''};
+   if(kind==='music')Object.assign(b,musicFields(x,p));
    if(kind==='text')b.body=x.value||'';else if(kind==='image'){b.img=safeImage(x.value);b.cap=b.title;delete b.title;}else b.url=x.value||'';return b;});
   // Keep editor-only dividers, countdowns and other blocks in their existing positions.
   const remaining=new Map(mapped.map(b=>[b.id,b]));
@@ -112,7 +155,7 @@ function applyE(rec,old,force){
  if(changed('blocks')){
   e.blocks=normalizeIds(list(e.blocks),'id');
   const previous=new Map(list(d.content).map(x=>[x._psId,x]));
-  const mapped=e.blocks.filter(b=>blockTypes[b.kind]).map(b=>({...previous.get(b.id),_psId:b.id,type:blockTypes[b.kind],title:b.kind==='image'?(b.cap??b.title??''):b.title||'',value:b.kind==='text'?b.body||'':b.kind==='image'?b.img||'':b.url||''}));
+  const mapped=e.blocks.filter(b=>blockTypes[b.kind]).map(b=>({...previous.get(b.id),...(b.kind==='music'?musicFields(b):{}),_psId:b.id,type:blockTypes[b.kind],title:b.kind==='image'?(b.cap??b.title??''):b.title||'',value:b.kind==='text'?b.body||'':b.kind==='image'?b.img||'':b.url||''}));
   d.content=[...mapped,...list(d.content).filter(x=>!blockKinds[x.type])];
  }
  if(changed('btnStyle'))d.style=e.btnStyle;
@@ -219,5 +262,5 @@ function heroPortrait(image){
  const preset=portraits.find(p=>p.path===(image||portraits[0].path));
  return preset?avatar(preset.hero):'';
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
+root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,vinyl,vinylOptions,musicFields,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

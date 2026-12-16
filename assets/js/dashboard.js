@@ -11,7 +11,7 @@ async function inlineExportAssets(html){
  for(const {path,hero} of PaperStishProject.portraits){
   for(const asset of [path,hero])html=html.split(new URL(asset,document.baseURI).href).join(asset);
  }
- for(const name of ['dashboard-1.jpg','dashboard-2.jpg','dashboard-3.jpg','dashboard-4.jpg','dashboard-5.jpg','dashboard-6.jpg','dashboard-7.jpg','dashboard-8.jpg','paperstish-feather.svg','auth-1.webp','auth-2.webp','auth-3.webp','auth-4.webp','auth-5.webp']){const path='assets/images/'+name;html=html.split(new URL(path,document.baseURI).href).join(path);}
+ for(const name of ['hybrid-vinyl.webp','dashboard-1.jpg','dashboard-2.jpg','dashboard-3.jpg','dashboard-4.jpg','dashboard-5.jpg','dashboard-6.jpg','dashboard-7.jpg','dashboard-8.jpg','paperstish-feather.svg','auth-1.webp','auth-2.webp','auth-3.webp','auth-4.webp','auth-5.webp']){const path='assets/images/'+name;html=html.split(new URL(path,document.baseURI).href).join(path);}
  const pattern=/(?:\.\.\/images\/|assets\/images\/)[a-z0-9-]+\.(?:jpg|png|webp|gif|svg)/g;
  const paths=[...new Set(html.match(pattern)||[])];
  const pairs=await Promise.all(paths.map(async path=>{
@@ -257,7 +257,7 @@ const refSave=async()=>{if(!validate()||!await commit(draft))return false;draft=
 const libraryTypes={
  Image:['image','Image','Upload a file or import a URL'],
  Video:['play','Video','Link to a video'],
- Music:['music','Music','Link to a track or playlist'],
+ Music:['music','Music','Customize a vinyl disk or add a link'],
  Product:['bag','Product link','Open a product page'],
  Text:['type','Text','Write a note or heading'],
  'Embed link':['link','Web link','Open another website']
@@ -268,6 +268,7 @@ const libraryTabs={
  more:['More','layers',['Product','Text','Embed link'],'No content yet']
 };
 function contentPreview(c){
+ if(c.type==='Music'&&c.musicStyle==='vinyl')return PaperStishProject.vinyl(c);
  const title=esc(c.title);
  if(c.type==='Image')return c.value?`<figure><img alt="${title}" src="${esc(safeImage(c.value))}">${title?`<figcaption>${title}</figcaption>`:''}</figure>`:'';
  if(c.type==='Text')return `<p>${title?`<strong>${title}</strong><br>`:''}${esc(c.value).replace(/\n/g,'<br>')}</p>`;
@@ -290,9 +291,10 @@ function renderCollection(key,types,tabs){
   const [symbol,label]=libraryTypes[c.type];
   const image=c.type==='Image', text=c.type==='Text';
   const caption=c.title|| (text?c.value:label);
-  const sub=image?'Image':text?(c.title?c.value:'Text'):c.value;
+  const vinyl=c.type==='Music'&&c.musicStyle==='vinyl';
+  const sub=vinyl?(c.sub||'Music disk'):image?'Image':text?(c.title?c.value:'Text'):c.value;
   return `<button class="ps-entry-row" data-ref-content="${c.type}" data-index="${c.index}" aria-label="Edit ${esc(caption)}">
-   ${image?`<img src="${esc(safeImage(c.value))}" alt="">`:`<span class="ps-entry-icon">${icon(symbol)}</span>`}
+   ${image||vinyl?`<img src="${esc(safeImage(vinyl?(c.thumb||c.diskArt||'assets/images/hybrid-vinyl.webp'):c.value))}" alt="">`:`<span class="ps-entry-icon">${icon(symbol)}</span>`}
    <span><strong>${esc(caption)}</strong><small>${esc(sub)}</small></span>${icon('chevron')}</button>`;
  }).join('');
  $('#panelBody').innerHTML=tabs+`<section class="ps-library lm">
@@ -343,21 +345,73 @@ async function importGalleryImage(value){
  }catch{throw Error('Unable to import this image. Upload the original file instead (up to 10 MB).')}
  return readGalleryImage(file);
 }
+function musicControls(){
+ const group=(field,label)=>`<div class="hv-options" role="group" aria-label="${label}">${PaperStishProject.vinylOptions[field].map(([value,name])=>
+  `<button type="button" data-music-field="${field}" data-option="${value}">${name}</button>`).join('')}</div>`;
+ const file=(key,name)=>`<div class="hv-upload">
+  <label><span>${icon('image')}</span><b>${name}</b><input type="file" aria-label="${name}" data-art="${key}" accept="image/jpeg,image/png,image/gif,image/webp"></label>
+  <button type="button" data-clear-art="${key}" hidden aria-label="Remove ${name.toLowerCase()}">${icon('x')}</button></div>`;
+ return `${group('musicStyle','Music style')}
+  <div class="hv-custom">
+   <div class="hv-demo"></div>
+   <div class="hv-files">${file('thumb','Cover')}${file('diskArt','Disk image')}</div>
+   <small class="hv-file-note"></small>
+   <b>Cover shape</b>${group('sleeveShape','Cover shape')}
+   <b>Disk artwork</b>${group('diskMode','Disk artwork')}
+   <b>Spin speed</b>${group('spinSpeed','Spin speed')}
+  </div>`;
+}
+function bindMusic(form,music,lock,error){
+ const preview=form.querySelector('.hv-demo');
+ function paint(){
+  const vinyl=music.musicStyle==='vinyl';
+  form.querySelector('.hv-custom').hidden=!vinyl;
+  form.querySelector('.hv-optional').hidden=!vinyl;
+  for(const b of form.querySelectorAll('[data-music-field]'))b.setAttribute('aria-pressed',music[b.dataset.musicField]===b.dataset.option);
+  const playing=preview.querySelector('.hv-toggle')?.checked;
+  preview.innerHTML=vinyl?PaperStishProject.vinyl(music,true):'';
+  if(playing&&vinyl)preview.querySelector('.hv-toggle').checked=true;
+  for(const el of form.querySelectorAll('[data-art]')){
+   const key=el.dataset.art,art=music[key];
+   el.parentElement.querySelector('span').innerHTML=art?`<img src="${esc(safeImage(art))}" alt="">`:icon('image');
+   form.querySelector('[data-clear-art="'+key+'"]').hidden=!art;
+  }
+  form.querySelector('.hv-file-note').textContent=music.diskMode==='black'?'Black vinyl hides the disk image.':music.diskArt?'The disk uses its own image.':'The disk uses your cover until you add a disk image.';
+ }
+ for(const b of form.querySelectorAll('[data-music-field]'))b.onclick=()=>{
+  music[b.dataset.musicField]=b.dataset.option;paint();
+ };
+ for(const b of form.querySelectorAll('[data-clear-art]'))b.onclick=()=>{music[b.dataset.clearArt]='';paint()};
+ for(const input of form.querySelectorAll('[data-art]'))input.onchange=async()=>{
+  const file=input.files[0];if(!file)return;
+  error.textContent='';lock(true);
+  try{
+   music[input.dataset.art]=await readGalleryImage(file);
+   if(input.dataset.art==='diskArt'&&music.diskMode==='black')music.diskMode='label';
+   paint();
+  }catch(e){error.textContent=e.message}
+  finally{input.value='';lock(false)}
+ };
+ paint();
+}
 function editEntry(type,index){
+ const music=type==='Music'?PaperStishProject.musicFields(draft.content[index]||{musicStyle:'vinyl'}):null;
  const target=draft,existing=target.content[index],image=type==='Image',text=type==='Text';
  const [,label]=libraryTypes[type];
  const dialog=document.createElement('dialog');
- dialog.className='ps-entry-dialog';
+ dialog.className='ps-entry-dialog'+(music?' ps-music-dialog':'');
  dialog.setAttribute('aria-labelledby','ps-entry-heading');
  const original=existing?.value||'';
  const fileSource=image&&/^(data:image\/|assets\/images\/)/i.test(original);
  let photo=fileSource?original:'',busy=false;
  dialog.innerHTML=`<form novalidate>
   <header><h2 id="ps-entry-heading">${existing?'Edit':'Add'} ${label.toLowerCase()}</h2><button type="button" data-dismiss aria-label="Close">${icon('x')}</button></header>
+  ${music?musicControls():''}
   ${image?`<label class="ps-photo-input"><img alt="Selected image" hidden><span>${icon('image')} <b>Choose image</b></span><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" aria-label="Choose image"></label>
   <small>JPEG, PNG, GIF or WebP · Up to 10 MB</small>`:''}
   <label>${image?'Caption':'Title'} <small>(optional)</small><input id="refLabel" value="${esc(existing?.title)}"></label>
-  <label>${text?'Text':image?'Or import an image URL':label.replace(/ link$/,'')+' URL'}
+  ${music?`<label>Artist <small>(optional)</small><input id="hvArtist" value="${esc(music.sub)}"></label>`:''}
+  <label>${text?'Text':image?'Or import an image URL':label.replace(/ link$/,'')+' URL'}${music?' <small class="hv-optional">(optional)</small>':''}
   ${text?`<textarea rows="5" id="refUrl">${esc(original)}</textarea>`:`<input id="refUrl" type="url" inputmode="url" placeholder="https://" autocomplete="off" value="${fileSource?'':esc(original)}">`}</label>
   <p role="alert"></p>
   <footer>${existing?`<button type="button" data-remove-entry>${icon('trash')} Delete</button>`:''}
@@ -373,6 +427,7 @@ function editEntry(type,index){
   form.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=on);
   form.querySelector('[type=submit]').textContent=on?'Working…':'Save to draft';
  };
+ if(music)bindMusic(form,music,lock,error);
  if(image){
   const input=form.querySelector('[type=file]'), thumb=form.querySelector('img');
   const show=src=>{
@@ -400,9 +455,12 @@ function editEntry(type,index){
     const title=form.querySelector('#refLabel').value.trim();
     let value=field.value.trim();
     if(image)value=value?await importGalleryImage(value):photo;
-    else if(!text)value=contentAddress(value);
-    if(!value)throw Error(image?'Choose an image or paste its URL.':'Enter some text.');
+    else if(music&&music.musicStyle==='vinyl'){
+     if(value)value=contentAddress(value);
+    }else if(!text)value=contentAddress(value);
+    if(!value&&music?.musicStyle!=='vinyl')throw Error(image?'Choose an image or paste its URL.':'Enter some text.');
     const item={...existing,type,title,value};
+    if(music)Object.assign(item,music,{sub:form.querySelector('#hvArtist').value.trim()});
     if(existing)content[index]=item;else content.push(item);
    }
    if(target!==draft||!dialog.open)return;

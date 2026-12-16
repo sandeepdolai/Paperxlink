@@ -45,3 +45,75 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Hybrid Vinyl Disk. The sleeve and disk share one coordinate system across all profile widths. */
+.ps-record{width:100%;min-width:0;display:grid;justify-items:center;gap:6px;padding:12px 0 4px;color:inherit;line-height:1.3;letter-spacing:normal}
+.ps-record .hv-control{position:relative;width:min(100%,414px);display:grid;justify-items:center;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.ps-record .hv-toggle{position:absolute;inset:0;z-index:5;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ps-record .hv-toggle:focus-visible+.hybrid-vinyl{outline:2px solid currentColor;outline-offset:5px}
+.ps-record .hybrid-vinyl{position:relative;display:block;width:96%;aspect-ratio:1.72;isolation:isolate;pointer-events:none}
+.ps-record .hybrid-vinyl:after{content:'';position:absolute;inset:97% 6% -5% 2%;border-radius:50%;background:radial-gradient(ellipse,#0004,transparent 75%);filter:blur(4px);z-index:-1}
+.ps-record .hv-disk-wrap{position:absolute;top:1.5%;left:0;height:97%;aspect-ratio:1;transform:translateX(64%);transition:transform .7s cubic-bezier(.22,1,.36,1);border-radius:50%;box-shadow:0 9px 18px #0004}
+.ps-record .hv-toggle:checked+.hybrid-vinyl .hv-disk-wrap{transform:translateX(78%)}
+.ps-record .hv-disk-rotor{display:grid;position:absolute;inset:0;place-items:center;border-radius:50%;overflow:hidden;background:center/contain no-repeat url('../images/hybrid-vinyl.webp');animation:psRecordSpin 3.4s linear infinite paused}
+.ps-record.hv-slow .hv-disk-rotor{animation-duration:6s}
+.ps-record.hv-fast .hv-disk-rotor{animation-duration:1.9s}
+.ps-record .hv-toggle:checked+.hybrid-vinyl .hv-disk-rotor{animation-play-state:running}
+@keyframes psRecordSpin{to{transform:rotate(360deg)}}
+.ps-record .hv-art{position:absolute;inset:33.25%;border-radius:50%;background:var(--hv-art) center/cover;box-shadow:inset 0 0 0 1px #fff2}
+.ps-record.hv-picture .hv-art{inset:.8%;overflow:hidden}
+.ps-record .hv-disk-rotor:after{content:'';position:absolute;width:3.8%;aspect-ratio:1;background:#dcdde1;border-radius:50%;box-shadow:inset 0 1px 2px #0008,0 0 0 1px #0006}
+.ps-record .hv-sleeve{display:block;position:absolute;inset:0 auto 0 0;aspect-ratio:1;overflow:hidden;background:var(--hv-cover,linear-gradient(135deg,#27272b,#19191d 55%,#111114)) center/cover;box-shadow:10px 0 22px -6px #0007,0 12px 24px #0003,inset 0 1px #fff3}
+.ps-record.hv-rounded .hv-sleeve{border-radius:15%}
+.ps-record.hv-circle .hv-sleeve{border-radius:50%}
+.ps-record.hv-disk .hv-disk-wrap{left:50%;transform:translateX(-50%)}
+.ps-record.hv-disk .hv-toggle:checked+.hybrid-vinyl .hv-disk-wrap{transform:translateX(-50%)}
+.ps-record .hv-motion{display:inline-flex;align-items:center;justify-content:center;margin-top:14px;min-width:76px;min-height:30px;border-radius:99px;background:#161619;color:white;font:600 13px/1.2 var(--ps-font-ui);gap:6px}
+.ps-record .hv-motion:before{content:'↻';font-size:17px}
+.ps-record .hv-toggle:checked~.hv-motion:before{content:'Ⅱ';font-size:13px}
+.ps-record .hv-motion span+span,.ps-record .hv-toggle:checked~.hv-motion span:first-child{display:none}
+.ps-record .hv-toggle:checked~.hv-motion span+span{display:inline}
+.ps-record .hv-track{display:block;color:inherit;text-decoration:none;text-align:center;max-width:100%;overflow-wrap:anywhere;padding:8px 20px;position:relative;min-height:44px}
+.ps-record .hv-track strong,.ps-record .hv-track small{display:block}
+.ps-record .hv-track small{margin-top:3px;opacity:.8}
+.ps-record .hv-track>span{position:absolute;top:8px;right:0}
+.ps-record a.hv-track:hover strong{text-decoration:underline}
+@media(prefers-reduced-motion:reduce){.ps-record .hv-disk-wrap{transition:none}}
+
+.ps-record.hv-picture .hv-art:before{content:'';position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(circle, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1.6px, transparent 2.4px),
+        conic-gradient(from 16deg, transparent 0deg, rgba(255,255,255,0.34) 30deg, transparent 58deg, transparent 190deg, rgba(255,255,255,0.26) 216deg, transparent 248deg);
+      mix-blend-mode: overlay;
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(0, 0, 0, 0.35);}
+
+.ps-record .hv-sleeve-overlay{position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background:
+        linear-gradient(90deg,
+          rgba(255, 255, 255, 0.14) 0%,
+          transparent 2%,
+          rgba(0, 0, 0, 0.12) 3.6%,
+          rgba(255, 255, 255, 0.06) 4.6%,
+          transparent 7.5%,
+          transparent 95.5%,
+          rgba(0, 0, 0, 0.28) 100%
+        ),
+        linear-gradient(180deg,
+          rgba(255, 255, 255, 0.11) 0%,
+          transparent 6%,
+          transparent 94%,
+          rgba(0, 0, 0, 0.2) 100%
+        ),
+        linear-gradient(135deg,
+          rgba(255, 255, 255, 0.08) 0%,
+          transparent 42%,
+          rgba(0, 0, 0, 0.1) 100%
+        );}
+#sb .seg:has([data-f="sleeveShape"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#sb .seg:has([data-f="diskMode"]) button,#sb .seg:has([data-f="spinSpeed"]) button{font-size:13px;min-width:0;overflow-wrap:anywhere}
+#sb .ps-record{padding-top:22px}
