@@ -185,13 +185,18 @@ function save(view,state,revision){
 // Built-in portraits use ordinary asset references in the existing image fields.
 // No gender inference, duplicate uploads, or schema migration.
 const portraits=Object.freeze([
- Object.freeze({label:'Male avatar',path:'assets/images/avatar-portrait-male.webp'}),
- Object.freeze({label:'Female avatar',path:'assets/images/avatar-portrait-female.webp'})
+ Object.freeze({label:'Male avatar',path:'assets/images/avatar-portrait-male.webp',hero:'assets/images/avatar-hero-male.webp'}),
+ Object.freeze({label:'Female avatar',path:'assets/images/avatar-portrait-female.webp',hero:'assets/images/avatar-hero-female.webp'})
 ]);
 const isPortrait=path=>portraits.some(p=>p.path===path);
 function avatar(image){
  const photo=safeImage(image)||portraits[0].path;
  return photo.startsWith('assets/images/')&&root.document?.baseURI?new URL(photo,root.document.baseURI).href:photo;
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
+// Resolve the wide artwork only for a built-in photo. Store the original selection.
+function heroPortrait(image){
+ const preset=portraits.find(p=>p.path===(image||portraits[0].path));
+ return preset?avatar(preset.hero):'';
+}
+root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

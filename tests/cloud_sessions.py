@@ -277,16 +277,16 @@ def main():
         expect(c.locator('#idName')).to_have_text('Separate account')
         c.reload()
         expect(c.locator('#homeName')).to_have_text('Separate account')
-        expect(c.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        expect(c.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-hero-male.webp$'))
         expect(c.locator('#accountThumb')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
-        assert c.locator('#accountThumb').evaluate("img => img.src === document.querySelector('#livePreview .p-avatar').src")
+        assert c.locator('#accountThumb').evaluate("async img => { const hero=document.querySelector('#livePreview .p-avatar'); await Promise.all([img.decode(),hero.decode()]); const r=hero.getBoundingClientRect(); return img.naturalWidth===256 && hero.naturalWidth===1280 && hero.naturalHeight===720 && Math.abs(r.height-r.width*9/16)<1 }")
         c.goto(base + '/profile-editor.html')
-        expect(c.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        expect(c.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-male.webp$'))
         if c.locator('#coachx').is_visible():
             c.locator('#coachx').click()
         c.locator('#scroll .hero').click()
         c.get_by_role('button',name='Female avatar',exact=True).click()
-        expect(c.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        expect(c.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-female.webp$'))
         c.locator('#save').click()
         expect(c.locator('#toast')).to_have_text('Saved')
         other_id=c.evaluate('PaperStishCloud.owner')
@@ -294,9 +294,9 @@ def main():
                          headers={'apikey':secret,'Authorization':'Bearer '+secret})[0]['document']
         assert portrait_row['dashboard']['avatar'] == portrait_row['editor']['image'] == 'assets/images/avatar-portrait-female.webp'
         c.goto(base+'/index.html')
-        expect(c.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        expect(c.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-hero-female.webp$'))
         expect(c.locator('#accountThumb')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
-        assert c.locator('#accountThumb').evaluate("img => img.src === document.querySelector('#livePreview .p-avatar').src")
+        assert c.locator('#accountThumb').evaluate("async img => { const hero=document.querySelector('#livePreview .p-avatar'); await Promise.all([img.decode(),hero.decode()]); const r=hero.getBoundingClientRect(); return img.naturalWidth===256 && hero.naturalWidth===1280 && hero.naturalHeight===720 && Math.abs(r.height-r.width*9/16)<1 }")
         expect(c.locator('#homeName')).to_have_text('Separate account')
         a.goto(base + '/index.html')
         expect(a.locator('#homeName')).to_have_text('Saved on device one')
@@ -656,7 +656,8 @@ def main():
         expect(page.locator('#scroll .ps-ax-image img')).to_be_visible()
         page.locator('[data-ax-field="alt"]').fill('Alexandrite original image')
         page.locator('#qs [data-go="header"]').click()
-        page.locator('[data-act="layout"][data-v="large"]').click()
+        page.locator('[data-act="portrait"]').last.click()
+        page.locator('[data-act="layout"][data-v="hero"]').click()
         page.locator('#save').click()
         expect(page.locator('#toast')).to_contain_text('Saved')
         page.reload()
@@ -683,7 +684,8 @@ def main():
         assert 'Alexandrite authenticated publication' in snapshot['markup']
         assert 'Alexandrite original image' in snapshot['markup'] and 'data:image/webp;base64,' in snapshot['markup']
         assert '--ax-wide-x: 35cqw' in snapshot['markup']
-        assert 'lay-large' in snapshot['markup'] and snapshot['markup'].count('ps-header-photo')==1
+        assert 'lay-hero' in snapshot['markup'] and snapshot['markup'].count('ps-header-photo')==1
+        assert 'avatar-hero-female.webp' in snapshot['markup'] and 'ps-wide-portrait' in snapshot['markup']
         assert 'ps-ax-handle' not in snapshot['markup']
         assert set(snapshot)=={'markup','title','css','font','noindex'}
         assert 'id="sheet"' not in snapshot['markup'] and 'id="tb"' not in snapshot['markup']

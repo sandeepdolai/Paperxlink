@@ -98,6 +98,10 @@ test('3D avatar defaults preserve explicit choices and uploaded profile images',
  assert.equal(male,'assets/images/avatar-portrait-male.webp');
  assert.equal(female,'assets/images/avatar-portrait-female.webp');
  assert.equal(api.isPortrait(male),true);
+ assert.equal(api.heroPortrait(''),'assets/images/avatar-hero-male.webp');
+ assert.equal(api.heroPortrait(male),'assets/images/avatar-hero-male.webp');
+ assert.equal(api.heroPortrait(female),'assets/images/avatar-hero-female.webp');
+ assert.equal(api.heroPortrait('https://example.org/assets/images/avatar-portrait-female.webp'),'');
  assert.equal(api.isPortrait('arbitrary.webp'),false);
  assert.equal(api.avatar('',''),male);
  assert.equal(api.avatar('','Ada Lovelace'),api.avatar('',''));
@@ -118,6 +122,7 @@ test('3D avatar defaults preserve explicit choices and uploaded profile images',
  e=api.open('editor');
  assert.equal(e.state.image,uploaded);
  assert.equal(api.avatar(uploaded),uploaded);
+ assert.equal(api.heroPortrait(uploaded),'');
  e.state.image='';
  await api.save('editor',e.state,e.revision);
  assert.equal(api.open('dashboard').state.avatar,'');

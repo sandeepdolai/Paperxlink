@@ -248,3 +248,5 @@ body #editor[data-reference=links] .ref-bottom,body #editor[data-reference=conte
 .public[data-photo-layout="hero"] h2{position:relative}
 .public[data-photo-layout="hero"] .public-more{z-index:1}
 @media(max-width:600px){.public[data-photo-layout="large"] .p-avatar{width:110px;height:110px}.public[data-photo-layout="hero"]{--photo-gutter:14px}}
+
+.public[data-photo-layout="hero"] .p-avatar.ps-wide-portrait{aspect-ratio:16/9;object-position:center;margin-bottom:-18px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}

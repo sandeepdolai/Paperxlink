@@ -165,7 +165,7 @@ def check_dashboard(page, label, check, out):
         const a=document.querySelector('.home-stat').getBoundingClientRect(),b=cards[0]?.getBoundingClientRect(),c=cards[1]?.getBoundingClientRect();
         return cards.map(t=>t.dataset.open).join('|')==='links|shop' && b && c && Math.abs(b.top-c.top)<1 && a.bottom<=b.top && Math.abs(a.left-b.left)<1 && Math.abs(a.right-c.right)<1;
     }'''))
-    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 256 && img.src.endsWith('avatar-portrait-male.webp') }"))
+    check(label+' default avatar renders in dashboard preview', lambda:page.locator('#livePreview .p-avatar').evaluate("async img => { await img.decode(); return img.naturalWidth === 1280 && img.naturalHeight === 720 && img.src.endsWith('avatar-hero-male.webp') }"))
     check(label+' fresh local draft',lambda:page.locator('#homeAddress').inner_text()=='Local draft' and page.locator('#livePreview a').count()==0)
     def shop_navigation():
         page.locator('#homeShortcuts [data-open="shop"]').click(timeout=5000)
@@ -256,9 +256,9 @@ def check_dashboard(page, label, check, out):
         expect(page.locator('.pf-avatar img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
         assert page.evaluate("PaperStishProject.open('dashboard').state.avatar") == ''
         page.locator('.pf-save').click()
-        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        expect(page.locator('#livePreview .p-avatar')).to_have_attribute('src',re.compile('avatar-hero-male.webp$'))
         expect(page.locator('#accountThumb')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
-        assert page.locator('#accountThumb').evaluate("img => img.src === document.querySelector('#livePreview .p-avatar').src")
+        assert page.locator('#accountThumb').evaluate("async img => { const hero=document.querySelector('#livePreview .p-avatar'); await Promise.all([img.decode(),hero.decode()]); const r=hero.getBoundingClientRect(); return img.naturalWidth===256 && hero.naturalWidth===1280 && hero.naturalHeight===720 && Math.abs(r.height-r.width*9/16)<1 }")
         assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
         return True
 
@@ -441,7 +441,11 @@ def check_photo_layouts(page, base, out):
         size=choose(key)
         if key=='large':
             assert size>small
-        expect(image).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        artwork='hero' if key=='hero' else 'portrait'
+        expect(image).to_have_attribute('src',re.compile(f'avatar-{artwork}-female.webp$'))
+        if key=='hero':
+            assert image.evaluate('img=>img.naturalWidth===1280 && img.naturalHeight===720 && Math.abs(img.offsetWidth*9/16-img.offsetHeight)<=1')
+            assert page.locator('.ps-photo-layouts .lp.hero').evaluate("el=>getComputedStyle(el).backgroundImage.includes('avatar-hero-female.webp')")
         if width in (390,1440):
             page.screenshot(path=str(out/f'photo-{width}-{key}.png'),animations='disabled')
     page.locator('#undo').click()
@@ -526,7 +530,7 @@ def check_alexandrite(page, base, out):
 def check_editor(page, label, check, results, base):
     check(label+' editor canvas visible',lambda:page.locator('#page').is_visible())
     def switch_portrait():
-        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-male.webp$'))
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-male.webp$'))
         coach=page.locator('#coachx')
         if coach.is_visible():
             coach.click()
@@ -534,12 +538,12 @@ def check_editor(page, label, check, results, base):
         female=page.get_by_role('button',name='Female avatar',exact=True)
         expect(female).to_be_visible()
         female.click()
-        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
-        assert page.locator('#scroll .hero img').evaluate("async img => { await img.decode(); return img.naturalWidth === 256 }")
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-female.webp$'))
+        assert page.locator('#scroll .hero img').evaluate("async img => { await img.decode(); return img.naturalWidth === 1280 && img.naturalHeight === 720 }")
         assert page.evaluate("PaperStishProject.open('editor').state.image").endswith('avatar-portrait-male.webp')
         page.locator('#save').click()
         page.reload(wait_until='domcontentloaded')
-        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-portrait-female.webp$'))
+        expect(page.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-female.webp$'))
         assert page.evaluate("PaperStishProject.open('dashboard').state.avatar").endswith('avatar-portrait-female.webp')
         return True
 
