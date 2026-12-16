@@ -797,3 +797,32 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
  #sb .ax-inspector{margin-top:8px}
  #sb .ax-inspector>.fr:first-child{margin:0 0 8px}
 }
+
+/* Keep the trash action beside the diamond, away from Save. */
+#deleteSelected[hidden],#cancel svg,#save .compact-check{display:none}
+#deleteSelected{flex:0 0 44px;background:#35181c;color:#ff797e;margin-right:auto}
+#deleteSelected svg{width:23px;height:23px}
+#deleteSelected:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#deleteSelected:active{background:#69272b}
+.top:has(#deleteSelected:not([hidden])) #axShortcut{margin-right:0}
+#scroll .ps-row-selected,#sb .lk.ps-row-selected{outline:2px solid #438bff;outline-offset:3px}
+@media(hover:hover){#deleteSelected:hover{background:#552329;color:#ffa4a6}}
+@media(max-width:519px){
+ .top:has(#deleteSelected:not([hidden])){gap:3px;padding-inline:6px}
+ #deleteSelected:not([hidden])~.grp{gap:2px}
+ #deleteSelected:not([hidden])~.edit :is(#cancel,#save){padding-inline:10px;font-size:14px}
+ #deleteSelected:not([hidden])~.edit #save svg{display:none}
+}
+@media(max-width:439px){
+ #deleteSelected:not([hidden])~.edit #cancel{display:grid;place-items:center;padding:0;width:40px}
+ #deleteSelected:not([hidden])~.edit #cancel span{display:none}
+ #deleteSelected:not([hidden])~.edit #cancel svg{display:block;width:22px;height:22px}
+}
+@media(max-width:374px){
+ .top:has(#deleteSelected:not([hidden])){gap:1px;padding-inline:4px}
+ #deleteSelected:not([hidden])~.grp{gap:1px}
+ #deleteSelected:not([hidden])~.edit #save{padding:0;width:40px;justify-content:center}
+ #deleteSelected:not([hidden])~.edit #save span{display:none}
+ #deleteSelected:not([hidden])~.edit #save .compact-check{display:block;width:23px;height:23px}
+ #deleteSelected:not([hidden])~.view .enh{padding:0 7px;gap:3px;font-size:13px}
+}

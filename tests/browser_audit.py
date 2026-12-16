@@ -599,6 +599,75 @@ def check_photo_layouts(page, base, out):
     return True
 
 
+def check_delete_selection(page,base,out):
+    f=page.locator
+    width=page.viewport_size['width']
+    page.goto(base+'/profile-editor.html')
+    if f('#coachx').is_visible():
+        f('#coachx').click()
+    trash=f('.top #deleteSelected')
+    expect(trash).to_be_hidden()
+    f('#axShortcut').click()
+    expect(trash).to_be_hidden()
+    f('[data-ax-add=vinyl]').click()
+    expect(trash).to_be_visible()
+    def toolbar():
+        assert trash.evaluate("""el=>{
+            const b=[...document.querySelectorAll('.top button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);
+            return el.getBoundingClientRect().width>=44 && b.every((r,i)=>r.left>=0 && r.right<=innerWidth+.5 && (!i||b[i-1].right<=r.left+.5))
+        }"""), 'Top bar overflows or overlaps'
+    toolbar()
+    if width in (320,390,1440):
+        page.screenshot(path=str(out/f'delete-{width}.png'),animations='disabled')
+    f('[data-ax-op=library]').click()
+    expect(trash).to_be_hidden()
+    f('[data-ax-add=text]').click()
+    f('[data-ax-field=text]').fill('Keep this edit')
+    expect(trash).to_have_accessible_name('Delete selected Text')
+    trash.click()
+    expect(trash).to_be_hidden()
+    expect(f('.ps-ax-text')).to_have_count(0)
+    expect(f('.ps-ax-vinyl')).to_have_count(1)
+    f('#undo').click()
+    expect(f('.ps-ax-text')).to_have_text('Keep this edit')
+    f('#redo').click()
+    expect(f('.ps-ax-text')).to_have_count(0)
+    f('[data-ax-select="nm"]').click()
+    expect(trash).to_be_hidden()
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    f('#scroll .ps-ax-vinyl').click()
+    expect(trash).to_have_accessible_name('Delete selected Music disk')
+    toolbar()
+    f('.pvb:visible').click()
+    expect(trash).to_be_hidden()
+    f('#pvback').click()
+    expect(trash).to_be_hidden()
+    f('#scroll .ps-ax-vinyl').click()
+    trash.press('Enter')
+    expect(f('.ps-ax-vinyl')).to_have_count(0)
+    f('#cancel').click()
+    expect(f('.ps-ax-vinyl')).to_have_count(1)
+    f('#scroll .ps-ax-vinyl').click()
+    trash.click()
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    expect(f('.ps-ax-element')).to_have_count(0)
+    f('#tb [data-tab=stickers]').click()
+    f('[data-sk-add]').first.click()
+    expect(trash).to_be_visible()
+    f('[data-sk-op=lock]').click()
+    expect(trash).to_be_hidden()
+    f('[data-sk-op=lock]').click()
+    trash.click()
+    expect(f('.ps-sticker')).to_have_count(0)
+    f('#undo').click()
+    expect(f('.ps-sticker')).to_have_count(1)
+    return True
+
+
 def check_objects(page, base, out):
     f=page.locator
     width=page.viewport_size['width']
@@ -970,6 +1039,11 @@ def run(browser_name, base, out):
         for width,height in [(390,844),(1440,900)]:
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         for width,height in [(320,720),(360,800),(390,844),(1440,900)]:
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            delete_page=ctx.new_page()
+            check(f'Selection delete {width}x{height} toolbar, undo and persistence',lambda:check_delete_selection(delete_page,base,out))
+            ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             objects=ctx.new_page()
