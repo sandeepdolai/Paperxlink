@@ -55,9 +55,9 @@
 .ps-record .hybrid-vinyl:after{content:'';position:absolute;inset:97% 6% -5% 2%;border-radius:50%;background:radial-gradient(ellipse,#0004,transparent 75%);filter:blur(4px);z-index:-1}
 .ps-record .hv-disk-wrap{position:absolute;top:1.5%;left:0;height:97%;aspect-ratio:1;transform:translateX(64%);transition:transform .7s cubic-bezier(.22,1,.36,1);border-radius:50%;box-shadow:0 9px 18px #0004}
 .ps-record .hv-toggle:checked+.hybrid-vinyl .hv-disk-wrap{transform:translateX(78%)}
-.ps-record .hv-disk-rotor{display:grid;position:absolute;inset:0;place-items:center;border-radius:50%;overflow:hidden;background:center/contain no-repeat url('../images/hybrid-vinyl.webp');animation:psRecordSpin 3.4s linear infinite paused}
-.ps-record.hv-slow .hv-disk-rotor{animation-duration:6s}
-.ps-record.hv-fast .hv-disk-rotor{animation-duration:1.9s}
+.ps-record .hv-disk-rotor{display:grid;position:absolute;inset:0;place-items:center;border-radius:50%;overflow:hidden;background:center/contain no-repeat url('../images/hybrid-vinyl.webp');animation:psRecordSpin var(--hv-period,3.4s) linear infinite paused}
+.ps-record.hv-slow .hv-disk-rotor{--hv-period:6s}
+.ps-record.hv-fast .hv-disk-rotor{--hv-period:1.9s}
 .ps-record .hv-toggle:checked+.hybrid-vinyl .hv-disk-rotor{animation-play-state:running}
 @keyframes psRecordSpin{to{transform:rotate(360deg)}}
 .ps-record .hv-art{position:absolute;inset:33.25%;border-radius:50%;background:var(--hv-art) center/cover;box-shadow:inset 0 0 0 1px #fff2}
@@ -78,7 +78,12 @@
 .ps-record .hv-track small{margin-top:3px;opacity:.8}
 .ps-record .hv-track>span{position:absolute;top:8px;right:0}
 .ps-record a.hv-track:hover strong{text-decoration:underline}
-@media(prefers-reduced-motion:reduce){.ps-record .hv-disk-wrap{transition:none}}
+@media(prefers-reduced-motion:reduce){
+ .ps-record .hv-disk-wrap{transition:none}
+ /* Suppress incidental motion. Rotation is paused until explicitly requested by Spin. */
+ .ps-record .hv-disk-rotor{animation:psRecordSpin var(--hv-period,3.4s) linear infinite paused!important}
+ .ps-record .hv-toggle:checked+.hybrid-vinyl .hv-disk-rotor{animation-play-state:running!important}
+}
 
 .ps-record.hv-picture .hv-art:before{content:'';position: absolute;
       inset: 0;

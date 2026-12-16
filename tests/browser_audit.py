@@ -467,6 +467,9 @@ def check_content_library(page, base, out):
             dialog.locator('[data-option=slow]').click()
             assert dialog.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
             spin=demo.locator('.hv-toggle')
+            expect(demo.locator('.hv-disk-rotor')).to_have_css('animation-play-state','paused')
+            expect(demo.locator('.hv-disk-rotor')).to_have_css('animation-name','psRecordSpin')
+            expect(demo.locator('.hv-disk-rotor')).to_have_css('animation-duration','6s')
             spin.click()
             expect(demo.locator('.hv-disk-rotor')).to_have_css('animation-play-state','running')
             spin.click()
@@ -884,6 +887,8 @@ def run(browser_name, base, out):
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             library=ctx.new_page()
+            if width in (360,1440):
+                library.emulate_media(reduced_motion='no-preference')
             check(f'Content library {width}x{height} empty, create, preview, edit and delete',lambda:check_content_library(library,base,out))
             ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
