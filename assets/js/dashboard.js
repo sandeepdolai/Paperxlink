@@ -8,7 +8,10 @@ async function exportStyles(){
 }
 function accountKey(key){if(!window.PaperStishCloud)return key;const id=PaperStishCloud.profileId;return window.paperStishConfig.url+':'+PaperStishCloud.owner+':'+(id&&['paperstish-domain-draft'].includes(key)?id+':':'')+key}
 async function inlineExportAssets(html){
- for(const name of ['avatar-portrait-male.webp','avatar-portrait-female.webp','dashboard-1.jpg','dashboard-2.jpg','dashboard-3.jpg','dashboard-4.jpg','dashboard-5.jpg','dashboard-6.jpg','dashboard-7.jpg','dashboard-8.jpg','paperstish-feather.svg','auth-1.webp','auth-2.webp','auth-3.webp','auth-4.webp','auth-5.webp']){const path='assets/images/'+name;html=html.split(new URL(path,document.baseURI).href).join(path);}
+ for(const {path,hero} of PaperStishProject.portraits){
+  for(const asset of [path,hero])html=html.split(new URL(asset,document.baseURI).href).join(asset);
+ }
+ for(const name of ['dashboard-1.jpg','dashboard-2.jpg','dashboard-3.jpg','dashboard-4.jpg','dashboard-5.jpg','dashboard-6.jpg','dashboard-7.jpg','dashboard-8.jpg','paperstish-feather.svg','auth-1.webp','auth-2.webp','auth-3.webp','auth-4.webp','auth-5.webp']){const path='assets/images/'+name;html=html.split(new URL(path,document.baseURI).href).join(path);}
  const pattern=/(?:\.\.\/images\/|assets\/images\/)[a-z0-9-]+\.(?:jpg|png|webp|gif|svg)/g;
  const paths=[...new Set(html.match(pattern)||[])];
  const pairs=await Promise.all(paths.map(async path=>{
