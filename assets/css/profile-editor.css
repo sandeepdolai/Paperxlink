@@ -749,9 +749,9 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-art-picker:has([data-ax-art=diskArt]) label :is(img,span){border-radius:50%}
 .ax-art-picker label b{font-size:13px;font-weight:500}
 .ax-art-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.ax-art-picker button{position:absolute;right:0;top:0;width:34px;height:34px;font-size:20px}
+.ax-art-picker button{position:absolute;right:3px;top:3px;width:34px;height:34px;font-size:20px;border:none;background:#18181bc9;border-radius:50%;color:white}
 .ax-object-options,.ax-book-list{display:flex;gap:6px;flex-wrap:wrap}
-.ax-object-options button,.ax-book-list button{flex:1 1 70px;min-height:44px;padding:6px;font-size:13px;border-radius:13px;border:1px solid var(--edge);color:var(--mut)}
+.ax-object-options button,.ax-book-list button{flex:1 1 70px;min-height:44px;padding:6px;font-size:13px;border-radius:13px;border:1px solid var(--edge);background:var(--s2);color:#e7e7eb}
 .ax-object-options:has([data-ax-choice=sleeveShape]){display:grid;grid-template-columns:1fr 1fr}
 .ax-book-list{margin:10px 0}
 .ax-book-list button{flex:0 0 auto;min-width:44px;padding:6px 10px}
@@ -789,3 +789,11 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-binding:after,.ax-jacket:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0005,#fff1 5%,transparent 10%,transparent 95%,#0002)}
 .ax-binding:after{background:linear-gradient(90deg,#0006,#fff1 20%,#0001 80%,#0005)}
 @media(prefers-reduced-motion:reduce){.ax-book,.ax-volume{transition:none}}
+
+#scroll:has(>.ps-ax-vinyl,>.ps-ax-bookshelf)>.ps-ax-extent{height:calc(84px + env(safe-area-inset-bottom,0px))}
+@media(max-width:819px){
+ #sb:has(.ax-inspector)>.lbl:first-child,#sb:has(.ax-inspector)>.ps-ax-mode small{display:none}
+ #sb:has(.ax-inspector)>.ps-ax-mode button{padding:9px;min-height:42px;text-align:center}
+ #sb .ax-inspector{margin-top:8px}
+ #sb .ax-inspector>.fr:first-child{margin:0 0 8px}
+}

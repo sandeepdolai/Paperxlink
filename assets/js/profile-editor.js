@@ -277,11 +277,12 @@ function axObjectPanel(item,range){
  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${title}" data-ax-art="${key}"></label>
  ${src?`<button type="button" data-ax-clear="${key}" aria-label="Remove ${title.toLowerCase()}">×</button>`:''}</div>`;
  const options=(key,title)=>`<div class="lbl">${title}</div><div class="ax-object-options" role="group" aria-label="${title}">${PaperStishProject.vinylOptions[key].map(([value,label])=>`<button type="button" data-ax-choice="${key}" data-value="${value}" aria-pressed="${item[key]===value}">${label}</button>`).join('')}</div>`;
+ const tip='<p class="sub">Drag to move. Resize with the blue corner. '+(item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine in Preview to open a book.')+'</p>';
  let body='';
  if(item.kind==='vinyl'){
   body=`<div class="ax-art-grid">${upload('thumb','Cover',item.thumb)}${upload('diskArt','Disk image',item.diskArt)}</div>
    <p class="sub">${item.diskMode==='black'?'Black vinyl hides the disk artwork.':item.diskArt?'The disk has its own artwork.':'The disk uses the cover until you add a disk image.'}</p>
-   ${options('sleeveShape','Cover shape')}${options('diskMode','Disk artwork')}${options('spinSpeed','Spin speed')}
+   ${options('sleeveShape','Cover shape')}${options('diskMode','Disk artwork')}${options('spinSpeed','Spin speed')}${tip}
    ${field('title','Song title',item.title,'Optional')}${field('sub','Artist',item.sub,'Optional')}${field('url','Music link',item.url,'https://')}`;
  }else{
   const books=axBooks(item),i=axBookIndex(item),book=books[i]||axBook();
@@ -291,11 +292,10 @@ function axObjectPanel(item,range){
    <div class="fr"><span>Binding color</span><input type="color" aria-label="Binding color" data-ax-field="binding" value="${axColor(book.color,'#9b372d')}"></div>
    ${sld('Thickness','data-ax-field="depth"',book.depth,6,15,'%')}
    <div class="ps-ax-actions"><button type="button" class="btng" data-ax-book="left" ${!i?'disabled':''}>Move left</button><button type="button" class="btng" data-ax-book="right" ${i>=books.length-1?'disabled':''}>Move right</button><button type="button" class="btng" data-ax-book="remove" ${books.length<=1?'disabled':''}>Remove book</button></div>
-   ${field('title','Shelf title',item.title,'Optional')}`;
+   ${field('title','Shelf title',item.title,'Optional')}${tip}`;
  }
  return `<div class="ax-inspector">
   <div class="fr"><strong>${axObjects[item.kind]}</strong><button type="button" class="btng" data-ax-op="library">Objects</button></div>
-  <p class="sub">Drag to move. Use the blue corner to resize. ${item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine in Preview to open that book.'}</p>
   ${body}<div class="fr"><span>Text color</span><input type="color" aria-label="Text color" data-ax-field="color" value="${axColor(item.color,'#ffffff')}"></div>
   ${range('w','Width','%')}</div>`;
 }
@@ -368,17 +368,38 @@ function axSelect(id){
   if(axIsObject(axItem(id)))$('sb').scrollTop=0;
  }
 }
+// Start in the first clear space at or below the visible part of the canvas.
+function axObjectStart(sc,w,kind){
+ const frame=sc.getBoundingClientRect(),width=Math.max(1,sc.clientWidth),scale=frame.width/width||1;
+ const height=width*w/100*(kind==='vinyl'?.6:.67),gap=28;
+ let y=sc.scrollTop+gap;
+ const occupied=[...axTargets(),...sc.querySelectorAll('.addrow,.pls')].map(el=>el.getBoundingClientRect()).filter(r=>r.height&&r.width).sort((a,b)=>a.top-b.top);
+ for(const rect of occupied){
+  const top=(rect.top-frame.top)/scale+sc.scrollTop;
+  if(top>=y+height+gap)break;
+  y=Math.max(y,top+rect.height/scale+gap);
+ }
+ return axNumber('y',Math.ceil(y/width*100));
+}
+function axRevealObject(sc,id){
+ const el=axTargets().find(row=>row.dataset.axId===id);
+ if(!el)return;
+ const frame=sc.getBoundingClientRect(),rect=el.getBoundingClientRect(),sheet=$('sheet').getBoundingClientRect();
+ const bottom=sheet.right>frame.left&&sheet.left<frame.right?Math.min(frame.bottom,sheet.top):frame.bottom;
+ const delta=Math.min(rect.top-frame.top-28,rect.bottom-bottom+28);
+ if(delta>0)sc.scrollTop+=delta*sc.clientWidth/Math.max(1,frame.width);
+}
 function axAdd(kind,src=''){
  if((!Object.hasOwn(axObjects,kind)&&!['text','shape','button','image'].includes(kind))||axItems().length>=150){toast('Element limit reached.');return}
  const sc=$('scroll'),width=Math.max(sc.clientWidth,1);
  const id='ax:'+crypto.randomUUID(),item={id,kind,label:({text:'Text',shape:'Shape',button:'Button',image:'Image'})[kind],text:kind==='text'?'Your text':kind==='button'?'Explore':'',url:'',x:10,y:Math.round((sc.scrollTop+60)/width*100),w:80,h:kind==='image'?40:kind==='shape'?25:12,s:100,r:0,opacity:100,z:10,color:'#ffffff',fill:['text','image'].includes(kind)?'':'#333333',radius:kind==='button'?12:0,fontSize:kind==='text'?28:18};
  if(axIsObject(item)){
   const w=kind==='vinyl'?68:84;
-  Object.assign(item,{label:axObjects[kind],title:'',x:(100-w)/2,y:Math.round((sc.scrollTop+28)/width*100),w,h:3,fill:'',z:Math.min(100,1+Math.max(9,...axItems().map(t=>axNumber('z',t.z))))});
+  Object.assign(item,{label:axObjects[kind],title:'',x:(100-w)/2,y:axObjectStart(sc,w,kind),w,h:3,fill:'',z:Math.min(100,1+Math.max(9,...axItems().map(t=>axNumber('z',t.z))))});
   if(kind==='vinyl')Object.assign(item,PaperStishProject.musicFields({musicStyle:'vinyl'}));
   else Object.assign(item,{books:[axBook()],activeBook:0});
  }
- if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();if(axIsObject(item))$('sb').scrollTop=0;
+ if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();if(axIsObject(item)){$('sb').scrollTop=0;axRevealObject(sc,id)}
 }
 function axSetMode(enabled){
  if(axActive()===enabled)return;

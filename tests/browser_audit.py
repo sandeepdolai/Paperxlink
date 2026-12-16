@@ -611,6 +611,11 @@ def check_objects(page, base, out):
     vinyl=f('#scroll .ps-ax-vinyl')
     expect(vinyl).to_have_count(1)
     expect(f('#scroll .blk .ps-record')).to_have_count(0)
+    rect=vinyl.bounding_box()
+    name=f('#scroll .nm').bounding_box()
+    assert rect['y']>=name['y']+name['height'], 'New disk overlaps profile header'
+    if width<820:
+        assert rect['y']+rect['height']<f('#sheet').bounding_box()['y'], 'Disk behind settings'
     def art(key,name):
         f('[data-ax-art='+key+']').set_input_files(ROOT/'assets/images'/name)
         expect(f('[data-ax-clear='+key+']')).to_be_visible()
