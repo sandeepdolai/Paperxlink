@@ -826,3 +826,79 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
  #deleteSelected:not([hidden])~.edit #save .compact-check{display:block;width:23px;height:23px}
  #deleteSelected:not([hidden])~.view .enh{padding:0 7px;gap:3px;font-size:13px}
 }
+
+/* Favorite Books. Existing public snapshots keep the original .ax-shelf layout. */
+.ax-shelf-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ax-shelf-tools>*{position:relative;display:grid;place-items:center;flex:1 1 135px;padding:8px 10px;border:1px solid var(--edge);background:var(--s2);color:white;border-radius:24px;font-size:13px;min-height:44px;text-align:center;cursor:pointer}
+.ax-import-book input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ax-import-book:focus-within{outline:2px solid var(--ps-focus)}
+.ax-art-picker:has([data-ax-art=cover]) label img{width:30px;border-radius:3px}
+.ax-art-picker:has([data-ax-art=spine]) label img{width:12px;border-radius:2px}
+.ax-shelf-3d{--cover:36.72cqw;--turn:.62s cubic-bezier(.22,1,.36,1);gap:1cqw;font-family:var(--ps-font-ui)}
+.ax-shelf-3d .ax-shelf-name{font:400 4.45cqw/1.25 Didot,'Bodoni MT',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;gap:4cqw;padding:0 3cqw}
+.ax-shelf-3d .ax-shelf-name:before,.ax-shelf-3d .ax-shelf-name:after{background:linear-gradient(to right,transparent,currentColor);opacity:.42}
+.ax-shelf-3d .ax-shelf-name:after{transform:scaleX(-1)}
+.ax-shelf-3d .ax-volumes{justify-content:flex-start;border:0;gap:2.3cqw;padding:5cqw 2cqw 8cqw;scrollbar-width:none;overscroll-behavior-inline:contain}
+.ax-shelf-3d .ax-volumes::-webkit-scrollbar{display:none}
+.ax-shelf-3d .ax-book:first-child{margin-inline-start:auto}
+.ax-shelf-3d .ax-book:last-child{margin-inline-end:auto}
+.ax-shelf-3d .ax-book{height:51cqw;perspective:275cqw;perspective-origin:center;transition:flex-basis var(--turn)}
+.ax-shelf-3d .ax-book:has(:checked){flex-basis:calc(var(--cover) + var(--depth)*.28 + 1cqw)}
+.ax-shelf-3d .ax-book::after{content:"";position:absolute;left:3%;right:3%;bottom:-4cqw;height:5cqw;background:radial-gradient(ellipse,#9993,transparent 70%);pointer-events:none}
+.ax-shelf-3d .ax-volume{left:0;width:var(--depth);transform:rotateY(0);transition:transform var(--turn)}
+.ax-shelf-3d .ax-book-choice:checked+.ax-volume{left:0;transform:translate3d(.5cqw,0,3cqw) rotateY(-80deg)}
+.ax-shelf-3d .ax-book-choice:focus-visible+.ax-volume :is(.ax-binding,.ax-jacket){outline:none}
+.ax-shelf-3d .ax-book:has(:focus-visible){outline:2px solid currentColor;outline-offset:3px}
+.ax-shelf-3d .ax-binding{inset:0;transform:none;border-radius:.5cqw .25cqw .25cqw .5cqw;box-shadow:inset .5cqw 0 .8cqw #fff2,inset -.75cqw 0 1.5cqw #0005,inset 0 .25cqw .5cqw #fff2,inset 0 -.5cqw 1cqw #0004}
+.ax-shelf-3d .ax-binding b{align-self:start;margin-top:3.8cqw;max-height:43.4cqw;font:500 min(3.05cqw,calc(var(--depth)*.5))/1 var(--ps-font-ui);letter-spacing:.03em}
+.ax-shelf-3d .ax-binding:after{background:linear-gradient(90deg,#fff2,#fff0 18%,#0000 68%,#0003 92%,#0005)}
+.ax-shelf-3d .ax-jacket{left:var(--depth);right:auto;width:var(--cover);transform-origin:left center;transform:rotateY(90deg);box-shadow:inset 0 1px 1px #fff3,0 2cqw 4cqw #0005;display:grid}
+.ax-shelf-3d .ax-jacket:after{z-index:5;background:linear-gradient(90deg,#0005,#fff3 2.2%,#0003 4.4%,#fff2 6.5%,transparent 14%,#fff1 55%,#0001),linear-gradient(#fff1,transparent 12%,transparent 88%,#0002)}
+.ax-shelf-3d .ax-jacket>b{font-size:4.3cqw;max-height:45cqw;overflow:hidden}
+.ax-page-top,.ax-page-edge,.ax-back-cover{position:absolute;display:block;pointer-events:none;backface-visibility:hidden}
+.ax-page-edge{left:.35cqw;top:.75cqw;width:calc(var(--depth) - .7cqw);height:calc(100% - 1.5cqw);transform:translateZ(calc(.5cqw - var(--cover))) rotateY(180deg);background:repeating-linear-gradient(90deg,#ece9e1 0 .5cqw,#d7d3c8 .5cqw .8cqw)}
+.ax-page-top{top:.5cqw;left:.35cqw;width:calc(var(--depth) - .7cqw);height:calc(var(--cover) - 1cqw);transform-origin:top center;transform:rotateX(-90deg);background:linear-gradient(90deg,#d8d4ca,#efece4,#d2cec4)}
+.ax-back-cover{top:0;left:0;height:100%;width:var(--cover);transform-origin:left center;transform:translateZ(calc(-1 * var(--cover))) rotateY(-90deg);background:var(--book-color);filter:brightness(.75)}
+#scroll.ps-ax-editing .ax-shelf-3d .ax-book-choice{pointer-events:auto;cursor:grab}
+@media(hover:hover){.ax-shelf-3d .ax-book:hover .ax-book-choice:not(:checked)+.ax-volume{transform:translate3d(0,-1.5cqw,2.5cqw) rotateY(-8deg)}}
+@media(prefers-reduced-motion:reduce){
+ .ax-shelf-3d :is(.ax-book,.ax-volume){transition:none}
+ .ax-shelf-3d .ax-book:hover .ax-book-choice:not(:checked)+.ax-volume{transform:none}
+}
+.ax-shelf-3d .built-cover{font:500 2.6cqw/1.15 var(--ps-font-ui);text-align:left;letter-spacing:normal;overflow-wrap:normal}
+.ax-shelf-3d .built-cover :is(.ax-h2,.ax-h3){display:block}
+
+.ax-shelf-3d .built-cover{position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: flex; flex-direction: column; overflow: hidden;}
+.ax-shelf-3d .cov-grid{background: #c84b31; color: #151412; padding: 20% 10% 10%; justify-content: space-between;}
+.ax-shelf-3d .cov-grid .line-top{border-top: 0.249cqw solid rgba(20, 18, 16, 0.25); padding-top: 10%;}
+.ax-shelf-3d .cov-grid .ax-h2{font-size: 3.483cqw; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 18%;}
+.ax-shelf-3d .cov-grid .ax-h3{font-size: 3.234cqw; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;}
+.ax-shelf-3d .cov-grid .meta{font-size: 1.741cqw; opacity: 0.72; line-height: 1.4;}
+.ax-shelf-3d .cov-kinfolk{background: #f5f3ee; color: #1b1a18; padding: 12% 10% 9%; align-items: center; text-align: center; justify-content: space-between;}
+.ax-shelf-3d .cov-kinfolk .k-the{font-family: Georgia, serif; font-size: 1.741cqw; letter-spacing: 0.28em; opacity: 0.7;}
+.ax-shelf-3d .cov-kinfolk .k-title{font-family: "Didot", "Bodoni MT", Georgia, serif; font-size: 4.478cqw; letter-spacing: 0.16em; font-weight: 400; margin: 0.746cqw 0;}
+.ax-shelf-3d .cov-kinfolk .k-sub{font-size: 1.741cqw; letter-spacing: 0.26em; opacity: 0.72;}
+.ax-shelf-3d .cov-kinfolk .k-art{width: 58%; flex: 1; display: flex; align-items: center; justify-content: center;}
+.ax-shelf-3d .cov-kinfolk .k-foot{font-family: Georgia, serif; font-size: 1.617cqw; letter-spacing: 0.18em; opacity: 0.6; text-transform: uppercase;}
+.ax-shelf-3d .cov-jony{background: linear-gradient(135deg, #252527 0%, #141416 65%, #0d0d0f 100%); color: #f3f3f1; position: relative; padding: 16% 10% 10% 42%; justify-content: center; gap: 1.99cqw;}
+.ax-shelf-3d .cov-jony .j-portrait{position: absolute; left: 0; top: 0; bottom: 0; width: 44%; background: radial-gradient(ellipse 68% 36% at 15% 42%, rgba(235, 235, 235, 0.86) 0%, rgba(160, 160, 165, 0.48) 54%, rgba(20, 20, 22, 0) 76%), radial-gradient(ellipse 90% 42% at 12% 96%, rgba(245, 245, 245, 0.92) 0%, rgba(220, 220, 224, 0.55) 60%, rgba(20, 20, 22, 0) 80%); opacity: 0.9;}
+.ax-shelf-3d .cov-jony .j-bestseller{font-size: 1.617cqw; opacity: 0.72; letter-spacing: 0.02em;}
+.ax-shelf-3d .cov-jony .j-name{font-size: 2.985cqw; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;}
+.ax-shelf-3d .cov-jony .j-desc{font-size: 2.239cqw; font-weight: 400; line-height: 1.25; opacity: 0.92;}
+.ax-shelf-3d .cov-jony .j-author{font-size: 1.866cqw; opacity: 0.66; margin-top: 1.493cqw;}
+.ax-shelf-3d .cov-icon{background: #fafafa; color: #161618; padding: 13% 12% 10%; align-items: center; justify-content: space-between; text-align: center;}
+.ax-shelf-3d .cov-icon .squircle{width: 82%; aspect-ratio: 1 / 1; border-radius: 24%; background: radial-gradient(circle at 26% 24%, #b59dff 0%, transparent 56%), radial-gradient(circle at 78% 28%, #8be8ff 0%, transparent 56%), radial-gradient(circle at 74% 78%, #ffe1a8 0%, transparent 58%), radial-gradient(circle at 28% 76%, #ff9ec7 0%, transparent 58%), linear-gradient(135deg, #c6b6ff, #9be7ff); box-shadow: 0 3.483cqw 6.468cqw rgba(90, 95, 130, 0.22), inset 0 0.498cqw 0.746cqw rgba(255, 255, 255, 0.8);}
+.ax-shelf-3d .cov-icon .i-the{font-style: italic; font-size: 2.115cqw; font-weight: 600; opacity: 0.8;}
+.ax-shelf-3d .cov-icon .i-title{font-size: 2.737cqw; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;}
+.ax-shelf-3d .cov-icon .i-author{font-size: 1.741cqw; opacity: 0.55; margin-top: 0.746cqw;}
+.ax-shelf-3d .cov-ux{background: #232225; color: #eceae6; padding: 13% 11% 10%; justify-content: space-between;}
+.ax-shelf-3d .cov-ux .ux-title{font-size: 2.737cqw; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em;}
+.ax-shelf-3d .cov-ux .ux-grid{display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.99cqw; margin: 12% 0; opacity: 0.42;}
+.ax-shelf-3d .cov-ux .ux-box{aspect-ratio: 1.15 / 1; border: 0.249cqw solid rgba(255, 255, 255, 0.45); border-radius: 0.746cqw; padding: 1.244cqw; display: flex; flex-direction: column; gap: 0.746cqw;}
+.ax-shelf-3d .cov-ux .ux-bar{height: 0.498cqw; background: rgba(255, 255, 255, 0.55); width: 65%;}
+.ax-shelf-3d .cov-ux .ux-bar.short{width: 38%;}
+.ax-shelf-3d .cov-ux .ux-foot{font-size: 1.617cqw; opacity: 0.48;}
+.ax-shelf-3d .cov-howto{background: #f4f4f2; color: #111111; padding: 13% 10% 11%; justify-content: flex-start; gap: 6%;}
+.ax-shelf-3d .cov-howto .h-big{font-size: 6.468cqw; font-weight: 800; letter-spacing: -0.055em; line-height: 0.9;}
+.ax-shelf-3d .cov-howto .h-copy{font-size: 1.741cqw; line-height: 1.38; font-weight: 500; color: rgba(17, 17, 17, 0.86);}
+.ax-shelf-3d .cov-howto .h-author{font-size: 1.99cqw; font-weight: 700; margin-top: 0.498cqw;}

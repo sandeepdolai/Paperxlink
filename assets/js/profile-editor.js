@@ -256,28 +256,140 @@ function axLibrary(){
   <button type="button" data-ax-add="bookshelf"><span class="ax-mini-books" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Bookshelf</span><i aria-hidden="true">+</i></button>
  </div>`;
 }
+// Optional illustrations from Favorite Books. Only their keys are saved.
+const axBookExamples=[
+ {"template": "grid", "title": "Grid Systems", "color": "#a93e2b", "art": "<span class=\"built-cover cov-grid\"><span class=\"line-top\"><strong class=\"ax-h2\">Grid systems</strong><strong class=\"ax-h3\">Raster systeme</strong></span><span class=\"meta\">Josef M&uuml;ller-Brockmann<br />in graphic design</span></span>"},
+ {"template": "kinfolk", "title": "Kinfolk Entrepreneur", "color": "#b8b4ab", "art": "<span class=\"built-cover cov-kinfolk\"><span><span class=\"k-the\">THE</span><span class=\"k-title\">KINFOLK</span><span class=\"k-sub\">ENTREPRENEUR</span></span><span class=\"k-art\"><svg viewBox=\"0 0 80 120\" width=\"74%\" height=\"74%\" aria-hidden=\"true\"><circle cx=\"42\" cy=\"24\" r=\"7\" fill=\"#232220\" /><path d=\"M36 35 L48 35 L52 68 L34 68 Z\" fill=\"#232220\" /><path d=\"M36 37 L24 58 L28 60 L37 44\" fill=\"#232220\" /><path d=\"M47 37 L57 56 L53 59 L45 45\" fill=\"#232220\" /><path d=\"M36 67 L25 104 L31 105 L41 72\" fill=\"#232220\" /><path d=\"M44 67 L58 98 L52 101 L41 72\" fill=\"#232220\" /><ellipse cx=\"42\" cy=\"108\" rx=\"22\" ry=\"3.5\" fill=\"rgba(0,0,0,0.12)\" /></svg></span><span class=\"k-foot\">IDEAS FOR MEANINGFUL WORK</span></span>"},
+ {"template": "jony", "title": "Genius Behind Apple", "color": "#242426", "art": "<span class=\"built-cover cov-jony\"><span class=\"j-portrait\" aria-hidden=\"true\"></span><span class=\"j-bestseller\">New York Times Bestseller</span><span class=\"j-name\">Jony Ive</span><span class=\"j-desc\">The Genius Behind Apple's Greatest Products</span><span class=\"j-author\">Leander Kahney</span></span>"},
+ {"template": "iconbook", "title": "App Icon Book", "color": "#c6c7ca", "art": "<span class=\"built-cover cov-icon\"><span class=\"squircle\"></span><span><span class=\"i-the\">The iOS</span><span class=\"i-title\">APP ICON BOOK</span><span class=\"i-author\">Michael Flarup</span></span></span>"},
+ {"template": "ux", "title": "Principles of UX", "color": "#1d1c1f", "art": "<span class=\"built-cover cov-ux\"><span class=\"ux-title\">Universal<br />Principles<br />of UX</span><span class=\"ux-grid\" aria-hidden=\"true\"><span class=\"ux-box\"><span class=\"ux-bar\"></span><span class=\"ux-bar short\"></span></span><span class=\"ux-box\"><span class=\"ux-bar short\"></span><span class=\"ux-bar\"></span></span><span class=\"ux-box\"><span class=\"ux-bar\"></span><span class=\"ux-bar\"></span></span><span class=\"ux-box\"><span class=\"ux-bar short\"></span><span class=\"ux-bar short\"></span></span></span><span class=\"ux-foot\">100 Timeless Strategies</span></span>"},
+ {"template": "howto", "title": "How To", "color": "#b9b8b4", "art": "<span class=\"built-cover cov-howto\"><span class=\"h-big\">How<br />to</span><span class=\"h-copy\">use graphic design to sell things, explain things, make things look better, make people laugh, make people cry, and (every once in a while) change the world</span><span class=\"h-author\">Michael Bierut</span></span>"}
+];
+// The public document uses native radio controls and CSS for all book turns.
+let axAudio;
+function axTurnSound(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
+  const ctx=axAudio??=new Audio();
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+  const now=ctx.currentTime,duration=.09,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*duration),ctx.sampleRate);
+  const wave=buffer.getChannelData(0);
+  for(let i=0;i<wave.length;i++)wave[i]=(Math.random()*2-1)*Math.sin(i/wave.length*Math.PI)*.16;
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  source.buffer=buffer;filter.type='lowpass';
+  filter.frequency.setValueAtTime(920,now);filter.frequency.exponentialRampToValueAtTime(340,now+duration);
+  gain.gain.setValueAtTime(.18,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+  source.connect(filter).connect(gain).connect(ctx.destination);source.start();
+ }catch{/* A browser can disable audio. The shelf still works. */}
+}
+const axBookReads=new WeakMap();
+function axBookFileTitle(name){
+ return name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,100);
+}
+async function axSpineColor(src){
+ const image=new Image();image.src=src;await image.decode();
+ const canvas=document.createElement('canvas');canvas.width=24;canvas.height=36;
+ const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,24,36);
+ const pixels=ctx.getImageData(0,4,5,28).data,channels=[0,0,0];
+ let weight=0;
+ for(let i=0;i<pixels.length;i+=4){
+  const alpha=pixels[i+3];weight+=alpha;
+  for(let c=0;c<3;c++)channels[c]+=pixels[i+c]*alpha;
+ }
+ return weight?'#'+channels.map(v=>Math.round(v/weight).toString(16).padStart(2,'0')).join(''):'#262628';
+}
+function axBookUpload(item,key,file){
+ const add=key==='newBook',book=add?axBook():axArtwork(item,key);
+ if(!book)return;
+ const field=add?'cover':key,reads=axBookReads.get(book)||{},request=Symbol();
+ reads[field]=request;axBookReads.set(book,reads);
+ const fresh=()=>axItem(item.id)===item&&reads[field]===request&&(add||item.books.includes(book));
+ readOriginalImage(file,async src=>{
+  if(!fresh()||!axImageSource(src))return;
+  pendingMediaReads++;
+  try{
+   let color;
+   if(field==='cover')color=await axSpineColor(src);
+   else{const image=new Image();image.src=src;await image.decode()}
+   if(!fresh())return;
+   clearTimeout(ht);pushHist();
+   book[field]=src;
+   if(field==='cover'){
+    if(!book.title&&!book.template)book.title=axBookFileTitle(file.name);
+    if(!book.manualColor)book.color=color;
+    book.sampledColor=color;
+    delete book.template;
+   }
+   if(add){item.books.push(book);item.activeBook=item.books.length-1;axTurnSound()}
+   refresh();pushHist();
+  }catch{toast('Could not load the book image. Try a different file.')}
+  finally{pendingMediaReads--}
+ });
+}
 function axShelf(item){
- const face=(src,alt,content)=>axImageSource(src)?`<img src="${src}" alt="${esc(alt)}" draggable="false">`:content;
  const selected=axBookIndex(item);
- return `<div class="ax-shelf">${item.title?`<div class="ax-shelf-name">${esc(item.title)}</div>`:''}
- <div class="ax-volumes">${axBooks(item).map((book,i)=>{
+ const face=(src,content)=>axImageSource(src)?`<img src="${src}" alt="" draggable="false">`:content;
+ return `<div class="ax-shelf ax-shelf-3d">${item.title?`<div class="ax-shelf-name">${esc(item.title)}</div>`:''}
+ <div class="ax-volumes" role="radiogroup" aria-label="${esc(item.title||'Bookshelf')}">${axBooks(item).map((book,i)=>{
   const title=esc(book.title||'Book '+(i+1)),color=axColor(book.color,'#9b372d');
   const depth=Math.min(15,Math.max(6,Number(book.depth)||8));
-  const ink=(parseInt(color.slice(1,3),16)*299+parseInt(color.slice(3,5),16)*587+parseInt(color.slice(5),16)*114)>145000?'#151515':'#fff';
+  const ink=(parseInt(color.slice(1,3),16)*299+parseInt(color.slice(3,5),16)*587+parseInt(color.slice(5),16)*114)>142000?'#181816':'#f4f4f0';
+  const example=axBookExamples.find(x=>x.template===book.template&&x.title===book.title);
   return `<label class="ax-book" style="--book-color:${color};--book-ink:${ink};--depth:${depth}cqw">
-   <input class="ax-book-choice" type="radio" name="ps-shelf-${item.id.slice(3)}" aria-label="${title}" ${selected===i?'checked':''}>
-   <span class="ax-volume"><span class="ax-binding">${face(book.spine,'',`<b>${title}</b>`)}</span>
-   <span class="ax-jacket">${face(book.cover,book.title||'',`<b>${title}</b>`)}</span></span>
+   <input class="ax-book-choice" type="radio" name="ps-shelf-${item.id.slice(3)}" aria-label="${title}" ${i===selected?'checked':''}>
+   <span class="ax-volume" aria-hidden="true">
+    <span class="ax-binding">${face(book.spine,`<b>${title}</b>`)}</span>
+    <span class="ax-jacket">${face(book.cover,example?example.art:`<b>${title}</b>`)}</span>
+    <span class="ax-page-edge"></span><span class="ax-page-top"></span><span class="ax-back-cover"></span>
+   </span>
   </label>`;
  }).join('')}</div></div>`;
 }
+function axSelectBook(item,index){
+ if(!item.books[index]||index===item.activeBook)return;
+ item.activeBook=index;axTurnSound();save();
+ const el=axTargets().find(row=>row.dataset.axId===item.id);
+ const input=el?.querySelectorAll('.ax-book-choice')[index];
+ if(input){input.checked=true;axShowBook(input)}
+ const scroll=$('sb').scrollTop;
+ openSheet('layout',true);$('sb').scrollTop=scroll;
+}
+function axShowBook(pick){
+ const slot=pick.parentElement,row=slot.parentElement;
+ const center=()=>{if(pick.checked&&pick.isConnected)row.scrollLeft=slot.offsetLeft-(row.clientWidth-slot.offsetWidth)/2};
+ center();
+ slot.addEventListener('transitionend',center,{once:true});
+}
+function axBookAction(item,action){
+ const books=item.books,i=axBookIndex(item),book=books[i];
+ if(/^\d+$/.test(action))return axSelectBook(item,Number(action));
+ clearTimeout(ht);pushHist();
+ let next=i;
+ if(action==='add'){books.push(axBook());next=books.length-1}
+ else if(action==='examples'){
+  if(books.length===1&&!book.title&&!book.cover&&!book.spine&&!book.manualColor&&!book.template&&book.depth===8)books.pop();
+  next=books.length;
+  books.push(...axBookExamples.map(({title,color,template})=>({...axBook(),title,color,template})));
+ }
+ else if(action==='match'&&book.sampledColor){book.color=book.sampledColor;book.manualColor=false}
+ else if(action==='remove'&&books.length>1){books.splice(i,1);next=Math.min(i,books.length-1)}
+ else if(action==='left'||action==='right'){
+  next=i+(action==='left'?-1:1);if(!books[next])return;
+  [books[i],books[next]]=[books[next],books[i]];
+ }else return;
+ if(next!==i)axTurnSound();
+ item.activeBook=next;refresh();pushHist();
+}
+
 function axObjectPanel(item,range){
  const field=(key,label,value,placeholder='')=>`<label class="ax-obj-field">${label}<input type="${key==='url'?'url':'text'}" class="field" data-ax-field="${key}" value="${esc(value||'')}" maxlength="${key==='url'?2048:100}" placeholder="${esc(placeholder)}"></label>`;
  const upload=(key,title,src)=>`<div class="ax-art-picker"><label>${axImageSource(src)?`<img src="${src}" alt="">`:'<span aria-hidden="true">+</span>'}<b>${title}</b>
  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${title}" data-ax-art="${key}"></label>
  ${src?`<button type="button" data-ax-clear="${key}" aria-label="Remove ${title.toLowerCase()}">×</button>`:''}</div>`;
  const options=(key,title)=>`<div class="lbl">${title}</div><div class="ax-object-options" role="group" aria-label="${title}">${PaperStishProject.vinylOptions[key].map(([value,label])=>`<button type="button" data-ax-choice="${key}" data-value="${value}" aria-pressed="${item[key]===value}">${label}</button>`).join('')}</div>`;
- const tip='<p class="sub">Drag to move. Resize with the blue corner. '+(item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine in Preview to open a book.')+'</p>';
+ const tip='<p class="sub">Drag to move. Resize with the blue corner. '+(item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine to turn a book. The sound plays in the editor and Preview only.')+'</p>';
  let body='';
  if(item.kind==='vinyl'){
   body=`<div class="ax-art-grid">${upload('thumb','Cover',item.thumb)}${upload('diskArt','Disk image',item.diskArt)}</div>
@@ -287,9 +399,13 @@ function axObjectPanel(item,range){
  }else{
   const books=axBooks(item),i=axBookIndex(item),book=books[i]||axBook();
   body=`<div class="ax-book-list">${books.map((b,j)=>`<button type="button" data-ax-book="${j}" aria-pressed="${i===j}" aria-label="Edit book ${j+1}">${j+1}</button>`).join('')}<button type="button" data-ax-book="add">+ Add book</button></div>
+   <div class="ax-shelf-tools">
+    <label class="ax-import-book">+ Add book with cover<input type="file" data-ax-art="newBook" aria-label="Add book with cover" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+    ${books.some(b=>b.template)?'':'<button type="button" data-ax-book="examples">Add 6 example books</button>'}
+   </div>
    <div class="ax-art-grid">${upload('cover','Front cover',book.cover)}${upload('spine','Spine',book.spine)}</div>
    ${field('bookTitle','Book title',book.title,'Book '+(i+1))}
-   <div class="fr"><span>Binding color</span><input type="color" aria-label="Binding color" data-ax-field="binding" value="${axColor(book.color,'#9b372d')}"></div>
+   <div class="fr"><span>Binding color</span>${book.sampledColor?'<button type="button" class="btng" data-ax-book="match">Match cover</button>':''}<input type="color" aria-label="Binding color" data-ax-field="binding" value="${axColor(book.color,'#9b372d')}"></div>
    ${sld('Thickness','data-ax-field="depth"',book.depth,6,15,'%')}
    <div class="ps-ax-actions"><button type="button" class="btng" data-ax-book="left" ${!i?'disabled':''}>Move left</button><button type="button" class="btng" data-ax-book="right" ${i>=books.length-1?'disabled':''}>Move right</button><button type="button" class="btng" data-ax-book="remove" ${books.length<=1?'disabled':''}>Remove book</button></div>
    ${field('title','Shelf title',item.title,'Optional')}${tip}`;
@@ -298,18 +414,6 @@ function axObjectPanel(item,range){
   <div class="fr"><strong>${axObjects[item.kind]}</strong><button type="button" class="btng" data-ax-op="library">Objects</button></div>
   ${body}<div class="fr"><span>Text color</span><input type="color" aria-label="Text color" data-ax-field="color" value="${axColor(item.color,'#ffffff')}"></div>
   ${range('w','Width','%')}</div>`;
-}
-function axBookAction(item,action){
- const books=item.books,i=axBookIndex(item);
- let next=i;
- if(action==='add'){books.push(axBook());next=books.length-1}
- else if(action==='remove'&&books.length>1){books.splice(i,1);next=Math.min(i,books.length-1)}
- else if(action==='left'||action==='right'){
-  next=i+(action==='left'?-1:1);if(!books[next])return;
-  [books[i],books[next]]=[books[next],books[i]];
- }else if(books[Number(action)])next=Number(action);
- else return;
- item.activeBook=next;refresh();
 }
 function axArtwork(item,key){
  if(item?.kind==='vinyl'&&['thumb','diskArt'].includes(key))return item;
@@ -337,8 +441,8 @@ function axRender(){
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
   sc.append(el);axApply(el,item,true);
   if(item.kind==='bookshelf'){
-   const pick=el.querySelector('.ax-book-choice:checked'),row=el.querySelector('.ax-volumes');
-   if(pick&&row)row.scrollLeft=pick.parentElement.offsetLeft-(row.clientWidth-pick.parentElement.offsetWidth)/2;
+   const pick=el.querySelector('.ax-book-choice:checked');
+   if(pick)axShowBook(pick);
   }
  }
  const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');
@@ -397,7 +501,7 @@ function axAdd(kind,src=''){
   const w=kind==='vinyl'?68:84;
   Object.assign(item,{label:axObjects[kind],title:'',x:(100-w)/2,y:axObjectStart(sc,w,kind),w,h:3,fill:'',z:Math.min(100,1+Math.max(9,...axItems().map(t=>axNumber('z',t.z))))});
   if(kind==='vinyl')Object.assign(item,PaperStishProject.musicFields({musicStyle:'vinyl'}));
-  else Object.assign(item,{books:[axBook()],activeBook:0});
+  else Object.assign(item,{title:'Favorite Books',books:[axBook()],activeBook:0});
  }
  if(kind==='image'){if(!axImageSource(src))return;item.src=src;item.alt=''}S.alexandrite.items=axItems().concat(item);axSelected=id;refresh();if(axIsObject(item)){$('sb').scrollTop=0;axRevealObject(sc,id)}
 }
@@ -485,6 +589,7 @@ function axBind(){
   const key=e.target.dataset.axArt;if(!key||!axEdit())return;
   const file=e.target.files[0],item=axItem(axSelected),target=axArtwork(item,key);
   e.target.value='';
+  if(file&&item?.kind==='bookshelf'&&['newBook','cover','spine'].includes(key))return axBookUpload(item,key,file);
   if(!file||!target)return;
   readOriginalImage(file,src=>{
    if(axItem(item.id)!==item||!axImageSource(src))return;
@@ -499,7 +604,11 @@ function axBind(){
    const item=axItem(axSelected),{axChoice:key,value,axClear,axBook}=obj.dataset;
    if(!axIsObject(item))return;
    if(axBook&&item.kind==='bookshelf')return axBookAction(item,axBook);
-   if(axClear){const dest=axArtwork(item,axClear);if(dest)dest[axClear]=''}
+   if(axClear){const dest=axArtwork(item,axClear);if(dest){
+    const reads=axBookReads.get(dest);if(reads)delete reads[axClear];
+    dest[axClear]='';
+    if(axClear==='cover')delete dest.sampledColor;
+   }}
    else if(item.kind==='vinyl'&&Object.hasOwn(PaperStishProject.vinylOptions,key)&&PaperStishProject.vinylOptions[key].some(([v])=>v===value))item[key]=value;
    return refresh();
   }
@@ -533,7 +642,7 @@ function axBind(){
    else if(t.kind==='bookshelf'&&['bookTitle','binding','depth'].includes(field)){
     const book=axBooks(t)[axBookIndex(t)];if(!book)return;
     if(field==='bookTitle')book.title=f.value.slice(0,100);
-    if(field==='binding')book.color=axColor(f.value,'#9b372d');
+    if(field==='binding'){book.color=axColor(f.value,'#9b372d');book.manualColor=true}
     if(field==='depth'){book.depth=Number(f.value);rngUpd(f)}
    }
    else if(['text','url','alt'].includes(field))t[field]=f.value.slice(0,field==='text'?2000:field==='alt'?160:2048);
@@ -546,6 +655,7 @@ function axBind(){
  sc.addEventListener('pointerdown',e=>{
   if(!axEdit()||e.button!==0||!e.isPrimary)return;
   const el=e.target.closest('[data-ax-id]');if(!el)return;
+  const slot=e.target.closest('.ax-shelf-3d .ax-book');
   const id=el.dataset.axId;if(!axValidId(id))return;const resizing=!!e.target.closest('[data-ax-resize]');
   e.preventDefault();e.stopImmediatePropagation();axSelected=id;axMark();syncDelete();
   const initial=axClean(axResolved(axRecord(id)||{},axVariant)),sx=e.clientX,sy=e.clientY,scale=Math.max(sc.getBoundingClientRect().width,1),pointer=e.pointerId;
@@ -562,13 +672,27 @@ function axBind(){
    else if(resizing){if(axItem(id)){t.w=axNumber('w',Math.round(initial.w+dx/scale*100));t.h=axNumber('h',Math.round(initial.h+dy/scale*100))}else t.s=axNumber('s',Math.round(initial.s+dx/scale*150))}
    else{t.x=axNumber('x',Math.round((initial.x+dx/scale*100)/snap)*snap);t.y=axNumber('y',Math.round((initial.y+dy/scale*100)/snap)*snap)}axApply(el,axRecord(id),!!axItem(id));
   };
-  const end=ev=>{if(ev.pointerId!==pointer)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(moved){save();renderPage()}axSelect(id)};
+  const end=ev=>{if(ev.pointerId!==pointer)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(moved){save();renderPage()}
+   if(!moved&&slot&&ev.type==='pointerup'&&axItem(id)?.kind==='bookshelf'){
+    const i=Array.from(slot.parentElement.children).indexOf(slot);
+    if(i>=0&&i!==axBookIndex(axItem(id)))return axSelectBook(axItem(id),i);
+   }
+   axSelect(id)};
   el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  },true);
+ sc.addEventListener('change',e=>{
+  if(!e.target.matches('.ax-book-choice'))return;
+  if(preview){axTurnSound();axShowBook(e.target);return}
+  const item=axItem(e.target.closest('[data-ax-id]')?.dataset.axId);
+  if(axEdit()&&item?.kind==='bookshelf')axSelectBook(item,Array.from(e.target.parentElement.parentElement.children).indexOf(e.target.parentElement));
+ });
  sc.addEventListener('click',e=>{
   const el=e.target.closest('.ps-ax-element');
   if(!preview&&el&&axItem(el.dataset.axId)&&!axEdit()){
-   e.preventDefault();e.stopImmediatePropagation();axSelected=el.dataset.axId;openSheet('layout');return;
+   e.preventDefault();e.stopImmediatePropagation();axSelected=el.dataset.axId;openSheet('layout');
+   const slot=e.target.closest('.ax-book');
+   if(slot)axSelectBook(axItem(axSelected),Array.from(slot.parentElement.children).indexOf(slot));
+   return;
   }
   if(e.target===sc&&!preview){
    if(axEdit()&&axSelected)axSelect(null);

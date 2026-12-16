@@ -684,6 +684,7 @@ def main():
         page.locator('[data-ax-range=r]').fill('14')
         page.locator('[data-ax-op=library]').click()
         page.locator('[data-ax-add=bookshelf]').click()
+        page.locator('[data-ax-book=examples]').click()
         page.locator('[data-ax-field=bookTitle]').fill('Independent book')
         page.locator('[data-ax-art=cover]').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
         expect(page.locator('[data-ax-clear=cover]')).to_be_visible()
@@ -716,6 +717,8 @@ def main():
         assert 'Alexandrite authenticated publication' in snapshot['markup']
         assert 'ps-ax-vinyl' in snapshot['markup'] and 'Independent disk' in snapshot['markup']
         assert 'ps-ax-bookshelf' in snapshot['markup'] and 'Independent book' in snapshot['markup']
+        assert 'ax-shelf-3d' in snapshot['markup'] and 'ax-page-edge' in snapshot['markup']
+        assert 'cov-kinfolk' in snapshot['markup'] and 'data-ax-book=' not in snapshot['markup']
         assert 'ax-book-choice' in snapshot['markup'] and '--ax-base-rotate: 14deg' in snapshot['markup']
         assert 'ps-asset:' not in snapshot['markup']
         for kind in ('Image','Music','Product','Embed link'):

@@ -690,6 +690,81 @@ def check_delete_selection(page,base,out):
     return True
 
 
+def check_shelf(page,base,out):
+    page.goto(base+'/profile-editor.html')
+    f=page.locator
+    width=page.viewport_size['width']
+    if f('#coachx').is_visible():
+        f('#coachx').click()
+    f('#axShortcut').click()
+    f('[data-ax-add=bookshelf]').click()
+    row=f('#scroll .ax-shelf-3d')
+    inputs=row.locator('.ax-book-choice')
+    expect(inputs).to_have_count(1)
+    expect(row.locator('.built-cover')).to_have_count(0)
+    f('[data-ax-book=examples]').click()
+    expect(inputs).to_have_count(6)
+    expect(row.locator('.built-cover')).to_have_count(6)
+    expect(row.locator('.ax-page-edge')).to_have_count(6)
+    assert f('#sb').evaluate('e=>e.scrollWidth <= e.clientWidth+2')
+    assert row.locator('.ax-volumes').evaluate('e=>e.firstElementChild.offsetLeft>=0')
+    if width in (390,1440):
+        f('#sb').evaluate('e=>e.scrollTop=0')
+        page.screenshot(path=str(out/f'shelf-{width}-editor.png'),animations='disabled')
+    inputs.nth(1).click()
+    expect(f('[data-ax-field=bookTitle]')).to_have_value('Kinfolk Entrepreneur')
+    f('[data-ax-book="0"]').click()
+    f('[data-ax-field=bookTitle]').fill('My first title')
+    # Hold the file read while selecting a different volume.
+    page.evaluate("""()=>{
+        const read=FileReader.prototype.readAsDataURL;
+        FileReader.prototype.readAsDataURL=function(file){
+            FileReader.prototype.readAsDataURL=read;
+            window.finishBookRead=()=>read.call(this,file);
+        }
+    }""")
+    f('[data-ax-art=cover]').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
+    f('[data-ax-book="1"]').click()
+    page.evaluate('window.finishBookRead()')
+    expect(row.locator('.ax-jacket img')).to_have_count(1)
+    expect(row.locator('.ax-book').first.locator('.ax-jacket img')).to_have_count(1)
+    expect(inputs.nth(1)).to_be_checked()
+    f('[data-ax-book="0"]').click()
+    expect(f('[data-ax-field=bookTitle]')).to_have_value('My first title')
+    sampled=f('[data-ax-field=binding]').input_value()
+    assert sampled not in ('#a93e2b','#9b372d')
+    f('[data-ax-field=binding]').fill('#aa3355')
+    f('[data-ax-book=match]').click()
+    expect(f('[data-ax-field=binding]')).to_have_value(sampled)
+    f('[data-ax-art=newBook]').set_input_files(ROOT/'assets/images/avatar-portrait-female.webp')
+    expect(inputs).to_have_count(7)
+    expect(f('[data-ax-field=bookTitle]')).to_have_value('avatar portrait female')
+    f('[data-ax-book=left]').click()
+    expect(inputs.nth(5)).to_be_checked()
+    f('[data-ax-book=remove]').click()
+    expect(inputs).to_have_count(6)
+    f('#undo').click()
+    expect(inputs).to_have_count(7)
+    f('#redo').click()
+    expect(inputs).to_have_count(6)
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    expect(inputs).to_have_count(6)
+    expect(row.locator('.ax-jacket img')).to_have_count(1)
+    f('.pvb:visible').click()
+    inputs.nth(1).click()
+    expect(inputs.nth(1)).to_be_checked()
+    inputs.nth(1).press('ArrowRight')
+    expect(inputs.nth(2)).to_be_checked()
+    assert row.locator('.ax-volume').first.evaluate("e=>getComputedStyle(e).transformStyle==='preserve-3d'")
+    if width in (390,1440):
+        inputs.nth(3).click()
+        page.screenshot(path=str(out/f'shelf-{width}-preview.png'),animations='disabled')
+    return True
+
+
+
 def check_objects(page, base, out):
     f=page.locator
     width=page.viewport_size['width']
@@ -1065,6 +1140,11 @@ def run(browser_name, base, out):
             ctx.set_default_timeout(5000)
             delete_page=ctx.new_page()
             check(f'Selection delete {width}x{height} toolbar, undo and persistence',lambda:check_delete_selection(delete_page,base,out))
+            ctx.close()
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            shelf_page=ctx.new_page()
+            check(f'Favorite bookshelf {width}x{height} covers, switching, undo and save',lambda:check_shelf(shelf_page,base,out))
             ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
