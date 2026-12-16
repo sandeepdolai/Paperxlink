@@ -150,3 +150,37 @@ test('older catalog entries keep individual styles through a Studio rename and r
 });
 
 test('font catalog retains legacy ids and maps new families between dashboard and editor',()=>{const {api}=make();let p=api.open('editor');p.state.font=6;p=api.save('editor',p.state,p.revision);assert.equal(api.open('dashboard').state.font,'DM Sans');let d=api.open('dashboard');d.state.font='Satoshi';api.save('dashboard',d.state,d.revision);assert.equal(api.open('editor').state.font,16);});
+
+test('Gallery, Media and More round-trip with captions and stable editor-only placements',()=>{
+ const {api}=make();
+ const d=api.open('dashboard');
+ const values=['Image','Text','Product','Embed link','Music','Video'];
+ d.state.content=values.map(type=>({type,title:type,value:type==='Image'?'data:image/webp;base64,YWJj':type==='Text'?'Note':'https://example.org/'}));
+ api.save('dashboard',d.state,d.revision);
+ const e=api.open('editor');
+ eq(e.state.blocks.map(b=>b.kind),['image','text','productLink','webLink','music','video']);
+ assert.equal(e.state.blocks[0].cap,'Image');
+ e.state.blocks[0].cap='New caption';
+ e.state.blocks.splice(1,0,{id:999,kind:'divider',style:'line'});
+ api.save('editor',e.state,e.revision);
+ const d2=api.open('dashboard');
+ assert.equal(d2.state.content[0].title,'New caption');
+ d2.state.content.splice(1,1);
+ api.save('dashboard',d2.state,d2.revision);
+ eq(api.open('editor').state.blocks.map(b=>b.kind),['image','divider','productLink','webLink','music','video']);
+});
+test('older dashboard-only product links survive editing another block without a duplicate',()=>{
+ const {api}=make();
+ const dashboard=api.defaults('dashboard'),editor=api.defaults('editor');
+ dashboard.content=[{_psId:1,type:'Product',value:'https://example.org/'}];
+ editor.blocks=[{id:1,kind:'divider'}];
+ api.connect({revision:1,document:{schema:1,dashboard,editor}},async revision=>revision+1);
+ const e=api.open('editor');
+ assert.equal(e.state.blocks[1].kind,'productLink');
+ assert.notEqual(e.state.blocks[1].id,1);
+ e.state.blocks[0].style='dots';
+ return api.save('editor',e.state,e.revision).then(()=>{
+  assert.equal(api.open('dashboard').state.content.length,1);
+  assert.equal(api.open('editor').state.blocks.length,2);
+ });
+});

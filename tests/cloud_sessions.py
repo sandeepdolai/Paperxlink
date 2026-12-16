@@ -634,6 +634,20 @@ def main():
         page.locator('.pf-save').click()
         expect(page.locator('#panelTitle')).to_have_text('Settings')
         assert public_snapshot() is None
+        page.goto(base+'/home/my-page')
+        page.locator('#myPageView [data-open="links"]:visible').first.click()
+        for tab,kind in [('gallery','Image'),('media','Music'),('more','Product'),('more','Embed link')]:
+            page.locator(f'[data-link-tab="{tab}"]').click()
+            page.locator(f'.ps-add-entry[data-ref-content="{kind}"]').click()
+            if kind=='Image':
+                page.locator('.ps-entry-dialog input[type=file]').set_input_files(ROOT/'assets/images/avatar-portrait-female.webp')
+                expect(page.locator('.ps-photo-input img')).to_be_visible()
+            else:
+                page.locator('#refUrl').fill('https://example.org/'+kind.split()[0])
+            page.locator('#refLabel').fill('Published '+kind)
+            page.locator('.ps-entry-dialog [type=submit]').click()
+            expect(page.locator('.ps-entry-dialog')).to_have_count(0)
+        assert public_snapshot() is None
         # Save and reload actual Alexandrite media and placements through the signed-in cloud writer.
         page.goto(base+'/home/editor')
         coach=page.locator('#coachx')
@@ -682,6 +696,8 @@ def main():
         snapshot=public_snapshot()
         assert snapshot and 'Separate account' in snapshot['markup']
         assert 'Alexandrite authenticated publication' in snapshot['markup']
+        for kind in ('Image','Music','Product','Embed link'):
+            assert 'Published '+kind in snapshot['markup']
         assert 'Alexandrite original image' in snapshot['markup'] and 'data:image/webp;base64,' in snapshot['markup']
         assert '--ax-wide-x: 35cqw' in snapshot['markup']
         assert 'lay-hero' in snapshot['markup'] and snapshot['markup'].count('ps-header-photo')==1

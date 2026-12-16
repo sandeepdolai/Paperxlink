@@ -146,12 +146,16 @@ const ctl=(e,c)=>{const [k,t,l,a,b,u]=c;
  if(t==='sl')return sld(l,`data-esl="${e}:${k}"`,EV(e,k)!=null?EV(e,k):ED(e,k),a,b,u);
  if(t==='seg')return `<div class="lbl">${l}</div><div class="seg">${a.map(([v,n])=>`<button ${pr(String(EV(e,k)!=null?EV(e,k):ED(e,k))===v)} data-act="esg" data-e="${e}" data-k="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
  const cur=EV(e,k);return `<div class="lbl">${l}</div><select data-ef="${e}:${k}"><option value="">Page font</option>${FONTS.map((f,i)=>i===5&&!S.cfont?'':`<option value="${i}" ${cur===i?'selected':''}>${esc(f[0])}</option>`).join('')}</select>`};
-const BK=[['text','Text'],['image','Image'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['duo','2 buttons'],['video','Video'],['music','Music'],['html','HTML / Embed']];
-const BKI={text:'T',image:'▣',divider:'—',spacer:'↕',countdown:'⏱',duo:'▭▭',video:'▶',music:'♪',html:'‹›'};
-const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'Launching soon',to:''}),duo:()=>({a:{label:'Button one',url:''},b:{label:'Button two',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:''}),html:()=>({code:''})};
+const BK=[['text','Text'],['image','Image'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['duo','2 buttons'],['video','Video'],['music','Music'],['productLink','Product link'],['webLink','Web link'],['html','HTML / Embed']];
+const BKI={text:'T',image:'▣',divider:'—',spacer:'↕',countdown:'⏱',duo:'▭▭',video:'▶',music:'♪',productLink:'↗',webLink:'↗',html:'‹›'};
+const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'Launching soon',to:''}),duo:()=>({a:{label:'Button one',url:''},b:{label:'Button two',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:''}),productLink:()=>({title:'',url:''}),webLink:()=>({title:'',url:''}),html:()=>({code:''})};
 const blk=b=>{const tag=u=>u?`href="${esc(hrefS({url:u}))}" target="_blank" rel="noopener"`:'';
  if(b.kind==='text')return `<div class="blk btxt" style="text-align:${b.align||'center'}">${b.title?`<h3>${esc(b.title)}</h3>`:''}<p>${esc(b.body||'').replace(/\n/g,'<br>')}</p></div>`;
- if(b.kind==='image'){const rr=(b.r!=null?b.r:20)+'px',im=b.img?`<img src="${b.img}" alt="" style="border-radius:${rr}">`:`<div class="bph" style="border-radius:${rr}">Add an image</div>`;return `<div class="blk bimg">${b.link&&b.img?`<a ${tag(b.link)}>${im}</a>`:im}${b.cap?`<small>${esc(b.cap)}</small>`:''}</div>`}
+ if(b.kind==='productLink'||b.kind==='webLink'){
+  const title=b.title||(b.kind==='productLink'?'Product link':'Web link');
+  return `<a class="blk pl" ${tag(b.url)}><span>${esc(title)}</span><span aria-hidden="true">↗</span></a>`;
+ }
+ if(b.kind==='image'){const rr=(b.r!=null?b.r:20)+'px',im=b.img?`<img src="${esc(b.img)}" alt="${esc(b.cap||b.title||'')}" style="border-radius:${rr}">`:`<div class="bph" style="border-radius:${rr}">Add an image</div>`;return `<div class="blk bimg">${b.link&&b.img?`<a ${tag(b.link)}>${im}</a>`:im}${(b.cap??b.title)?`<small>${esc(b.cap??b.title)}</small>`:''}</div>`}
  if(b.kind==='divider')return `<div class="blk bdiv ${b.style||'line'}" style="--dc:${b.c||'currentColor'}"></div>`;
  if(b.kind==='spacer')return `<div class="blk" style="height:${b.h||24}px"></div>`;
  if(b.kind==='countdown')return `<div class="blk bcd" ${b.to?`data-t="${new Date(b.to).getTime()}"`:''}><small>${esc(b.title||'Countdown')}</small><div class="cdv">--</div></div>`;
@@ -583,6 +587,7 @@ const SHEETS={
    else if(b.kind==='countdown')body=F('title','Title','Launching soon')+F('to','Ends at','','datetime-local');
    else if(b.kind==='duo')body=F('a.label','Left button','Button one')+F('a.url','Left link','https://')+F('b.label','Right button','Button two')+F('b.url','Right link','https://');
    else if(b.kind==='html')body=`<div class="lbl">HTML or embed code</div><textarea class="field mono" data-bf="${b.id}:code" spellcheck="false" placeholder="<iframe src=&quot;https://...&quot;></iframe>">${esc(b.code||'')}</textarea><p class="sub">Embeds from YouTube, Vimeo, Spotify, SoundCloud, Maps and Calendly are allowed. Scripts and other code are removed for safety.</p>`;
+   else if(b.kind==='webLink'||b.kind==='productLink')body=F('title','Title','')+F('url','URL','https://');
    else body=F('title','Title','')+F('sub',b.kind==='video'?'Subtitle':'Artist or note','')+F('url',b.kind==='video'?'Video link':'Music link','https://')+UP('thumb','Thumbnail');
    return `<div class="lk" data-bid="${b.id}"><div class="t"><b style="flex:1;font-size:15px;margin-left:4px">${BKI[b.kind]||''} ${nm}</b><button class="sm w" data-act="bopen" aria-pressed="${o}">${o?'Close':'Edit'}</button><button class="sm" data-act="bdup" aria-label="Duplicate">⧉</button><button class="sm" data-act="bdel" aria-label="Delete">✕</button></div>${o?`<div class="lsp">${body}<div class="lbl">Place</div><select data-bat="${b.id}">${atOpts.replace(`value="${at}"`,`value="${at}" selected`)}</select></div>`:''}</div>`};
   return ['Blocks',`<div class="lbl">Add a block</div><div class="mg">${BK.map(([k,n])=>`<button class="mgb" data-act="badd" data-v="${k}"><span>${BKI[k]}</span>${n}</button>`).join('')}</div>${(S.blocks||[]).length?`<div class="lbl">Your blocks</div>`:''}${(S.blocks||[]).map(card).join('')}`]},

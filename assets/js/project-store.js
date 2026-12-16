@@ -32,8 +32,8 @@ function loadFont(id){
 root.PaperStishFonts=Object.freeze({catalog:fontCatalog,entry:fontEntry,byName:fontByName,url:fontUrl,load:loadFont});
 const fonts=['Arial','Georgia','Trebuchet MS','Courier New','Arial Black','UserFont',...fontCatalog.map(f=>f.name)];
 const backgrounds={sky:'assets/images/dashboard-8.jpg',mountain:'assets/images/dashboard-2.jpg',ocean:'assets/images/dashboard-3.jpg'};
-const blockKinds={Text:'text',Image:'image',Video:'video',Music:'music'};
-const blockTypes={text:'Text',image:'Image',video:'Video',music:'Music'};
+const blockKinds={Text:'text',Image:'image',Video:'video',Music:'music',Product:'productLink','Embed link':'webLink'};
+const blockTypes={text:'Text',image:'Image',video:'Video',music:'Music',productLink:'Product',webLink:'Embed link'};
 function read(key){const raw=root.localStorage.getItem(key);if(raw===null)return null;const x=JSON.parse(raw);if(!obj(x))throw new Error('Invalid stored project data: '+key);return x}
 function legacy(key){try{return read(key)}catch{return null}}
 function nextId(used){let id=1;while(used.has(id))id++;used.add(id);return id}
@@ -70,9 +70,15 @@ function applyD(rec,old,force){
   d.content=normalizeIds(list(d.content),'_psId',list(e.blocks).map(x=>({_psId:x.id})));
   const previous=new Map(list(e.blocks).map(x=>[x.id,x]));
   const mapped=d.content.filter(x=>blockKinds[x.type]).map(x=>{const p=previous.get(x._psId)||{};const kind=blockKinds[x.type];const b={...p,id:x._psId,kind,at:p.at??e.links.length,title:x.title||''};
-   if(kind==='text')b.body=x.value||'';else if(kind==='image')b.img=safeImage(x.value);else b.url=x.value||'';return b;});
-  const extras=list(e.blocks).filter(b=>!blockTypes[b.kind]);
-  e.blocks=[...mapped,...extras];
+   if(kind==='text')b.body=x.value||'';else if(kind==='image'){b.img=safeImage(x.value);b.cap=b.title;delete b.title;}else b.url=x.value||'';return b;});
+  // Keep editor-only dividers, countdowns and other blocks in their existing positions.
+  const remaining=new Map(mapped.map(b=>[b.id,b]));
+  e.blocks=list(e.blocks).flatMap(b=>{
+   if(!Object.hasOwn(blockTypes,b.kind))return [b];
+   const item=remaining.get(b.id);
+   remaining.delete(b.id);
+   return item?[item]:[];
+  }).concat([...remaining.values()]);
  }
  if(changed('style'))e.btnStyle=['solid','outline','glass'].includes(d.style)?d.style:'glass';
  if(changed('shape'))e.shape=({pill:'999px',rounded:'26px',square:'8px'})[d.shape]||e.shape;
@@ -106,7 +112,7 @@ function applyE(rec,old,force){
  if(changed('blocks')){
   e.blocks=normalizeIds(list(e.blocks),'id');
   const previous=new Map(list(d.content).map(x=>[x._psId,x]));
-  const mapped=e.blocks.filter(b=>blockTypes[b.kind]).map(b=>({...previous.get(b.id),_psId:b.id,type:blockTypes[b.kind],title:b.title||b.cap||'',value:b.kind==='text'?b.body||'':b.kind==='image'?b.img||'':b.url||''}));
+  const mapped=e.blocks.filter(b=>blockTypes[b.kind]).map(b=>({...previous.get(b.id),_psId:b.id,type:blockTypes[b.kind],title:b.kind==='image'?(b.cap??b.title??''):b.title||'',value:b.kind==='text'?b.body||'':b.kind==='image'?b.img||'':b.url||''}));
   d.content=[...mapped,...list(d.content).filter(x=>!blockKinds[x.type])];
  }
  if(changed('btnStyle'))d.style=e.btnStyle;
@@ -145,8 +151,22 @@ function load(){
  if(rec.schema!==1||!Number.isInteger(rec.revision)||!obj(rec.dashboard)||!obj(rec.editor))throw new Error('Unsupported project data; existing data has not been overwritten.');
  return rec;
 }
+// Older dashboards saved these links without creating the corresponding editor blocks.
+function restoreContentLinks(rec){
+ const blocks=list(rec.editor.blocks);
+ const used=new Set(blocks.map(b=>b.id));
+ for(const c of list(rec.dashboard.content)){
+  if(!['Product','Embed link'].includes(c.type))continue;
+  const kind=blockKinds[c.type];
+  if(blocks.some(b=>b.kind===kind&&b.id===c._psId))continue;
+  if(!Number.isSafeInteger(c._psId)||c._psId<=0||used.has(c._psId))c._psId=nextId(used);
+  used.add(c._psId);
+  blocks.push({kind,id:c._psId,title:c.title||'',url:c.value||'',at:list(rec.editor.links).length});
+ }
+ rec.editor.blocks=blocks;
+}
 function open(view){
- const r=load(),state=copy(r[view]);
+ const r=load();restoreContentLinks(r);const state=copy(r[view]);
  // Backfill stable keys for existing products. The first dashboard save
  // persists these before any reordering. New products use independent UUIDs.
  if(view==='dashboard')list(state.shop?.products).forEach((item,i)=>{
@@ -158,6 +178,7 @@ function save(view,state,revision){
  if(!['dashboard','editor'].includes(view)||!obj(state))throw new Error('Invalid project update');
  const r=load();
  if(r.revision!==revision)throw new Error('This profile changed in another tab. Reload before saving; your changes have not been saved.');
+ restoreContentLinks(r);
  const old=copy(r[view]);r[view]=copy(state);
  if(view==='dashboard')applyD(r,old,false);else applyE(r,old,false);
  if(cloudWrite){

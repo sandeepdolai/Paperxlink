@@ -407,6 +407,82 @@ def check_dashboard(page, label, check, out):
 
 
 
+def check_content_library(page, base, out):
+    width=page.viewport_size['width']
+    f=page.locator
+    def tab(key):
+        f(f'[data-link-tab="{key}"]').click()
+        expect(f(f'[data-link-tab="{key}"]')).to_have_attribute('aria-pressed','true')
+        assert f('.ref-tabs').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    def add(kind):
+        f(f'.ps-add-entry[data-ref-content="{kind}"]').click()
+        expect(f('.ps-entry-dialog')).to_be_visible()
+    def save():
+        f('.ps-entry-dialog [type=submit]').click()
+        expect(f('.ps-entry-dialog')).to_have_count(0)
+    page.goto(base+'/index.html')
+    f('[data-nav="My Page"]:visible').first.click()
+    f('#myPageView [data-open="links"]:visible').first.click()
+    for key in ('gallery','media','more'):
+        tab(key)
+        expect(f('.ps-no-entries')).to_be_visible()
+        expect(f('.ref-contentcard,.ref-add,.ps-entry-row')).to_have_count(0)
+        expect(f('#panelTitle')).to_have_text(key.title())
+        if width in (390,1440):
+            page.screenshot(path=str(out/f'library-{width}-{key}.png'),animations='disabled')
+    assert page.evaluate("PaperStishProject.open('dashboard').state.content.length")==0
+    tab('gallery')
+    add('Image')
+    f('.ps-entry-dialog input[type=file]').set_input_files(ROOT/'assets/images/avatar-portrait-female.webp')
+    expect(f('.ps-photo-input img')).to_be_visible()
+    f('#refLabel').fill('Gallery caption')
+    save()
+    expect(f('.ps-entry-row img')).to_have_attribute('src',re.compile('^data:image/webp;base64,'))
+    if width in (390,1440):
+        page.screenshot(path=str(out/f'library-{width}-saved.png'),animations='disabled')
+    tab('media')
+    add('Video')
+    f('#refUrl').fill('javascript:bad')
+    f('.ps-entry-dialog [type=submit]').click()
+    expect(f('.ps-entry-dialog [role=alert]')).to_contain_text('valid URL')
+    f('[data-dismiss]').click()
+    for kind in ('Video','Music','Product','Text','Embed link'):
+        if kind=='Product':
+            tab('more')
+        add(kind)
+        f('#refLabel').fill('My '+kind)
+        f('#refUrl').fill('First line\nSecond line' if kind=='Text' else 'https://example.org/'+kind.split()[0])
+        save()
+    expect(f('.ps-entry-row')).to_have_count(3)
+    f('.ps-library [data-action=draft-preview]').click()
+    expect(f('#fullPreview .public-content a')).to_have_count(4)
+    expect(f('#fullPreview .public-content figcaption')).to_have_text('Gallery caption')
+    expect(f('#fullPreview .public-content p')).to_contain_text('First line')
+    f('[data-action=close-preview]').click()
+    f('.ps-entry-row[data-ref-content=Text]').click()
+    f('#refUrl').fill('Edited note')
+    save()
+    tab('links')
+    expect(f('.lm-compose')).to_be_visible()
+    page.reload()
+    f('[data-nav="My Page"]:visible').first.click()
+    f('#myPageView [data-open="links"]:visible').first.click()
+    tab('media')
+    expect(f('.ps-entry-row')).to_have_count(2)
+    f('.ps-entry-row[data-ref-content=Music]').click()
+    page.once('dialog',lambda d:d.accept())
+    f('[data-remove-entry]').click()
+    expect(f('.ps-entry-row')).to_have_count(1)
+    page.goto(base+'/profile-editor.html')
+    expect(f('#scroll .bimg small')).to_have_text('Gallery caption')
+    expect(f('#scroll .btxt p')).to_have_text('Edited note')
+    for kind in ('Product','Embed','Video'):
+        expect(f(f'#scroll a[href="https://example.org/{kind}"]')).to_have_count(1)
+    expect(f('#scroll a[href="https://example.org/Music"]')).to_have_count(0)
+    return True
+
+
 def check_photo_layouts(page, base, out):
     width=page.viewport_size['width']
     page.goto(base+'/profile-editor.html')
@@ -756,6 +832,11 @@ def run(browser_name, base, out):
             ctx.set_default_timeout(5000)
             axpage=ctx.new_page()
             check(f'Alexandrite {width}x{height} non-destructive switch and persisted element',lambda:check_alexandrite(axpage,base,out))
+            ctx.close()
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            library=ctx.new_page()
+            check(f'Content library {width}x{height} empty, create, preview, edit and delete',lambda:check_content_library(library,base,out))
             ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)

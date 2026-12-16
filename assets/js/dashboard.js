@@ -32,7 +32,7 @@ try {
  profileAccent=editor.btn;
  if(['large','hero'].includes(editor.layout))photoLayout=editor.layout;
 } catch(error){console.error(error)}
-function publicPage(s,scope='ps-preview'){const wide=photoLayout==='hero'&&PaperStishProject.heroPortrait(s.avatar);let linkBg=s.style==='solid'?s.color:s.style==='outline'?'transparent':s.style==='gradient'?'linear-gradient(110deg,#ffffff30,#ffc6bd50)':'#ffffff28';let radius=s.shape==='square'?'8px':s.shape==='rounded'?'15px':'30px';let fontEntry=globalThis.PaperStishFonts?.byName(s.font);if(fontEntry)PaperStishFonts.load(fontEntry.id);let font=fontEntry?.name||(['Georgia','Times New Roman','Arial','Verdana','Trebuchet MS','Courier New'].includes(s.font)?s.font:'Georgia');let socials=Object.entries(s.socials||{}).filter(([k,v])=>safeUrl(v)!=='#').map(([k,v])=>`<a href="${esc(safeUrl(v))}" target="_blank" rel="noopener" aria-label="${esc(k)}">${icon(k)}</a>`).join('');let links=s.links.filter(l=>l.on&&safeUrl(l.url)!=='#').map(l=>`<a class="public-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${icon(l.icon)}<span>${esc(l.title)}</span><span class="end">${icon('arrow')}</span></a>`).join('');let content=(Array.isArray(s.content)?s.content:[]).map(c=>c.type==='Image'?`<img alt="${esc(c.title||'Content image')}" src="${esc(safeUrl(c.value))}">`:c.type==='Video'?`<video controls src="${esc(safeUrl(c.value))}"></video>`:c.type==='Text'?`<p>${esc(c.value)}</p>`:`<a class="public-link" target="_blank" rel="noopener" href="${esc(safeUrl(c.value))}">${icon('link')}${esc(c.title||c.type)}</a>`).join('');return `<article class="public" data-photo-layout="${photoLayout}" data-animation="${esc(s.animation)}" data-layout="${esc(s.layout)}" style="--public-bg:${esc(bg(s))};--profile-font:'${esc(font)}';--link-radius:${radius};--link-bg:${esc(linkBg)};--link-text:${/^#[a-f0-9]{6}$/i.test(s.textColor)?s.textColor:'#ffffff'}"><button class="public-more" data-action="share" aria-label="Share">${icon('more')}</button><img class="p-avatar${wide?' ps-wide-portrait':''}" src="${esc(wide||PaperStishProject.avatar(s.avatar,s.name))}" alt="Profile photo"><h2>${esc(s.name)}</h2><p class="bio">${esc(s.bio)}</p><div class="socials">${socials}</div>${PaperStishShop.profile(s.shop,'<div class="public-links">'+links+'</div><div class="public-content">'+content+'</div>',scope,!!(links||content),profileAccent,{preview:s.shopCard||{}},s.textColor)}</article>`}let currentView='Home',screenMode='main',returnStack=[];
+function publicPage(s,scope='ps-preview'){const wide=photoLayout==='hero'&&PaperStishProject.heroPortrait(s.avatar);let linkBg=s.style==='solid'?s.color:s.style==='outline'?'transparent':s.style==='gradient'?'linear-gradient(110deg,#ffffff30,#ffc6bd50)':'#ffffff28';let radius=s.shape==='square'?'8px':s.shape==='rounded'?'15px':'30px';let fontEntry=globalThis.PaperStishFonts?.byName(s.font);if(fontEntry)PaperStishFonts.load(fontEntry.id);let font=fontEntry?.name||(['Georgia','Times New Roman','Arial','Verdana','Trebuchet MS','Courier New'].includes(s.font)?s.font:'Georgia');let socials=Object.entries(s.socials||{}).filter(([k,v])=>safeUrl(v)!=='#').map(([k,v])=>`<a href="${esc(safeUrl(v))}" target="_blank" rel="noopener" aria-label="${esc(k)}">${icon(k)}</a>`).join('');let links=s.links.filter(l=>l.on&&safeUrl(l.url)!=='#').map(l=>`<a class="public-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${icon(l.icon)}<span>${esc(l.title)}</span><span class="end">${icon('arrow')}</span></a>`).join('');let content=(Array.isArray(s.content)?s.content:[]).map(contentPreview).join('');return `<article class="public" data-photo-layout="${photoLayout}" data-animation="${esc(s.animation)}" data-layout="${esc(s.layout)}" style="--public-bg:${esc(bg(s))};--profile-font:'${esc(font)}';--link-radius:${radius};--link-bg:${esc(linkBg)};--link-text:${/^#[a-f0-9]{6}$/i.test(s.textColor)?s.textColor:'#ffffff'}"><button class="public-more" data-action="share" aria-label="Share">${icon('more')}</button><img class="p-avatar${wide?' ps-wide-portrait':''}" src="${esc(wide||PaperStishProject.avatar(s.avatar,s.name))}" alt="Profile photo"><h2>${esc(s.name)}</h2><p class="bio">${esc(s.bio)}</p><div class="socials">${socials}</div>${PaperStishShop.profile(s.shop,'<div class="public-links">'+links+'</div><div class="public-content">'+content+'</div>',scope,!!(links||content),profileAccent,{preview:s.shopCard||{}},s.textColor)}</article>`}let currentView='Home',screenMode='main',returnStack=[];
 const dashboardRoutes={'/home':'Home','/home/my-page':'My Page','/home/analytics':'Analytics','/home/settings':'Account'};
 const settingsRouteBase='/home/settings';
 const settingsRoutes=Object.freeze({"/home/settings/account":"profile","/home/settings/security":"ps-security","/home/settings/subscription":"subscription","/home/settings/subscription-info":"ps-subscription-info","/home/settings/profiles":"ps-profiles","/home/settings/create-profile":"ps-create-profile","/home/settings/domain":"domain","/home/settings/qr-code":"ps-qr","/home/settings/embed":"ps-embed","/home/settings/appearance":"ps-appearance","/home/settings/language":"ps-language","/home/settings/support":"ps-support","/home/settings/privacy":"ps-privacy","/home/settings/terms":"ps-terms"});
@@ -254,17 +254,187 @@ const refNav=()=>`<nav class="ref-editor-nav">${[['Design','home','design'],['Li
 function brandIcon(k){let i=icon(k);if(k==='youtube')i=i.replace('#6d6e7b','#ffffff');if(k==='spotify')i=i.replace('#777786','#ffffff');return `<span class="ref-brandicon ${esc(k)}">${k==='instagram'?`<i>${i}</i>`:i}</span>`}
 function refHeading(title,i){$('#panelTitle').innerHTML=icon(i)+esc(title);$('#parentTitle').textContent='My Page';$('#editor').dataset.reference=section;$('#editor').querySelector('.screen-back .ref-more')?.remove();$('#editor').querySelector('.screen-back').insertAdjacentHTML('beforeend',`<button class="ref-more" data-ref="more" aria-label="More">${icon('more')}</button>`)}
 const refSave=async()=>{if(!validate()||!await commit(draft))return false;draft=clone(state);return true};
-function renderLinks(){refHeading('Links','link');if(linkCategory!=='links'){const types=linkCategory==='gallery'?['Image']:linkCategory==='media'?['Video','Music']:['Product','Text','Embed link'];const entries=types.map(type=>({type,index:-1})).concat(draft.content.map((c,index)=>({...c,index})).filter(c=>types.includes(c.type)));$('#panelBody').innerHTML=refTabs([['Links','','links'],['Gallery','image','gallery'],['Media','play','media'],['More','layers','more']],({gallery:'Gallery',media:'Media',more:'More'})[linkCategory],'link-tab')+refAdd(linkCategory==='gallery'?'Add Image':linkCategory==='media'?'Add Media':'Add Content','category-add')+`<div class="ref-contentgrid">${entries.map(c=>`<div class="ref-contentcard ${contentTypes.find(t=>t[0]===c.type)?.[1]||'embed'}"><button class="card-action" data-ref-content="${esc(c.type)}" data-index="${c.index}" aria-label="${c.index<0?'Add':'Edit'} ${esc(c.type)}">${c.index>=0&&c.type==='Image'&&safeUrl(c.value)!=='#'?`<img style="width:100%;height:100%;object-fit:cover" src="${esc(safeUrl(c.value))}" alt="">`:cardArt(c.type)}</button><span class="ref-cardicon">${icon(typeIcon[c.type])}</span><button class="ref-dots" data-ref-content="${esc(c.type)}" data-index="${c.index}" aria-label="${c.index<0?'Add':'Edit'} ${esc(c.type)}">${icon('more')}</button></div>`).join('')}</div>`;return;}$('#panelBody').innerHTML=refTabs([['Links','','links'],['Gallery','image','gallery'],['Media','play','media'],['More','layers','more']],'Links','link-tab')+refAdd('Add Link','addlink')+`<div class="ref-list ${linkOrder?'ref-order':''}">${draft.links.map((l,i)=>`<div class="ref-linkrow" draggable="true" data-drag-index="${i}"><span class="ref-drag" aria-hidden="true">⠿</span>${brandIcon(l.icon||'link')}<button class="ref-linktext" data-ref-link="${i}"><strong>${esc(l.title||'New link')}</strong><small>${esc(l.url.replace(/^https?:\/\//,'').replace(/\/$/,''))}</small></button>${linkOrder?`<button class="ref-dots" data-ref-move="${i}" data-dir="-1" aria-label="Move up">${icon('up')}</button><button class="ref-dots" data-ref-move="${i}" data-dir="1" aria-label="Move down">${icon('down')}</button>`:`<button class="ref-switch" role="switch" aria-label="Show ${esc(l.title)}" aria-checked="${!!l.on}" data-ref-toggle="${i}"></button><button class="ref-dots" data-ref-link="${i}" aria-label="Edit ${esc(l.title)}">${icon('more')}</button>`}</div>`).join('')}</div><div class="ref-bottom"><button class="ref-square" data-ref="linksettings" aria-label="Link settings">${icon('sliders')}</button><button class="dark" data-ref="addlink">${icon('plus')}Add Link</button><button class="ref-square" data-ref="reorder" aria-label="Reorder links" aria-pressed="${linkOrder}">${icon('sort')}</button></div>`}
-const contentTypes=[['Image','image','Media'],['Video','video','Media'],['Music','music','Music'],['Product','product','Products'],['Text','text','More'],['Embed link','embed','More']];
-const typeIcon={Image:'image',Video:'play',Music:'music',Product:'bag',Text:'type','Embed link':'link'};
-function cardArt(t){return t==='Video'?icon('play'):t==='Music'?`<div class="ref-vinyl"></div><span class="ref-wave">${[7,12,20,15,23,18,10,5].map(h=>`<i style="height:${h}px"></i>`).join('')}</span>`:t==='Text'?'<span class="card-type">Aa</span>':t==='Embed link'?icon('link'):''}
-function renderContent(){refHeading('Content','layers');let entries=contentTypes.filter(([t,k,f])=>contentFilter==='All'||contentFilter===f).map(([t,k])=>({type:t,k,index:-1}));let added=draft.content.map((c,index)=>({type:c.type,k:contentTypes.find(t=>t[0]===c.type)?.[1]||'embed',index,value:c.value})).filter(c=>contentFilter==='All'||contentTypes.find(t=>t[0]===c.type)?.[2]===contentFilter);$('#panelBody').innerHTML=refTabs([['All','image'],['Media','play'],['Music','music'],['Products','bag'],['More','grid']],contentFilter,'content-filter')+refAdd('Add Content','addcontent')+`<div class="ref-contentgrid">${[...entries,...added].map(c=>`<div class="ref-contentcard ${c.k}"><button class="card-action" data-ref-content="${esc(c.type)}" data-index="${c.index}" aria-label="${c.index<0?'Add':'Edit'} ${esc(c.type)}">${c.index>=0&&c.type==='Image'&&safeUrl(c.value)!=='#'?`<img style="width:100%;height:100%;object-fit:cover" src="${esc(safeUrl(c.value))}" alt="">`:cardArt(c.type)}</button><span class="ref-cardicon">${icon(typeIcon[c.type]||'link')}</span><button class="ref-dots" data-ref-content="${esc(c.type)}" data-index="${c.index}" aria-label="${c.index<0?'Add':'Edit'} ${esc(c.type)}">${icon('more')}</button></div>`).join('')}</div>`+refNav()}
+const libraryTypes={
+ Image:['image','Image','Upload a file or import a URL'],
+ Video:['play','Video','Link to a video'],
+ Music:['music','Music','Link to a track or playlist'],
+ Product:['bag','Product link','Open a product page'],
+ Text:['type','Text','Write a note or heading'],
+ 'Embed link':['link','Web link','Open another website']
+};
+const libraryTabs={
+ gallery:['Gallery','image',['Image'],'No images yet'],
+ media:['Media','play',['Video','Music'],'No media yet'],
+ more:['More','layers',['Product','Text','Embed link'],'No content yet']
+};
+function contentPreview(c){
+ const title=esc(c.title);
+ if(c.type==='Image')return c.value?`<figure><img alt="${title}" src="${esc(safeImage(c.value))}">${title?`<figcaption>${title}</figcaption>`:''}</figure>`:'';
+ if(c.type==='Text')return `<p>${title?`<strong>${title}</strong><br>`:''}${esc(c.value).replace(/\n/g,'<br>')}</p>`;
+ const url=safeUrl(c.value);
+ if(url==='#')return '';
+ const [glyph,label]=libraryTypes[c.type]||libraryTypes['Embed link'];
+ return `<a class="public-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon(glyph)}<span>${title||esc(label)}</span>${icon('external')}</a>`;
+}
+function renderCollection(key,types,tabs){
+ const [name,glyph,,empty]=libraryTabs[key]||['Content','layers',null,'No content yet'];
+ refHeading(name,glyph);
+ $('#editor').dataset.reference='library';
+ const items=draft.content.map((c,index)=>({...c,index})).filter(c=>types.includes(c.type));
+ const add=types.map(type=>{
+  const [symbol,label,hint]=libraryTypes[type];
+  return `<button class="card-action ps-add-entry" data-ref-content="${type}" data-index="-1">
+   <span class="ps-entry-icon">${icon(symbol)}</span><span><strong>Add ${label.toLowerCase()}</strong><small>${hint}</small></span>${icon('plus')}</button>`;
+ }).join('');
+ const rows=items.map(c=>{
+  const [symbol,label]=libraryTypes[c.type];
+  const image=c.type==='Image', text=c.type==='Text';
+  const caption=c.title|| (text?c.value:label);
+  const sub=image?'Image':text?(c.title?c.value:'Text'):c.value;
+  return `<button class="ps-entry-row" data-ref-content="${c.type}" data-index="${c.index}" aria-label="Edit ${esc(caption)}">
+   ${image?`<img src="${esc(safeImage(c.value))}" alt="">`:`<span class="ps-entry-icon">${icon(symbol)}</span>`}
+   <span><strong>${esc(caption)}</strong><small>${esc(sub)}</small></span>${icon('chevron')}</button>`;
+ }).join('');
+ $('#panelBody').innerHTML=tabs+`<section class="ps-library lm">
+  <div class="lm-top lm-line lm-between"><div><strong role="status" class="ps-draft-state">${projectRevision?'Draft saved':'Private draft'}</strong>
+  <small>${window.PaperStishCloud?'Publish to update your public page.':'Saved on this device'}</small></div>
+  <div class="lm-line"><button class="lm-soft" data-action="draft-preview">${icon('eye')} Preview</button>
+  <button class="lm-dark" data-library-editor>${window.PaperStishCloud?.publication?'Publish changes':'Open editor'}</button></div></div>
+  <div class="lm-grid"><div><div class="ps-entry-actions">${add}</div>
+  <h2 class="ps-entry-title">In this draft <span>${items.length}</span></h2>
+  <div class="ref-contentgrid ps-entry-list">${rows||`<div class="ps-no-entries">${icon(glyph)}<strong>${empty}</strong></div>`}</div></div>
+  <aside class="lm-preview"><div class="phone">${publicPage(draft,'ps-library-preview')}</div><p class="lm-hint">Draft preview</p></aside></div></section>`;
+ $('[data-library-editor]').onclick=()=>{
+  if(dashboardDirty()){notify('Save your changes before publishing.');return}
+  location.href=window.PaperStishCloud?.publication?(window.paperStishConfig?.cleanRoutes?'/home/editor?publish=1':'profile-editor.html?publish=1'):'profile-editor.html';
+ };
+}
+function renderContent(){
+ const filters={All:Object.keys(libraryTypes),Media:['Image','Video'],Music:['Music'],Products:['Product'],More:['Text','Embed link']};
+ renderCollection('content',filters[contentFilter],refTabs([['All','image'],['Media','play'],['Music','music'],['Products','bag'],['More','grid']],contentFilter,'content-filter'));
+}
+function contentAddress(value){
+ const url=safeUrl(value);
+ if(url==='#'||new URL(url).username||new URL(url).password)throw Error('Enter a valid URL starting with https:// or http://.');
+ return url;
+}
+async function readGalleryImage(file){
+ if(!/^image\/(jpeg|png|webp|gif)$/i.test(file.type))throw Error('Choose a JPEG, PNG, WebP or GIF image.');
+ if(file.size>10485760)throw Error('Choose an image up to 10 MB.');
+ const data=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=reader.onabort=()=>reject(Error('Could not read this file.'));
+  reader.readAsDataURL(file);
+ });
+ const image=new Image();
+ image.src=data;
+ try{await image.decode()}catch{throw Error('This file could not be opened as an image.')}
+ return data;
+}
+async function importGalleryImage(value){
+ const url=contentAddress(value);
+ let file;
+ try{
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error();
+  if(Number(response.headers.get('content-length'))>10485760)throw Error();
+  file=await response.blob();
+ }catch{throw Error('Unable to import this image. Upload the original file instead (up to 10 MB).')}
+ return readGalleryImage(file);
+}
+function editEntry(type,index){
+ const target=draft,existing=target.content[index],image=type==='Image',text=type==='Text';
+ const [,label]=libraryTypes[type];
+ const dialog=document.createElement('dialog');
+ dialog.className='ps-entry-dialog';
+ dialog.setAttribute('aria-labelledby','ps-entry-heading');
+ const original=existing?.value||'';
+ const fileSource=image&&/^(data:image\/|assets\/images\/)/i.test(original);
+ let photo=fileSource?original:'',busy=false;
+ dialog.innerHTML=`<form novalidate>
+  <header><h2 id="ps-entry-heading">${existing?'Edit':'Add'} ${label.toLowerCase()}</h2><button type="button" data-dismiss aria-label="Close">${icon('x')}</button></header>
+  ${image?`<label class="ps-photo-input"><img alt="Selected image" hidden><span>${icon('image')} <b>Choose image</b></span><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" aria-label="Choose image"></label>
+  <small>JPEG, PNG, GIF or WebP · Up to 10 MB</small>`:''}
+  <label>${image?'Caption':'Title'} <small>(optional)</small><input id="refLabel" value="${esc(existing?.title)}"></label>
+  <label>${text?'Text':image?'Or import an image URL':label.replace(/ link$/,'')+' URL'}
+  ${text?`<textarea rows="5" id="refUrl">${esc(original)}</textarea>`:`<input id="refUrl" type="url" inputmode="url" placeholder="https://" autocomplete="off" value="${fileSource?'':esc(original)}">`}</label>
+  <p role="alert"></p>
+  <footer>${existing?`<button type="button" data-remove-entry>${icon('trash')} Delete</button>`:''}
+   <button type="submit" data-ref="save-detail">Save to draft</button></footer></form>`;
+ document.body.append(dialog);
+ const form=dialog.querySelector('form'), field=form.querySelector('#refUrl'), error=form.querySelector('[role=alert]');
+ const close=()=>{if(!busy)dialog.close()};
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+ form.querySelector('[data-dismiss]').onclick=close;
+ const lock=on=>{
+  busy=on;
+  form.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=on);
+  form.querySelector('[type=submit]').textContent=on?'Working…':'Save to draft';
+ };
+ if(image){
+  const input=form.querySelector('[type=file]'), thumb=form.querySelector('img');
+  const show=src=>{
+   thumb.hidden=!src;
+   if(src)thumb.src=safeImage(src);else thumb.removeAttribute('src');
+   form.querySelector('b').textContent=src?'Change image':'Choose image';
+  };
+  show(photo||original);
+  input.onchange=async()=>{
+   const file=input.files[0];if(!file)return;
+   error.textContent='';lock(true);
+   try{photo=await readGalleryImage(file);field.value='';show(photo)}
+   catch(e){error.textContent=e.message}
+   finally{input.value='';lock(false)}
+  };
+  field.oninput=()=>show(field.value.trim()?'':photo);
+ }
+ async function update(remove){
+  if(busy||target!==draft)return;
+  error.textContent='';lock(true);
+  try{
+   const content=target.content.slice();
+   if(remove)content.splice(index,1);
+   else{
+    const title=form.querySelector('#refLabel').value.trim();
+    let value=field.value.trim();
+    if(image)value=value?await importGalleryImage(value):photo;
+    else if(!text)value=contentAddress(value);
+    if(!value)throw Error(image?'Choose an image or paste its URL.':'Enter some text.');
+    const item={...existing,type,title,value};
+    if(existing)content[index]=item;else content.push(item);
+   }
+   if(target!==draft||!dialog.open)return;
+   clearMessages();
+   if(!validate()||!await commit({...target,content}))throw Error($('#editorMessage').textContent||'Could not save your draft. Please retry.');
+   dialog.close();
+   if(target!==draft)return;
+   draft=clone(state);renderPanel();clearMessages();
+   const status=$('.ps-draft-state');
+   if(status)status.textContent=remove?'Removed from draft':'Draft saved';
+  }catch(e){error.textContent=e.message}
+  finally{lock(false)}
+ }
+ form.onsubmit=e=>{e.preventDefault();void update(false)};
+ if(existing)form.querySelector('[data-remove-entry]').onclick=()=>{if(confirm('Remove this item from your draft?'))void update(true)};
+ dialog.showModal();
+}
+
+function renderLinks(){
+ if(linkCategory!=='links'){
+  const [name,,types]=libraryTabs[linkCategory];
+  const tabs=refTabs([['Links','','links'],['Gallery','image','gallery'],['Media','play','media'],['More','layers','more']],name,'link-tab');
+  return renderCollection(linkCategory,types,tabs);
+ }
+ refHeading('Links','link');
+ $('#panelBody').innerHTML=refTabs([['Links','','links'],['Gallery','image','gallery'],['Media','play','media'],['More','layers','more']],'Links','link-tab')+refAdd('Add Link','addlink')+`<div class="ref-list ${linkOrder?'ref-order':''}">${draft.links.map((l,i)=>`<div class="ref-linkrow" draggable="true" data-drag-index="${i}"><span class="ref-drag" aria-hidden="true">⠿</span>${brandIcon(l.icon||'link')}<button class="ref-linktext" data-ref-link="${i}"><strong>${esc(l.title||'New link')}</strong><small>${esc(l.url.replace(/^https?:\/\//,'').replace(/\/$/,''))}</small></button>${linkOrder?`<button class="ref-dots" data-ref-move="${i}" data-dir="-1" aria-label="Move up">${icon('up')}</button><button class="ref-dots" data-ref-move="${i}" data-dir="1" aria-label="Move down">${icon('down')}</button>`:`<button class="ref-switch" role="switch" aria-label="Show ${esc(l.title)}" aria-checked="${!!l.on}" data-ref-toggle="${i}"></button><button class="ref-dots" data-ref-link="${i}" aria-label="Edit ${esc(l.title)}">${icon('more')}</button>`}</div>`).join('')}</div><div class="ref-bottom"><button class="ref-square" data-ref="linksettings" aria-label="Link settings">${icon('sliders')}</button><button class="dark" data-ref="addlink">${icon('plus')}Add Link</button><button class="ref-square" data-ref="reorder" aria-label="Reorder links" aria-pressed="${linkOrder}">${icon('sort')}</button></div>`}
 const tick=()=>`<span class="ref-selected">${icon('check')}</span>`;const themeOptions=[['white','#ffffff'],['black','linear-gradient(#383838,#090909)'],['dusk','linear-gradient(#435a80,#f9b3b2)'],['green','linear-gradient(135deg,#24705b,#073529)'],['purple','linear-gradient(#59468c,#332751)'],['rose','linear-gradient(135deg,#442b43,#b7616e)']];const themeColors={white:'#ffffff',black:'#131313',dusk:'#786a91',green:'#164f3d',purple:'#42316a',rose:'#8d4560'};
 function refHead(title,key){return `<div class="ref-sectionhead"><h2>${title}</h2><button data-ref-view="${key}">${expandedDesign===key?'Back':'View all'}${icon('arrow')}</button></div>`}
 function refDesignPreview(){let links=draft.links.filter(l=>l.on).slice(0,3);return `<div class="ref-designpreview" style="background-image:linear-gradient(0deg,#18203078,#30334420),${esc(bg(draft))}"><div class="ref-designidentity"><img src="${esc(PaperStishProject.avatar(draft.avatar,draft.name))}" alt=""><div><strong>${esc(draft.name)}</strong><em>${esc(draft.bio)}</em></div></div><div class="ref-designlinks">${links.map(l=>`<span style="${draft.style==='solid'?`background:${esc(/^#[0-9a-f]{6}$/i.test(draft.color)?draft.color:'#ffffff')};color:${esc(/^#[0-9a-f]{6}$/i.test(draft.textColor)?draft.textColor:'#ffffff')}`:''}">${icon(l.icon)}${esc(l.title)}${icon('arrow')}</span>`).join('')}</div></div>`}
 const wallOptions=[['neutral','linear-gradient(#202020,#202020)'],['mountain','var(--mountain)'],['sky','var(--sky)'],['ocean','var(--ocean)'],['light','linear-gradient(130deg,#f5f5f5 20%,#bfc1c0 48%,#fff 57%,#d8d9d9 70%,#fff 90%)'],['dark','linear-gradient(135deg,#020a18,#192d48)']];
 function renderDesign(){refHeading('Design','palette');let rows={themes:refHead('Themes','themes')+`<div class="ref-designrow">${themeOptions.map(([k,c])=>`<button class="ref-theme" style="background:${c};${k==='white'?'border:1px solid #ddd':''}" data-ref-theme="${k}" aria-label="${k} theme">${(draft.theme||'white')===k?tick():''}</button>`).join('')}</div>`,backgrounds:refHead('Backgrounds','backgrounds')+`<div class="ref-designrow">${wallOptions.map(([k,c])=>`<button class="ref-wall" style="background-image:${c}" data-choice="background" data-value="${k}" aria-label="${k} background">${draft.background===k&&expandedDesign?tick():''}</button>`).join('')}</div>`,buttons:refHead('Buttons','buttons')+`<div class="ref-designrow">${[['solid','black'],['solid','white'],['glass','glass']].map(([k,c])=>`<button class="ref-style ${c}" data-ref-style="${c}" aria-label="${c} buttons"><span>Link ${icon('arrow')}</span></button>`).join('')}</div>`,layouts:refHead('Layouts','layouts')+`<div class="ref-designrow">${['stack','grid','media','social','mosaic'].map(k=>`<button class="ref-layout ${k} ${draft.layout===k?'active':''}" data-choice="layout" data-value="${k}" aria-label="${k} layout">${'<i></i>'.repeat(6)}${draft.layout===k?tick():''}</button>`).join('')}</div>`};$('#panelBody').innerHTML=refDesignPreview()+refTabs([['Design','palette','design'],['Typography','type','typography'],['Layout','layers','layout'],['Animation','spark','animations']],'Design','design-tab')+(expandedDesign?rows[expandedDesign]:Object.values(rows).join(''));$('.screen-footer').classList.remove('hidden');$('.screen-footer [data-action=draft-preview]').classList.remove('hidden')}
-function renderDetail(){const d=detail;refHeading(d.title,d.kind==='link'?'link':d.kind==='content'?(typeIcon[d.type]||'layers'):'layers');$('#editor').dataset.reference='detail';let html='';if(d.kind==='link'){let l=d.index<0?d.value:draft.links[d.index];html=`<div class="ref-form"><label class="field">Label<input id="refLabel" value="${esc(l.title)}"></label><label class="field">URL<input id="refUrl" type="url" value="${esc(l.url)}"></label><label class="field">Icon<select id="refIcon">${['link','youtube','spotify','instagram','twitter','globe'].map(k=>`<option ${l.icon===k?'selected':''}>${k}</option>`).join('')}</select></label></div><div class="ref-detailactions">${d.index>=0?'<button class="action" data-ref="delete-detail">Delete</button>':''}<button class="action dark" data-ref="save-detail">Save</button></div>`}else if(d.kind==='content'){let c=d.index<0?{title:'',value:''}:draft.content[d.index];html=`<div class="ref-form"><label class="field">Title<input id="refLabel" value="${esc(c.title)}"></label><label class="field">${d.type==='Text'?'Text':'URL'}<textarea id="refUrl">${esc(c.value)}</textarea></label></div><div class="ref-detailactions">${d.index>=0?'<button class="action" data-ref="delete-detail">Delete</button>':''}<button class="action dark" data-ref="save-detail">Save</button></div>`}else if(d.kind==='types'){html=`<div class="choice-grid">${contentTypes.filter(([t])=>section!=='links'||linkCategory==='links'||(linkCategory==='media'?['Video','Music'].includes(t):linkCategory==='more'?['Product','Text','Embed link'].includes(t):t==='Image')).map(([t,k])=>`<button class="choice" data-ref-content="${t}" data-index="-1">${icon(typeIcon[t])}${t}</button>`).join('')}</div>`}else{html=`<div class="ref-list">${[['links','Links'],['content','Content'],['design','Design'],['typography','Typography'],['buttons','Buttons'],['animations','Animations']].map(([k,l])=>`<button class="settings-row" data-ref-screen="${k}">${l}${icon('chevron')}</button>`).join('')}</div>`}$('#panelBody').innerHTML=html}
+function renderDetail(){const d=detail;refHeading(d.title,d.kind==='link'?'link':'layers');$('#editor').dataset.reference='detail';let html='';if(d.kind==='link'){let l=d.index<0?d.value:draft.links[d.index];html=`<div class="ref-form"><label class="field">Label<input id="refLabel" value="${esc(l.title)}"></label><label class="field">URL<input id="refUrl" type="url" value="${esc(l.url)}"></label><label class="field">Icon<select id="refIcon">${['link','youtube','spotify','instagram','twitter','globe'].map(k=>`<option ${l.icon===k?'selected':''}>${k}</option>`).join('')}</select></label></div><div class="ref-detailactions">${d.index>=0?'<button class="action" data-ref="delete-detail">Delete</button>':''}<button class="action dark" data-ref="save-detail">Save</button></div>`}else{html=`<div class="ref-list">${[['links','Links'],['content','Content'],['design','Design'],['typography','Typography'],['buttons','Buttons'],['animations','Animations']].map(([k,l])=>`<button class="settings-row" data-ref-screen="${k}">${l}${icon('chevron')}</button>`).join('')}</div>`}$('#panelBody').innerHTML=html}
 renderPanel=function(){const ed=$('#editor');delete ed.dataset.reference;ed.querySelector('.ref-more')?.remove();if(detail&&['links','content','design'].includes(section)){renderDetail();return}if(section==='links'){renderLinks();$('.screen-footer').classList.remove('hidden');return}if(section==='content'){renderContent();$('.screen-footer').classList.remove('hidden');return}if(section==='design'){renderDesign();return}origRenderPanel()};
 function studioTabs(){
  const tabs=document.createElement('div');
@@ -276,7 +446,7 @@ openPanel=function(k){detail=null;expandedDesign='';contentFilter='All';linkOrde
 async function refSwitch(k){if(k===section){detail=null;expandedDesign='';renderPanel();return}detail=null;expandedDesign='';section=k;renderPanel();displayScreen('editor')}
 backScreen=function(){if(detail){detail=null;renderPanel();clearMessages();window.scrollTo(0,0);return}origBackScreen()};
 function detailOpen(d){detail=d;renderPanel();window.scrollTo(0,0)}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;let handled=true;if(a.refScreen){refSwitch(a.refScreen)}else if(a.linkTab){linkCategory=a.linkTab;detail=null;renderPanel()}else if(a.contentFilter){contentFilter=a.contentFilter;renderPanel()}else if(a.designTab){if(a.designTab==='layout'){exSwitch('layout')}else refSwitch(a.designTab)}else if(a.refView){if(a.refView==='buttons'){refSwitch('buttons')}else if(a.refView==='layouts'){exSwitch('layout')}else{expandedDesign=expandedDesign===a.refView?'':a.refView;renderPanel()}}else if(a.refTheme){draft.theme=a.refTheme;draft.color=themeColors[a.refTheme];draft.style='solid';draft.textColor=a.refTheme==='white'?'#111111':'#ffffff';renderPanel()}else if(a.refStyle){draft.style=a.refStyle==='glass'?'glass':'solid';draft.color=a.refStyle==='white'?'#ffffff':'#171717';draft.textColor=a.refStyle==='white'?'#111111':'#ffffff';renderPanel()}else if(a.refToggle!==undefined){draft.links[+a.refToggle].on=!draft.links[+a.refToggle].on;renderPanel()}else if(a.refMove!==undefined){let i=+a.refMove,j=i+ +a.dir;if(j>=0&&j<draft.links.length){[draft.links[i],draft.links[j]]=[draft.links[j],draft.links[i]];renderPanel()}}else if(a.refLink!==undefined){detailOpen({kind:'link',title:'Edit Link',index:+a.refLink})}else if(a.refContent){detailOpen({kind:'content',type:a.refContent,title:a.refContent,index:+a.index})}else if(a.ref){switch(a.ref){case 'category-add':if(linkCategory==='gallery'){detailOpen({kind:'content',type:'Image',title:'Add Image',index:-1})}else{detailOpen({kind:'types',title:linkCategory==='media'?'Add Media':'Add Content'})}break;case 'addlink':detailOpen({kind:'link',title:'Add Link',index:-1,value:{title:'',url:'',icon:'link',on:true}});break;case 'addcontent':detailOpen({kind:'types',title:'Add Content'});break;case 'more':detailOpen({kind:'more',title:'More'});break;case 'linksettings':refSwitch('buttons');break;case 'reorder':linkOrder=!linkOrder;renderPanel();break;case 'save-detail':{let label=$('#refLabel').value.trim(),value=$('#refUrl').value.trim();if(detail.kind==='link'&&(!label||safeUrl(value)==='#')){notify('Enter a label and valid URL.');break}if(detail.kind==='content'&&(!value||(detail.type!=='Text'&&safeUrl(value)==='#'))){notify('Enter valid content.');break}let arr=detail.kind==='link'?draft.links:draft.content;let item=detail.kind==='link'?{title:label,url:value,icon:$('#refIcon').value,on:detail.index<0?true:arr[detail.index].on}:{type:detail.type,title:label,value};const before=arr.slice();if(detail.index<0)arr.push(item);else arr[detail.index]={...arr[detail.index],...item};if(!await refSave()){arr.splice(0,arr.length,...before);break}detail=null;renderPanel();clearMessages();break}case 'delete-detail':{const arr=detail.kind==='link'?draft.links:draft.content;arr.splice(detail.index,1);detail=null;renderPanel();break}default:handled=false}}else handled=false;if(handled){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('.ps-entry-dialog'))return;const a=b.dataset;let handled=true;if(a.refScreen){refSwitch(a.refScreen)}else if(a.linkTab){linkCategory=a.linkTab;detail=null;renderPanel()}else if(a.contentFilter){contentFilter=a.contentFilter;renderPanel()}else if(a.designTab){if(a.designTab==='layout'){exSwitch('layout')}else refSwitch(a.designTab)}else if(a.refView){if(a.refView==='buttons'){refSwitch('buttons')}else if(a.refView==='layouts'){exSwitch('layout')}else{expandedDesign=expandedDesign===a.refView?'':a.refView;renderPanel()}}else if(a.refTheme){draft.theme=a.refTheme;draft.color=themeColors[a.refTheme];draft.style='solid';draft.textColor=a.refTheme==='white'?'#111111':'#ffffff';renderPanel()}else if(a.refStyle){draft.style=a.refStyle==='glass'?'glass':'solid';draft.color=a.refStyle==='white'?'#ffffff':'#171717';draft.textColor=a.refStyle==='white'?'#111111':'#ffffff';renderPanel()}else if(a.refToggle!==undefined){draft.links[+a.refToggle].on=!draft.links[+a.refToggle].on;renderPanel()}else if(a.refMove!==undefined){let i=+a.refMove,j=i+ +a.dir;if(j>=0&&j<draft.links.length){[draft.links[i],draft.links[j]]=[draft.links[j],draft.links[i]];renderPanel()}}else if(a.refLink!==undefined){detailOpen({kind:'link',title:'Edit Link',index:+a.refLink})}else if(a.refContent){editEntry(a.refContent,+a.index)}else if(a.ref){switch(a.ref){case 'addlink':detailOpen({kind:'link',title:'Add Link',index:-1,value:{title:'',url:'',icon:'link',on:true}});break;case 'more':detailOpen({kind:'more',title:'More'});break;case 'linksettings':refSwitch('buttons');break;case 'reorder':linkOrder=!linkOrder;renderPanel();break;case 'save-detail':{let label=$('#refLabel').value.trim(),value=$('#refUrl').value.trim();if(detail.kind==='link'&&(!label||safeUrl(value)==='#')){notify('Enter a label and valid URL.');break}let arr=draft.links;let item={title:label,url:value,icon:$('#refIcon').value,on:detail.index<0?true:arr[detail.index].on};const before=arr.slice();if(detail.index<0)arr.push(item);else arr[detail.index]={...arr[detail.index],...item};if(!await refSave()){arr.splice(0,arr.length,...before);break}detail=null;renderPanel();clearMessages();break}case 'delete-detail':{const arr=draft.links;arr.splice(detail.index,1);detail=null;renderPanel();break}default:handled=false}}else handled=false;if(handled){e.preventDefault();e.stopImmediatePropagation()}},true);
 let dragIndex=null;document.addEventListener('dragstart',e=>{let r=e.target.closest('[data-drag-index]');if(r){dragIndex=+r.dataset.dragIndex;e.dataTransfer.setData('text/plain',String(dragIndex));e.dataTransfer.effectAllowed='move'}});document.addEventListener('dragover',e=>{if(dragIndex!==null&&e.target.closest('[data-drag-index]'))e.preventDefault()});document.addEventListener('drop',async e=>{let r=e.target.closest('[data-drag-index]');if(r&&dragIndex!==null&&section==='links'){e.preventDefault();let j=+r.dataset.dragIndex;draft.links.splice(j,0,draft.links.splice(dragIndex,1)[0]);dragIndex=null;renderPanel()}});document.addEventListener('dragend',()=>dragIndex=null);
 
 Object.assign(paths,{gear:'<path d="m10 2-.7 3-2 .9-2.7-1.6L2 7l1.6 2.7-.9 2L0 12l2.7 1 .9 2L2 18l2.6 2.6 2.7-1.6 2 .9.7 3h4l.7-3 2-.9 2.7 1.6L22 18l-1.6-3 .9-2L24 12l-2.7-.3-.9-2L22 7l-2.6-2.7-2.7 1.6-2-.9-.7-3z"/><circle cx="12" cy="12" r="4"/>',shield:'<path d="m12 2 9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6z"/><path d="m8 12 3 3 5-6"/>',qr:'<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M14 14h3v3h4v4m-7 0v-3m7-4v-1"/>',code:'<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',bell:'<path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0"/>',moon:'<path d="M21 15A9 9 0 0 1 9 3a9 9 0 1 0 12 12z"/>',help:'<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.2c-2 1.3-2 2.1-2 3M12 18h.01"/>',file:'<path d="M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h8"/>',logout:'<path d="M10 3H3v18h7m-2-9h14m-5-5 5 5-5 5"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>',bolt:'<path d="m13 2-10 12h8l-1 8 11-13h-8z"/>',server:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M17 6.5h.01M17 17.5h.01"/>',scope:'<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v5H5v4m7-4h7v4"/>',calendar:'<rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/>',people:'<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v3"/>',cursor:'<path d="m4 2 15 12-7 1-3 7z"/>',percent:'<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M20 4 4 20"/>'});
