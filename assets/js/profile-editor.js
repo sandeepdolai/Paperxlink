@@ -724,7 +724,12 @@ function axBind(){
    else if(resizing){if(axItem(id)){t.w=axNumber('w',Math.round(initial.w+dx/scale*100));t.h=axNumber('h',Math.round(initial.h+dy/scale*100))}else t.s=axNumber('s',Math.round(initial.s+dx/scale*150))}
    else{t.x=axNumber('x',Math.round((initial.x+dx/scale*100)/snap)*snap);t.y=axNumber('y',Math.round((initial.y+dy/scale*100)/snap)*snap)}axApply(el,axRecord(id),!!axItem(id));
   };
-  const end=ev=>{if(ev.pointerId!==pointer)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(moved){save();renderPage()}
+  const end=ev=>{
+   if(ev.pointerId!==pointer)return;
+   el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);
+   // A short drag can finish before the browser delivers the last move.
+   if(ev.type==='pointerup')move(ev);
+   if(moved){save();renderPage()}
    if(!moved&&slot&&ev.type==='pointerup'&&axItem(id)?.kind==='bookshelf'){
     const i=axSlotIndex(slot);
     if(i>=0&&i!==axBookIndex(axItem(id)))return axSelectBook(axItem(id),i);

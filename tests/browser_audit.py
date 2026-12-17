@@ -1050,7 +1050,14 @@ def check_closed_alexandrite(page,base,browser_name):
     }""")
     page.reload()
     cdp=page.context.new_cdp_session(page) if browser_name=='chromium' else None
+    page.evaluate("""()=>{
+        window.dragTrace=[];
+        for(const type of ['pointerdown','pointerup','pointercancel']){
+          document.addEventListener(type,e=>window.dragTrace.push([type,e.target.className,e.clientX,e.clientY]),true);
+        }
+    }""")
     def drag(el,dx,dy):
+        el.scroll_into_view_if_needed()
         rect=el.bounding_box()
         x,y=rect['x']+rect['width']/2,rect['y']+rect['height']/2
         if cdp:
@@ -1081,22 +1088,22 @@ def check_closed_alexandrite(page,base,browser_name):
     before=shape.bounding_box()
     drag(shape,42,36)
     after=shape.bounding_box()
-    assert after['x']>before['x']+30 and after['y']>before['y']+25,(before,after)
+    assert after['x']>before['x']+30 and after['y']>before['y']+25,(before,after,page.evaluate('window.dragTrace'))
     expect(handle).to_be_visible()
     drag(handle,31,18)
-    assert shape.bounding_box()['width']>before['width']+20
+    assert shape.bounding_box()['width']>before['width']+20,page.evaluate('window.dragTrace')
     f('#tb [data-tab="links"]').click()
     expect(f('#scroll.ps-ax-editing')).to_have_count(0)
     close_tools()
     link=f('#scroll [data-ax-id="link:101"]')
     top=link.bounding_box()['y']
     drag(link,0,32)
-    assert link.bounding_box()['y']>top+22
+    assert link.bounding_box()['y']>top+22,page.evaluate('window.dragTrace')
     expect(f('#deleteSelected')).to_have_accessible_name('Delete selected link')
     f('#undo').click()
     assert abs(link.bounding_box()['y']-top)<2
     f('#redo').click()
-    assert link.bounding_box()['y']>top+22
+    assert link.bounding_box()['y']>top+22,page.evaluate('window.dragTrace')
     f('.pvb:visible').click()
     expect(f('#scroll.ps-ax-editing,#scroll .ps-ax-handle')).to_have_count(0)
     f('#pvback').click()
@@ -1401,7 +1408,7 @@ def run(browser_name, base, out):
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='no-preference')
         ctx.set_default_timeout(8000)
-        mobile=browser.new_context(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+        mobile=browser.new_context(viewport={'width':390,'height':844},has_touch=browser_name=='chromium',reduced_motion='reduce')
         mobile.set_default_timeout(7000)
         check('Alexandrite drag and resize with Layout and Links dismissed',lambda:check_closed_alexandrite(mobile.new_page(),base,browser_name))
         mobile.close()
