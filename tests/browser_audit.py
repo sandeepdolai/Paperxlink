@@ -1274,11 +1274,17 @@ def check_icon_studio(page,base,out,width):
     f('#redo').click()
     expect(icon).to_have_css('border-radius','50%')
     tool('Source')
-    png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+    png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='
+    with page.expect_file_chooser() as invalid:
+        action('upload')
+    invalid.value.set_files({'name':'broken.png','mimeType':'image/png','buffer':b'broken'})
+    expect(f('#toast')).to_contain_text('Could not open this image')
+    expect(icon.locator('.ix-art img')).to_have_attribute('src',re.compile('^data:image/svg'))
     with page.expect_file_chooser() as chooser:
         action('upload')
     chooser.value.set_files({'name':'photo.png','mimeType':'image/png','buffer':base64.b64decode(png)})
     expect(f('#ix-zoom')).to_be_visible()
+    assert icon.locator('.ix-art img').evaluate('async img=>{await img.decode();return img.naturalWidth===1}')
     f('#ix-zoom').press('ArrowRight')
     expect(icon.locator('.ix-art')).to_have_attribute('style',re.compile('scale.*1.01'))
     f('[data-ix-reset=zoom]').click()

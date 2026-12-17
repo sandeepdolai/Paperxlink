@@ -206,7 +206,16 @@ globalThis.createIconEditor = function(api){
  file.onchange=()=>{
   const f=file.files[0],x=current(),kind=dest,key=++serial;file.value='';
   if(!f||!x)return;
-  api.read(f,src=>{
+  api.read(f,async src=>{
+   if(key!==serial||current()!==x)return;
+   api.busy(1);
+   try{
+    const image=new Image();image.src=src;
+    await image.decode();
+   }catch{
+    if(key===serial&&current()===x)api.toast('Could not open this image. Choose another file.');
+    return;
+   }finally{api.busy(-1)}
    if(key!==serial||current()!==x)return;
    if(kind==='background'){x.iconBackground=src;field(x,'background','image');commit()}
    else{
