@@ -1122,3 +1122,41 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 
 #sheet:has(.link-bar) #qs{padding-inline:12px;gap:4px;flex-wrap:wrap}
 #sheet:has(.link-bar) #qs button{flex:1 0 auto;font-size:13px;padding:8px 5px;min-height:40px}
+
+/* Focused element panels share the link editor header and hit targets. */
+#sheet.link-focused #qs:has([data-panel-section]){display:flex;gap:4px;flex-wrap:wrap}
+#sheet.link-focused #qs [data-panel-section]{min-width:0;flex:1 1 0;min-height:42px;font-size:clamp(12px,3.5vw,14px);padding-inline:2px;letter-spacing:-.2px}
+#sheet.link-focused #qs:has(:nth-child(5)) [data-panel-section]{font-size:clamp(11px,3.3vw,13px)}
+#sheet.link-focused #sb .panel-form input.field{width:100%;min-width:0;font-size:16px}
+.panel-form label.lbl{display:block}
+.panel-row.lk{padding-left:14px}
+.panel-row .icb img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.panel-row .icb{flex:0 0 40px}
+.panel-more{margin:10px 0 14px}
+.panel-more summary{cursor:pointer;background:var(--s1);border-radius:14px;font-size:15px;padding:14px 16px;min-height:46px;font-weight:550}
+.panel-more[open] summary{margin-bottom:12px}
+.panel-more .seg button{min-width:0;padding:6px;font-size:13px}
+.panel-icon{display:flex;align-items:center;width:100%;gap:12px}
+.panel-icon>svg{margin-left:auto}
+.panel-remove{margin-top:18px;color:#ff959a}
+#sheet.ps-sticker-sheet.link-focused .sh{padding-top:12px}
+#sheet.ps-sticker-sheet.link-focused .sh #st{font-size:19px}
+#sheet.ps-sticker-sheet .link-pages{color:#444}
+#sheet.ps-sticker-sheet #qs button{color:#555;background:#f1f1f1}
+#sheet.ps-sticker-sheet #qs button[aria-pressed=true]{color:white;background:#161616}
+#sheet.ps-sticker-sheet .ps-sk-tools{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+#sheet.ps-sticker-sheet .ps-sk-tools button{min-height:44px}
+#sb .ax-inspector .ax-book-list{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+#sb .ax-inspector .ax-book-list [data-ax-book=add]{position:sticky;right:0;box-shadow:-5px 0 8px #1d1d1f}
+#sb .ax-inspector .ax-obj-field{min-width:0;grid-template-columns:minmax(0,1fr)}
+#sb .ax-inspector .ax-obj-field input,#sb .ax-inspector .fr input[type=number]{min-width:0;max-width:100%}
+#sb .ax-inspector .fr input[type=number]{width:88px}
+#sb .ax-inspector .ax-shelf-tools{flex-wrap:wrap}
+#sb .ax-inspector .ps-ax-actions button{min-height:42px}
+#sb .ax-inspector .ps-ax-actions{flex-wrap:wrap}
+#sb .ax-inspector .seg button{padding-inline:4px;font-size:13px}
+#sb .ax-inspector .ax-book-list button{min-height:44px}
+#sb .ax-inspector .ax-book-list [aria-pressed=true]{border-color:#fff}
+#sheet.link-focused #sb .panel-form .seg button{font-size:13px;min-width:0;white-space:normal;padding-inline:4px}
+#sheet .panel-form [hidden]{display:none}
+

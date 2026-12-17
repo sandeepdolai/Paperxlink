@@ -59,6 +59,83 @@ def open_dashboard_link(page):
     page.locator('[data-ref-link="0"]').first.click()
 
 
+def check_panels(page,base,out,width):
+    f=page.locator
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.blocks=[{kind:'image',id:101,cap:'First image',at:0},{kind:'image',id:102,cap:'Second image',at:0},
+          {kind:'music',id:103,title:'My record',musicStyle:'vinyl',at:0}];
+        p.state.socials=[{id:10,key:'custom',name:'News',url:'https://example.org'},
+          {id:20,key:'custom',name:'Store',url:'https://example.com'}];
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    def choose(name):
+        f('[data-panel-section='+name+']').click()
+    def snapshot(name):
+        if width==390:
+            page.screenshot(path=str(out/f'panel-{name}.png'),animations='disabled',timeout=20000)
+        sizes=page.evaluate("""()=>['#sheet .sh','#qs','#sb'].map(q=>{
+          const e=document.querySelector(q);return [q,e.scrollWidth,e.clientWidth]
+        })""")
+        assert all(x<=y+2 for _,x,y in sizes),(name,sizes)
+    f('#scroll .nm').click()
+    expect(f('#inm')).to_be_visible()
+    choose('Photo')
+    snapshot('profile')
+    f('#tb [data-tab=links]').click()
+    f('#qs [data-go=blocks]').click()
+    expect(f('[data-panel-item]')).to_have_count(3)
+    f('[data-panel-item="101"]').click()
+    f('[data-bf="101:cap"]').fill('Edited')
+    f('[data-panel-nav=next]').click()
+    expect(f('[data-bf="102:cap"]')).to_have_value('Second image')
+    expect(f('[data-bf="101:cap"]')).to_have_count(0)
+    choose('Style')
+    snapshot('image')
+    f('[data-panel-nav=previous]').click()
+    choose('Image')
+    expect(f('[data-bf="101:cap"]')).to_have_value('Edited')
+    f('[data-panel-nav=back]').click()
+    f('[data-panel-item="103"]').click()
+    choose('Shape')
+    snapshot('record')
+    choose('Motion')
+    f('[data-panel-nav=back]').click()
+    f('#qs [data-go=socials]').click()
+    f('[data-panel-item]').first.click()
+    f('[data-sn]').fill('Updates')
+    f('[data-panel-nav=next]').click()
+    expect(f('[data-sn]')).to_have_value('Store')
+    snapshot('social')
+    choose('Icon')
+    expect(f('[data-act=sico]')).to_be_visible()
+    f('#tb [data-tab=stickers]').click()
+    f('[data-sk-add]').first.click()
+    f('[data-sk-op=duplicate]').click()
+    choose('Size')
+    f('[data-sk-range=size]').fill('40')
+    f('[data-panel-nav=previous]').click()
+    assert f('[data-sk-range=size]').input_value()!='40'
+    snapshot('sticker')
+    f('#axShortcut').click()
+    f('#qs [data-go=wallpaper]').click()
+    choose('Effects')
+    f('[data-act=wtype][data-v=pattern]').click()
+    expect(f('[data-act=pat]').first).to_be_visible()
+    snapshot('background')
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    assert page.evaluate("""()=>{
+       const p=PaperStishProject.open('editor').state;
+       return p.socials[0].name==='Updates'&&p.socials[1].name==='Store'&&p.blocks.find(x=>x.id===101).cap==='Edited'&&p.wall.type==='pattern';
+    }""")
+    return True
+
+
 def check_link_focus(page,base,out,width):
     page.goto(base+'/profile-editor.html')
     f=page.locator
@@ -615,6 +692,7 @@ def check_photo_layouts(page, base, out):
     photo.click()
     page.locator('[data-act="portrait"]').last.click()
     def choose(key):
+        page.locator('[data-panel-section=Layout]').click()
         button=page.locator(f'[data-act="layout"][data-v="{key}"]')
         button.click()
         expect(button).to_have_attribute('aria-pressed','true')
@@ -869,8 +947,10 @@ def check_shelf_swipe(page,base,out):
     f('[data-ax-book="6"]').click()
     expect(f('[data-ax-field=bookTitle]')).to_have_value('Book 7')
     settled(6)
+    page.locator('[data-panel-section=Style]').click()
     f('[data-ax-field=depth]').fill('15')
     settled(6)
+    page.locator('[data-panel-section=Books]').click()
     f('[data-ax-book=add]').click()
     expect(books).to_have_count(18)
     settled(17)
@@ -910,7 +990,9 @@ def check_shelf(page,base,out):
             window.finishBookRead=()=>read.call(this,file);
         }
     }""")
+    page.locator('[data-panel-section=Covers]').click()
     f('[data-ax-art=cover]').set_input_files(ROOT/'assets/images/avatar-portrait-male.webp')
+    page.locator('[data-panel-section=Books]').click()
     f('[data-ax-book="1"]').click()
     page.evaluate('window.finishBookRead()')
     expect(row.locator('.ax-jacket img')).to_have_count(1)
@@ -918,11 +1000,13 @@ def check_shelf(page,base,out):
     expect(inputs.nth(1)).to_be_checked()
     f('[data-ax-book="0"]').click()
     expect(f('[data-ax-field=bookTitle]')).to_have_value('My first title')
+    page.locator('[data-panel-section=Style]').click()
     sampled=f('[data-ax-field=binding]').input_value()
     assert sampled not in ('#a93e2b','#9b372d')
     f('[data-ax-field=binding]').fill('#aa3355')
     f('[data-ax-book=match]').click()
     expect(f('[data-ax-field=binding]')).to_have_value(sampled)
+    page.locator('[data-panel-section=Books]').click()
     f('[data-ax-art=newBook]').set_input_files(ROOT/'assets/images/avatar-portrait-female.webp')
     expect(inputs).to_have_count(7)
     expect(f('[data-ax-field=bookTitle]')).to_have_value('avatar portrait female')
@@ -1027,15 +1111,17 @@ def check_objects(page, base, out):
         expect(f('[data-ax-clear='+key+']')).to_be_visible()
     def set_range(key,value):
         f('[data-ax-range='+key+']').fill(str(value))
+    page.locator('[data-panel-section=Cover]').click()
     art('thumb','avatar-hero-female.webp')
     art('diskArt','avatar-hero-male.webp')
+    page.locator('[data-panel-section=Shape]').click()
     f('[data-ax-choice=sleeveShape][data-value=rounded]').click()
     f('[data-ax-choice=diskMode][data-value=picture]').click()
     expect(vinyl.locator('.hv-picture.hv-rounded')).to_be_visible()
     assert f('#sb').evaluate('el=>el.scrollWidth<=el.clientWidth+2')
     if width in (390,1440):
         f('#sb').evaluate('el=>el.scrollTop=0')
-        page.screenshot(path=str(out/f'objects-{width}-edit.png'),animations='disabled')
+        page.screenshot(path=str(out/f'objects-{width}-edit.png'),animations='disabled',timeout=20000)
     if width==1440:
         def drag(el,x,y):
             box=el.bounding_box()
@@ -1049,8 +1135,10 @@ def check_objects(page, base, out):
         old=vinyl.bounding_box()['width']
         drag(vinyl.locator('.ps-ax-handle'),26,12)
         assert vinyl.bounding_box()['width']>old+12
+    page.locator('[data-panel-section=Music]').click()
     f('[data-ax-field=title]').fill('Vinyl object')
     f('[data-ax-field=url]').fill('https://example.org/record')
+    page.locator('[data-panel-section=Layout]').click()
     set_range('x',16)
     set_range('y',75)
     set_range('w',68)
@@ -1061,15 +1149,21 @@ def check_objects(page, base, out):
     assert f('[data-ax-range=r]').input_value()=='-7'
     f('[data-ax-op=duplicate]').click()
     expect(vinyl).to_have_count(2)
+    page.locator('[data-panel-section=Cover]').click()
     f('[data-ax-clear=thumb]').click()
+    page.locator('[data-panel-section=Layout]').click()
     f('[data-ax-op=delete]').click()
     expect(vinyl).to_have_count(1)
     f('[data-ax-add=bookshelf]').click()
     f('[data-ax-field=bookTitle]').fill('First volume')
+    page.locator('[data-panel-section=Covers]').click()
     art('cover','avatar-hero-female.webp')
+    page.locator('[data-panel-section=Books]').click()
     f('[data-ax-book=add]').click()
     f('[data-ax-field=bookTitle]').fill('Second volume')
+    page.locator('[data-panel-section=Covers]').click()
     art('spine','avatar-portrait-male.webp')
+    page.locator('[data-panel-section=Layout]').click()
     set_range('y',163)
     f('[data-ax-mode=classic]').click()
     shelf=f('#scroll .ps-ax-bookshelf')
@@ -1079,10 +1173,14 @@ def check_objects(page, base, out):
     expect(f('.ps-ax-handle,.ps-ax-extent,[data-ax-range]')).to_have_count(0)
     disk=vinyl.bounding_box()
     assert shelf.bounding_box()['y']>=disk['y']+disk['height']-1
+    page.locator('[data-panel-section=Books]').click()
     expect(f('[data-ax-field=bookTitle]')).to_have_value('Second volume')
     f('[data-ax-field=bookTitle]').fill('Edited in Classic')
+    page.locator('[data-panel-section=Layout]').click()
     f('[data-ax-mode=alexandrite]').click()
+    page.locator('[data-panel-section=Books]').click()
     expect(f('[data-ax-field=bookTitle]')).to_have_value('Edited in Classic')
+    page.locator('[data-panel-section=Layout]').click()
     assert f('[data-ax-range=y]').input_value()=='163'
     f('#save').click()
     expect(f('#save')).to_be_hidden()
@@ -1103,7 +1201,7 @@ def check_objects(page, base, out):
     books.first.click()
     expect(books.first).to_be_checked()
     if width in (390,1440):
-        page.screenshot(path=str(out/f'objects-{width}-preview.png'),animations='disabled')
+        page.screenshot(path=str(out/f'objects-{width}-preview.png'),animations='disabled',timeout=20000)
     return True
 
 
@@ -1232,6 +1330,7 @@ def check_alexandrite(page, base, out):
     expect(page.locator('#scroll .ps-ax-text')).to_have_count(1)
     page.locator('[data-ax-field="text"]').fill('Alexandrite browser test')
     expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite browser test')
+    page.locator('[data-panel-section=Layout]').click()
     page.locator('[data-ax-variant="wide"]').click()
     page.locator('[data-ax-range="x"]').fill('30')
     page.locator('[data-ax-variant="base"]').click()
@@ -1488,6 +1587,11 @@ def run(browser_name, base, out):
         mobile.set_default_timeout(7000)
         check('Alexandrite drag and resize with Layout and Links dismissed',lambda:check_closed_alexandrite(mobile.new_page(),base,browser_name))
         mobile.close()
+        for width,height in [(320,720),(390,844),(1440,900)]:
+            focused=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            focused.set_default_timeout(6500)
+            check(f'Focused panels {width}',lambda:check_panels(focused.new_page(),base,out,width))
+            focused.close()
         shared_page=ctx.new_page()
         check('Classic shared items, save, reload, preview and publish snapshot',lambda:check_shared_modes(shared_page,base,out))
         shared_page.close()
