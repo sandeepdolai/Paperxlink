@@ -870,6 +870,10 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-shelf-3d .ax-jacket{right:auto;width:var(--cover);transform:var(--pose) translateX(var(--depth)) rotateY(90deg);border-radius:0 3px 3px 0;box-shadow:inset 0 1px 1px rgba(255, 255, 255, 0.16), inset -1px 0 2px rgba(0, 0, 0, 0.22), 0 14px 32px rgba(0, 0, 0, 0.72);display:grid}
 .ax-shelf-3d .ax-jacket:after{position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient( 90deg, rgba(0, 0, 0, 0.28) 0%, rgba(255, 255, 255, 0.18) 2.2%, rgba(0, 0, 0, 0.18) 4.4%, rgba(255, 255, 255, 0.10) 6.5%, rgba(255, 255, 255, 0.0) 14%, rgba(255, 255, 255, 0.04) 55%, rgba(0, 0, 0, 0.08) 100% ), linear-gradient( 180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.0) 12%, rgba(0, 0, 0, 0.0) 88%, rgba(0, 0, 0, 0.14) 100% );}
 .ax-shelf-3d .ax-jacket>b{font-size:4.3cqw;max-height:45cqw;overflow:hidden}
+/* Keep the page block behind the artwork even when a compositor paints
+   back-facing planes in DOM order. */
+.ax-shelf-3d .ax-volume :is(.ax-binding,.ax-jacket){z-index:1}
+.ax-shelf-3d .ax-page-edge,.ax-shelf-3d .ax-page-top{z-index:-1}
 .ax-shelf-3d .ax-page-edge{
  width:calc(var(--depth) - 3px);height:calc(100% - 6px);backface-visibility:hidden;
  transform:var(--pose) translate3d(1px,3px,calc(2px - var(--cover))) rotateY(180deg) translateX(-100%);
@@ -936,7 +940,7 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-rail{
  display:flex;position:relative;align-items:flex-end;width:100%;direction:ltr;
  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
- scroll-snap-type:var(--snap-mode,x mandatory);overflow-anchor:none;scrollbar-width:none;
+ scroll-snap-type:x mandatory;overflow-anchor:none;scrollbar-width:none;
  padding:5cqw 0 8cqw;--slot:calc(100% / var(--cells));--open:4;
 }
 .ax-rail::-webkit-scrollbar{display:none}
@@ -1012,10 +1016,21 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-cells-6:has(>.ax-book:nth-child(5) :checked){--lead:2}
 .ax-cells-6:has(>.ax-book:nth-last-child(5) :checked){--tail:2}
 
-/* Scriptless profiles: let the turn finish before snapping to a stop
-   that includes the selected cover.
+/* Scriptless profiles can follow the moving edge of an opening cover.
+   Keep compatible stops and restore all others when the turn settles.
    Nine is the maximum number of distinct spines visible simultaneously. */
 .public-profile .ax-rail{animation-duration:700ms}
+.public-profile .ax-rail .ax-book-choice:checked{
+ scroll-snap-align:var(--edge-stop,none);scroll-margin-inline:var(--opening);
+}
+@media(prefers-reduced-motion:no-preference){
+ /* During a turn the projected cover briefly extends past its slot. */
+ .ax-rail .ax-book-choice:checked{animation:ax-cover-room .62s linear}
+}
+@keyframes ax-cover-room{
+ 0%,55%,100%{scroll-margin-inline-end:var(--opening)}
+ 10%,24%{scroll-margin-inline-end:calc(var(--opening) + 4cqw)}
+}
 @media(prefers-reduced-motion:reduce){.public-profile .ax-rail{animation-duration:80ms}}
 /* Earlier starts that also fit the open cover can stay put. */
 .public-profile .ax-rail>.ax-book:has(~ .ax-book :checked){--book-stop:start}
@@ -1024,21 +1039,21 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .public-profile .ax-cells-7>.ax-book:has(+ .ax-book + .ax-book + .ax-book ~ .ax-book :checked){--book-stop:inherit}
 .public-profile .ax-cells-6>.ax-book:has(+ .ax-book + .ax-book + .ax-book ~ .ax-book :checked){--book-stop:inherit}
 
-@keyframes ax-reveal-1{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-1{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+1) :checked){animation-name:ax-reveal-1}
-@keyframes ax-reveal-2{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-2{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+2) :checked){animation-name:ax-reveal-2}
-@keyframes ax-reveal-3{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-3{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+3) :checked){animation-name:ax-reveal-3}
-@keyframes ax-reveal-4{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-4{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+4) :checked){animation-name:ax-reveal-4}
-@keyframes ax-reveal-5{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-5{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+5) :checked){animation-name:ax-reveal-5}
-@keyframes ax-reveal-6{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-6{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+6) :checked){animation-name:ax-reveal-6}
-@keyframes ax-reveal-7{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-7{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+7) :checked){animation-name:ax-reveal-7}
-@keyframes ax-reveal-8{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-8{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+8) :checked){animation-name:ax-reveal-8}
-@keyframes ax-reveal-9{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
+@keyframes ax-reveal-9{from,to{--book-stop:none;--edge-stop:end}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+9) :checked){animation-name:ax-reveal-9}

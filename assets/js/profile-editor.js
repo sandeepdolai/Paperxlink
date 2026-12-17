@@ -371,7 +371,8 @@ function axRevealBook(input,initial=false){
   if(!rail.isConnected)return;
   const style=getComputedStyle(book);
   const left=book.offsetLeft-parseFloat(style.marginLeft);
-  const right=book.offsetLeft+book.offsetWidth+parseFloat(style.marginRight);
+  const room=motion?parseFloat(getComputedStyle(input).scrollMarginRight)||0:0;
+  const right=book.offsetLeft+book.offsetWidth+Math.max(room,parseFloat(style.marginRight));
   if(left<rail.scrollLeft-1)rail.scrollLeft=left;
   else if(right>rail.scrollLeft+rail.clientWidth+1)rail.scrollLeft=right-rail.clientWidth;
   if(motion&&performance.now()-start<650&&input.checked){
