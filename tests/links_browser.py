@@ -38,6 +38,7 @@ def run(browser,base,w,h):
     screenshot('list')
     pg.goto(base+'/profile-editor.html')
     f('#tb [data-tab="links"]').click()
+    f('[data-edit-link]').first.click()
     f('#sb [data-act=lico]').first.click()
     expect(f('#icpk')).to_be_visible()
     f('[data-link-icon=instagram]').click()
@@ -47,7 +48,7 @@ def run(browser,base,w,h):
     f('[data-ic-star=rocket]').click()
     f('[data-ik=rocket]').click()
     f('#icx').click()
-    f('#sb [data-act=lstyle]').first.click()
+    f('[data-link-section=Layout]').click()
     for layout in ['compact','classic','cover','featured']:
         control=f('#sb [data-act=lfeat][data-v='+layout+']')
         control.click()
@@ -247,7 +248,8 @@ def check_creator_time(browser,base):
         if using_editor:
             p.goto(base+'/profile-editor.html')
             f('#tb [data-tab="links"]').click()
-            f('[data-act=lstyle]').first.click()
+            f('[data-edit-link]').first.click()
+            f('[data-link-section=More]').click()
             f('[data-f=from]').fill('2099-01-14T09:00')
             f('[data-f=to]').fill('2099-01-14T10:00')
             f('#save').click()

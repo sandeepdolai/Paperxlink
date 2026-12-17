@@ -59,9 +59,79 @@ def open_dashboard_link(page):
     page.locator('[data-ref-link="0"]').first.click()
 
 
+def check_link_focus(page,base,out,width):
+    page.goto(base+'/profile-editor.html')
+    f=page.locator
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.links=[
+          {id:71,type:'instagram',label:'Instagram',url:'https://instagram.com/paperstish'},
+          {id:72,type:'youtube',label:'Studio sessions',url:'https://youtube.com/@paperstish',hide:true},
+          {id:73,type:'custom',label:'Listen to the latest release',url:'https://example.org/'+('music/'.repeat(20))}
+        ];
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    def snapshot(name):
+        assert page.evaluate("""()=>['#sheet .sh','#qs','#sb'].every(q=>{
+            const el=document.querySelector(q);return el.scrollWidth<=el.clientWidth+2;
+        })"""),name
+        if width==390:
+            page.screenshot(path=str(out/f'one-link-{name}.png'),animations='disabled',timeout=15000)
+    f('#tb [data-tab=links]').click()
+    expect(f('[data-edit-link]')).to_have_count(3)
+    expect(f('#sb [data-f=label]')).to_have_count(0)
+    snapshot('list')
+    f('[data-edit-link="72"]').click()
+    field=f('#sb [data-f=label]')
+    expect(field).to_have_value('Studio sessions')
+    expect(f('#scroll .ps-row-selected [data-lid="72"]')).to_have_count(1)
+    snapshot('edit')
+    field.fill('Music')
+    f('[data-link-section=Style]').click()
+    f('[data-act=lshape][data-v="26px"]').click()
+    expect(f('[data-act=lshape][data-v="26px"]')).to_have_attribute('aria-pressed','true')
+    snapshot('style')
+    f('[data-link-nav=next]').click()
+    expect(f('[data-link-nav=next]')).to_be_disabled()
+    expect(f('[data-act=lshape][data-v=""]').first).to_have_attribute('aria-pressed','true')
+    snapshot('long')
+    f('[data-link-nav=previous]').click()
+    f('[data-link-section=Layout]').click()
+    expect(f('[data-ls="72:w"]')).to_have_count(1)
+    snapshot('layout')
+    f('[data-link-section=More]').click()
+    expect(f('[data-f=from]')).to_be_visible()
+    snapshot('more')
+    f('[data-link-nav=back]').click()
+    expect(f('[data-edit-link="72"]')).to_contain_text('Music')
+    f('[data-link-tools]').click()
+    f('[data-act=lrev]').click()
+    expect(f('[data-edit-link]').first).to_have_attribute('data-edit-link','73')
+    f('[data-edit-link="71"]').click()
+    expect(field).to_have_value('Instagram')
+    f('#deleteSelected').click()
+    expect(f('[data-edit-link]')).to_have_count(2)
+    f('#undo').click()
+    expect(f('[data-edit-link]')).to_have_count(3)
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    f('#scroll [data-lid="72"]').click()
+    expect(field).to_have_value('Music')
+    assert page.evaluate("""()=>{
+        const links=PaperStishProject.open('editor').state.links;
+        return links.find(l=>l.id===72).r==='26px' && links.filter(l=>l.id!==72).every(l=>!l.r);
+    }""")
+    return True
+
+
+
 def check_concurrent_save(page, base):
     # Make the editor dirty before the other tab writes, so it must keep the draft.
     page.locator('#tb [data-tab="links"]').click()
+    page.locator('#sb [data-edit-link]').first.click()
     field = page.locator('#sb [data-f="label"]').first
     field.fill('Unsaved second edit')
     dashboard = page.context.new_page()
@@ -1223,6 +1293,7 @@ def check_editor(page, label, check, results, base):
             coach.click(timeout=3000)
         page.locator('#tb [data-tab="links"]').click(timeout=5000)
         page.locator('[data-act="ladd"]').click(timeout=5000)
+        page.locator('#sb [data-act=lico]').click()
         picker=page.locator('#icpk > .cpbox')
         expect(picker).to_be_visible()
         expect(picker).to_have_css('background-color','rgb(255, 255, 255)')
@@ -1256,6 +1327,7 @@ def check_editor(page, label, check, results, base):
         page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
         page.locator('#save').click(timeout=5000)
         page.locator('#tb [data-tab="links"]').click(timeout=5000)
+        page.locator('#sb [data-edit-link]').first.click()
         field=page.locator('#sb [data-f="label"]').first
         original=field.input_value(timeout=5000)
         field.fill('QA test link',timeout=5000)
@@ -1286,6 +1358,7 @@ def check_editor(page, label, check, results, base):
 
         def leave_notice():
             page.locator('#tb [data-tab="links"]').click()
+            page.locator('#sb [data-edit-link]').first.click()
             field=page.locator('#sb [data-f="label"]').first
             field.fill('Unsaved sample')
             page.locator('#back').click()
@@ -1305,6 +1378,7 @@ def check_editor(page, label, check, results, base):
             page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
             expect(page.locator('#scroll')).to_contain_text('QA test link')
             page.locator('#tb [data-tab="links"]').click()
+            page.locator('#sb [data-edit-link]').first.click()
             page.locator('#sb [data-f="label"]').first.fill('QA saved on exit')
             page.locator('#back').click()
             page.locator('#psLeaveNotice [data-leave="save"]').click()
@@ -1312,6 +1386,7 @@ def check_editor(page, label, check, results, base):
             page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
             expect(page.locator('#scroll')).to_contain_text('QA saved on exit')
             page.locator('#tb [data-tab="links"]').click()
+            page.locator('#sb [data-edit-link]').first.click()
             page.locator('#sb [data-f="label"]').first.fill('QA test link')
             page.locator('#save').click()
             return True
@@ -1419,6 +1494,11 @@ def run(browser_name, base, out):
         check('Bookshelf 620ms cover, synchronized slide and rapid retarget',lambda:check_shelf_turn(turn_page,base,out))
         ctx.close()
         for width,height in [(320,720),(360,800),(390,844),(1440,900)]:
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            links_page=ctx.new_page()
+            check(f'One link at a time {width}x{height}',lambda:check_link_focus(links_page,base,out,width))
+            ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             delete_page=ctx.new_page()

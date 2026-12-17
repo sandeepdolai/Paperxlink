@@ -598,7 +598,7 @@ function rowId(el){
  return null;
 }
 function selectRow(e){
- if(tab!=='links'&&tab!=='blocks')return;
+ if(tab!=='blocks')return;
  selectedRow=rowId(e.target.closest('.lk'));
  syncDelete();
 }
@@ -757,7 +757,11 @@ function axBind(){
    else if(cvOn&&selC){selC=null;renderPage();openSheet(tab,true)}
    else if(selectedRow){selectedRow=null;syncDelete()}
   }
-  if(axEdit()&&e.target.closest('[data-ax-id]')){e.preventDefault();e.stopImmediatePropagation()}},true);
+  if(axEdit()&&e.target.closest('[data-ax-id]')){
+   const id=e.target.closest('[data-ax-id]').dataset.axId;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(tab===null&&id.startsWith('link:')&&!e.target.closest('[data-ax-resize]'))showLink(+id.slice(5));
+  }},true);
 }
 
 
@@ -939,6 +943,73 @@ function setLibraryFont(id){
  S.theme='custom';refresh();
 }
 function redrawFonts(){const el=$('psFontResults');if(el){el.innerHTML=fontResults();checkFontPreviews()}}
+// Only the selected link has a form. Keep navigation out of the saved draft.
+const linkSections=['Link','Style','Layout','More'];
+let linkSection='Link',linkListScroll=0,linkTools=false;
+const linkArrow=next=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${next?'m9 6 6 6-6 6':'m15 6-6 6 6 6'}"/></svg>`;
+const linkName=l=>l.label||l.url||PL(l.type)[0];
+function linkListItem(l){
+ const status=l.hide?'Hidden':!l.url?.trim()?'Draft':typeof psClock!=='undefined'?psClock.status(l,Date.now()):l.from&&Date.now()<new Date(l.from)?'Scheduled':l.to&&Date.now()>new Date(l.to)?'Expired':'';
+ return `<div class="lk link-summary" data-id="${l.id}">
+  <span class="dh" data-drag aria-label="Drag to reorder"><svg width="16" height="22" viewBox="0 0 16 22" fill="currentColor" aria-hidden="true">${[4,11,18].map(y=>`<circle cx="5" cy="${y}" r="1.55"/><circle cx="11" cy="${y}" r="1.55"/>`).join('')}</svg></span>
+  <button type="button" data-edit-link="${l.id}" aria-label="Edit ${esc(linkName(l))}">
+   <span class="icb" aria-hidden="true">${iconOf(l)}</span>
+   <span class="link-copy"><strong>${esc(linkName(l))}</strong><small>${esc(l.url||'Add a URL')}</small></span>
+   ${status?`<span class="link-state">${status}</span>`:''}${linkArrow(true)}
+  </button></div>`;
+}
+function showLink(id,section='Link'){
+ if(tab==='links'&&openL===null)linkListScroll=$('sb').scrollTop;
+ else if(tab!=='links')linkListScroll=0;
+ openL=id;linkSection=section;
+ openSheet('links',true);
+}
+function linkHeader(index){
+ const st=$('st'),detail=index>=0;
+ $('sheet').classList.toggle('link-focused',detail);
+ $('sheet').querySelectorAll('.link-back,.link-pages').forEach(el=>el.remove());
+ if(!detail)return;
+ st.insertAdjacentHTML('beforebegin',`<button type="button" class="link-back" data-link-nav="back" aria-label="Back to links">${linkArrow(false)}</button>`);
+ st.insertAdjacentHTML('afterend',`<div class="link-pages">
+  <button type="button" data-link-nav="previous" aria-label="Previous link" ${index===0?'disabled':''}>${linkArrow(false)}</button>
+  <span aria-live="polite">${index+1} / ${S.links.length}</span>
+  <button type="button" data-link-nav="next" aria-label="Next link" ${index===S.links.length-1?'disabled':''}>${linkArrow(true)}</button></div>`);
+ $('qs').innerHTML=linkSections.map(name=>`<button type="button" data-link-section="${name}" ${pr(linkSection===name)}>${name}</button>`).join('');
+ $('qs').scrollLeft=0;
+}
+$('sheet').addEventListener('click',e=>{
+ const b=e.target.closest('[data-edit-link],[data-link-nav],[data-link-section],[data-link-tools]');
+ if(!b||tab!=='links')return;
+ const {editLink,linkNav,linkSection:section}=b.dataset;
+ if(editLink)return showLink(+editLink);
+ if(b.hasAttribute('data-link-tools')){
+  linkTools=!linkTools;openSheet('links',true);
+  $('sb').querySelector('[data-link-tools]').focus({preventScroll:true});return;
+ }
+ if(linkNav==='back'){
+  const id=openL;
+  openSheet('links');$('sb').scrollTop=linkListScroll;
+  const row=$('sb').querySelector('[data-edit-link="'+id+'"]');
+  row?.focus({preventScroll:true});row?.scrollIntoView({block:'nearest'});return;
+ }
+ if(section&&linkSections.includes(section)){
+  showLink(openL,section);
+  $('qs').querySelector('[aria-pressed=true]').focus({preventScroll:true});return;
+ }
+ const next=S.links[S.links.findIndex(l=>l.id===openL)+(linkNav==='next'?1:-1)];
+ if(next){
+  showLink(next.id,linkSection);
+  $('sheet').querySelector('[data-link-nav="'+linkNav+'"]:not(:disabled)')?.focus({preventScroll:true});
+ }
+});
+function addLink(){
+ const id=Date.now();
+ S.links.push({id,type:'custom',ik:'link',label:'New link',url:''});
+ save();renderPage();showLink(id);
+ $('sb').querySelector('[data-f=label]').select();
+}
+
+
 const SHEETS={
  stickers:skSheet,
  theme:()=>{const RR={'8px':'4px','26px':'9px','999px':'99px'};
@@ -1020,29 +1091,47 @@ const SHEETS={
  add:()=>['Add',`<div class="lbl" style="margin-top:6px">Quick add</div><div class="mg">${[['link','Link','☰'],['text','Text','T'],['image','Image','▣'],['video','Video','▶'],['social','Social icon','@'],['banner','Banner','✦'],['countdown','Countdown','⏱'],['music','Music','♪']].map(([k,n,ic])=>`<button class="mgb" data-act="qadd" data-v="${k}"><span>${ic}</span>${n}</button>`).join('')}</div><div class="lbl">Manage what you added</div>${hubCards(GROUPS.add.keys)}`],
  more:()=>['More',hubCards(GROUPS.more.keys)+`<div class="lbl">Quick actions</div><div class="hgrid"><button class="hc" data-act="fpreview"><span class="hi">◉</span><span><b>Preview</b><small>See it as a visitor</small></span></button><button class="hc" data-act="fshare"><span class="hi">↗</span><span><b>Share</b><small>Check sharing status</small></span></button></div>`],
  find:()=>['Find a setting',`<input class="field" id="fq" type="text" placeholder="Try: button color, font, reset, background" autocomplete="off" autocapitalize="none"><div class="fres" id="fres">${findHtml('')}</div>`],
- links:()=>{const opts=Object.keys(P).map(k=>`<option value="${k}">${P[k][0]}</option>`).join('');
+ links:()=>{
   const SEG=(arr,cur,act)=>`<div class="seg">${arr.map(([v,n])=>`<button ${pr((cur||'')===v)} data-act="${act}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  const card=l=>{const o=openL===l.id;return `<div class="lk" data-id="${l.id}"><div class="t"><span class="dh" data-drag aria-label="Drag to reorder">⠿</span><button class="icb" data-act="lico" aria-label="Choose icon">${iconOf(l)}</button><span style="flex:1"></span>
-  <button class="cdot" data-pick="lbg:${l.id}" data-title="Button color" style="background:${l.bg||S.btn}" aria-label="Button color"></button><button class="cdot" data-pick="ltx:${l.id}" data-title="Text color" style="background:${l.bg||S.btn};color:${l.tx||S.bt}" aria-label="Text color">A</button><button class="sm w" data-act="lstyle" aria-pressed="${o}">Style</button><button class="sm" data-act="del" aria-label="Delete">✕</button></div>
-  <input type="text" data-f="label" placeholder="Button text" value="${esc(l.label)}" aria-label="Button text"><input type="url" data-f="url" placeholder="${l.type==='email'?'you@example.com':'https://'}" value="${esc(l.url)}" aria-label="Link address" autocapitalize="none">
-  <div class="clk">${clicks[l.id]||0} clicks</div>
-  ${o?`<div class="lsp">${cprow('Button color','lbg:'+l.id,l.bg||S.btn)}${cprow('Text color','ltx:'+l.id,l.tx||S.bt)}
+  const l=S.links.find(link=>link.id===openL);
+  if(l){
+   let panel;
+   if(linkSection==='Link')panel=`<div class="link-title-row">
+    <button class="icb" data-act="lico" aria-label="Choose icon">${iconOf(l)}</button>
+    <input type="text" data-f="label" placeholder="Button text" value="${esc(l.label||'')}" aria-label="Button text">
+   </div>
+   <input type="url" data-f="url" placeholder="${l.type==='email'?'you@example.com':'https://'}" value="${esc(l.url||'')}" aria-label="Link address" autocapitalize="none">
+   <div class="fr"><span>Show on page</span>${tog(!l.hide,'lhide','Show on page')}</div>
+   <div class="clk">${clicks[l.id]||0} clicks</div>`;
+   else if(linkSection==='Style')panel=`${cprow('Button color','lbg:'+l.id,l.bg||S.btn)}${cprow('Text color','ltx:'+l.id,l.tx||S.bt)}
   <div class="lbl">Shape</div>${SEG([['','Default'],['8px','Square'],['26px','Rounded'],['999px','Pill']],l.r,'lshape')}
   <div class="lbl">Effect</div>${SEG([['','None'],['pulse','Pulse'],['shake','Shake'],['glow','Glow']],l.fx,'lfx')}
-  <div class="lbl">Text align</div>${SEG([['','Default'],['left','Left'],['center','Center'],['right','Right']],l.al,'lal')}
-  <div class="lbl">Icon position</div>${SEG([['','Default'],['left','Left'],['right','Right'],['none','Hidden']],l.ip,'lip')}
-  ${sld('Button width',`data-ls="${l.id}:w"`,l.w||100,30,100,'%')}${(l.w&&l.w<100)?`<div class="lbl">Button position</div>${SEG([['left','Left'],['center','Center'],['right','Right']],l.ja||'center','lja')}`:''}
   <div class="lbl">Badge</div>${SEG([['','None'],['New','New'],['Hot','Hot'],['Sale','Sale'],['Live','Live']],l.badge,'lbadge')}
-  <input class="field" type="text" data-f="badge" value="${esc(l.badge||'')}" placeholder="Or write your own" maxlength="12" style="margin-top:10px">${l.badge?cprow('Badge color','lbc:'+l.id,l.bc||'#8a5bf6'):''}
-  <div class="fr"><span>Show on page</span>${tog(!l.hide,'lhide','Show on page')}</div>
+  <input class="field" type="text" data-f="badge" value="${esc(l.badge||'')}" aria-label="Custom badge" placeholder="Or write your own" maxlength="12" style="margin-top:10px">${cprow('Badge color','lbc:'+l.id,l.bc||'#8a5bf6')}`;
+   else if(linkSection==='Layout')panel=`
   <div class="fr"><span>Featured (large card)</span>${tog(!!l.feat,'lfeat','Featured')}</div>
   <div class="lbl">Thumbnail</div><div class="row"><button class="btnp" data-act="lthumb">${l.thumb?'Change image':'Upload image'}</button>${l.thumb?'<button class="btng" data-act="lthumbrm">Remove</button>':''}</div>
-  <div class="lbl">Show from</div><input class="field" type="datetime-local" data-f="from" value="${l.from||''}" aria-label="Show from">
-  <div class="lbl">Hide after</div><input class="field" type="datetime-local" data-f="to" value="${l.to||''}" aria-label="Hide after">
-  <div class="chips" style="margin-top:14px"><button class="btng" data-act="lposreset">Reset position</button><button class="btng" data-act="lreset">Reset style</button><button class="btng" data-act="lapply">Apply to all links</button><button class="btng" data-act="ldup">Duplicate</button><button class="btng" data-act="ltop">Move to top</button></div></div>`:''}</div>`};
+  ${sld('Button width',`data-ls="${l.id}:w"`,l.w||100,30,100,'%')}${(l.w&&l.w<100)?`<div class="lbl">Button position</div>${SEG([['left','Left'],['center','Center'],['right','Right']],l.ja||'center','lja')}`:''}
+  <div class="lbl">Text align</div>${SEG([['','Default'],['left','Left'],['center','Center'],['right','Right']],l.al,'lal')}
+  <div class="lbl">Icon position</div>${SEG([['','Default'],['left','Left'],['right','Right'],['none','Hidden']],l.ip,'lip')}`;
+   else panel=`
+  <div class="lbl">Show from</div><input class="field" type="datetime-local" data-f="from" value="${esc(l.from||'')}" aria-label="Show from">
+  <div class="lbl">Hide after</div><input class="field" type="datetime-local" data-f="to" value="${esc(l.to||'')}" aria-label="Hide after">
+   <div class="lbl">Actions</div><div class="link-actions">
+   <button class="btng" data-act="ldup">Duplicate</button><button class="btng" data-act="ltop">Move to top</button>
+   <button class="btng" data-act="lposreset">Reset position</button><button class="btng" data-act="lreset">Reset style</button>
+   <button class="btng" data-act="lapply">Apply style to all links</button></div>`;
+   return [linkName(l),`<div class="lk link-form" data-id="${l.id}">${panel}</div>`];
+  }
   const sc=S.shopCard||{}, scseg=(a,k,def)=>`<div class="seg">${a.map(([v,n])=>`<button ${pr((sc[k]??def)===v)} data-sc-key="${k}" data-sc-value="${v}">${n}</button>`).join('')}</div>`;
   const shopControls=hasShopCard()? `<div class="lk ps-shop-style"><div class="t"><b style="flex:1">Shop card</b><button class="cdot" data-pick="sc:bg" data-title="Shop card color" style="background:${sc.bg||S.btn}" aria-label="Shop card color"></button><button class="cdot" data-pick="sc:tx" data-title="Shop card text color" style="background:${sc.bg||S.btn};color:${PaperStishShop.previewText(sc,S.btn,S.bt)}" aria-label="Shop card text color">A</button><button class="sm w" data-sc-open aria-pressed="${shopCardOpen}">Style</button></div><input type="text" data-sc-title maxlength="100" aria-label="Shop card title" value="${esc(sc.title??'Shop our work')}">${shopCardOpen?`<div class="lsp">${cprow('Button color','sc:bg',sc.bg||S.btn)}${cprow('Text color','sc:tx',PaperStishShop.previewText(sc,S.btn,S.bt))}<div class="lbl">Style</div>${scseg([['solid','Solid'],['glass','Glass'],['outline','Outline']],'mode','solid')}<div class="lbl">Effect</div>${scseg([['none','None'],['pulse','Pulse'],['shake','Shake'],['glow','Glow']],'fx','none')}${sld('Corner radius','data-sc-range="rad"',sc.rad??24,0,48,'px')}${sld('Border width','data-sc-range="bw"',sc.bw??(sc.mode==='outline'?1:0),0,8,'px')}${cprow('Border color','sc:bc',sc.bc||sc.bg||S.btn)}${sld('Shadow','data-sc-range="sh"',sc.sh??0,0,40,'px')}${cprow('Shadow color','sc:shc',sc.shc||'#000000')}${sld('Button width','data-sc-range="w"',sc.w??100,40,100,'%')}${sld('Opacity','data-sc-range="op"',sc.op??100,20,100,'%')}<div class="lbl">Button position</div>${scseg([['left','Left'],['center','Center'],['right','Right']],'ja','center')}<div class="chips" style="margin-top:14px"><button class="btng" data-sc-reset>Reset style</button></div></div>`:''}</div>`:'';
-  return ['Links',shopControls+`<div class="lbl" style="margin-top:8px">All link buttons</div>${cprow('Button color','btn',S.btn)}${cprow('Text color','bt',S.bt)}<div class="sub" style="margin:0 0 6px">Tap the two colored dots on a link to give that link its own colors.</div>`+'<div class="chips" style="margin-bottom:12px"><button class="chip2" data-act="lsort">Sort A–Z</button><button class="chip2" data-act="lrev">Reverse</button><button class="chip2" data-act="lresetall">Reset all styles</button><button class="chip2" data-act="lposall">Reset all positions</button></div><div class="lks">'+S.links.map(card).join('')+'</div>'+`<div class="row" style="margin-top:6px"><button class="btnp" data-act="ladd">+ Add link</button></div>`]},
+  return ['Links',`<div class="link-bar">
+   <button class="btnp" data-act="ladd"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg>Add link</button>
+   <button type="button" data-link-tools aria-label="All link settings" aria-expanded="${linkTools}" aria-controls="linkTools"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.8"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
+  </div><div id="linkTools" ${linkTools?'':'hidden'}><div class="lbl">All links</div>
+   ${cprow('Button color','btn',S.btn)}${cprow('Text color','bt',S.bt)}
+   <div class="link-actions"><button class="btng" data-act="lsort">Sort A–Z</button><button class="btng" data-act="lrev">Reverse</button><button class="btng" data-act="lresetall">Reset all styles</button><button class="btng" data-act="lposall">Reset all positions</button></div></div>
+   <div class="lks">${S.links.map(linkListItem).join('')}</div>${shopControls}`]},
  layout:()=>['Layout',axModeControls()+`<div class="lbl">Link layout</div><div class="two">${[['list','List'],['grid','Grid'],['cards','Cards']].map(([v,n])=>`<button class="bx big" ${pr((S.listLayout||'list')===v)} data-act="llay" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Link text alignment</div><div class="seg">${[['left','Left'],['center','Center'],['right','Right']].map(([v,n])=>`<button ${pr((S.btnAlign||'left')===v)} data-act="galign" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Icon position</div><div class="seg">${[['left','Left'],['right','Right'],['none','Hidden']].map(([v,n])=>`<button ${pr((S.iconPos||'left')===v)} data-act="gicon" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Fine controls</div>${Object.keys(SL).map(slider).join('')}${cprow('Border color','fbc',(S.fine&&S.fine.bc)||S.btn)}${cprow('Shadow color','fsc',(S.fine&&S.fine.shc)||'#000000')}<div class="row" style="margin-top:18px"><button class="btng" data-act="fineReset">Reset all controls</button></div>`],
  stats:()=>{const tot=S.links.reduce((a,l)=>a+(clicks[l.id]||0),0),mx=Math.max(1,...S.links.map(l=>clicks[l.id]||0));
   return ['Stats',`<div class="fr"><div>Count taps in preview<small>Tap links on your profile to simulate visits</small></div>${tog(countMode,'ccount','Count taps')}</div><div class="big">${tot}<small>total clicks</small></div>${S.links.map(l=>`<div class="bar"><div class="bt"><span>${esc(l.label||PL(l.type)[0])}</span><b>${clicks[l.id]||0}</b></div><i style="width:${(clicks[l.id]||0)/mx*100}%"></i></div>`).join('')}<div class="row" style="margin-top:16px"><button class="btng" data-act="creset">Reset counts</button></div><p class="sub" style="margin-top:12px">Counts here are a preview. Real visitor counts come when pages are published.</p>`]},
@@ -1050,12 +1139,16 @@ const SHEETS={
 };
 function openSheet(k,keep){
  if(!keep||k!==tab)selectedRow=null;
+ if(k!=='links'||!keep){openL=null;linkSection='Link';linkTools=false}
+ const linkIndex=k==='links'?S.links.findIndex(l=>l.id===openL):-1;
+ if(linkIndex>=0)selectedRow='link:'+openL;
+ else if(openL!==null){openL=null;selectedRow=null}
  if(k!=='layout')axSelected=null;
  if(k!=='stickers'&&tab==='stickers'){skSelected=null;skMode='all'}
  tab=k;$('sheet').classList.toggle('ps-sticker-sheet',k==='stickers');$('stage').classList.toggle('ps-sticker-open',k==='stickers');skRender();if(k==='theme'&&!keep)themeOrder=null;if(k!=='canvas'&&cvOn){cvOn=false;selC=null;renderPage()}$('sb').scrollTop=0;if(k!=='socials')socPick=false;const [t,h]=SHEETS[k]();$('st').textContent=t;$('sb').innerHTML=h;if(k==='text')checkFontPreviews();$('sheet').classList.add('show');$('stage').classList.add('open');
  const g=groupOf(k),nm={};TABS.forEach(t=>{nm[t[0]]=t[1]});$('qs').style.display=g?'':'none';$('coach').hidden=true;
  if(g){$('qs').innerHTML=`<button class="back" data-go="${g.hub}">‹ ${g.label}</button>`+g.keys.map(q=>`<button data-go="${q}" aria-pressed="${q===k}">${nm[q]}</button>`).join('');const a=$('qs').querySelector('[aria-pressed="true"]');if(a)$('qs').scrollLeft=Math.max(0,a.offsetLeft-90)}
- renderTb();axMark()}
+ linkHeader(linkIndex);renderTb();axMark()}
 $('qs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)openSheet(b.dataset.go)});
 $('sb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openSheet(g.dataset.go)});
 axBind();
@@ -1187,7 +1280,7 @@ function showLeaveNotice(){
 }
 $('sx').onclick=()=>closeSheet(true);$('back').onclick=showLeaveNotice;
 $('scroll').addEventListener('change',e=>{if(e.target.matches('.ps-tabs input,.ps-catalog-radio'))shopView=e.target.id.split('-').pop()});
-$('scroll').onclick=e=>{if(e.target.closest('.ps-showcase')&&!preview){e.preventDefault();if(cvOn||!$('cpk').hidden||!$('icpk').hidden)return;shopCardOpen=true;shopView='Shop';openSheet('links');const c=$('sb').querySelector('.ps-shop-style');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-30);return}if(e.target.closest('.ps-showcase,.ps-tabs,.ps-catalog,.ps-about'))return;if(preview){const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'#';if(h==='#'){e.preventDefault();return}if(a.dataset.lid){clicks[a.dataset.lid]=(clicks[a.dataset.lid]||0)+1;saveClicks()}return}e.preventDefault();if(cvOn)return;if(!$('cpk').hidden||!$('icpk').hidden)return;const bi=e.target.closest('[data-bid]');if(bi)openB=+bi.dataset.bid;const la=e.target.closest('[data-lid]');if(la&&countMode){clicks[la.dataset.lid]=(clicks[la.dataset.lid]||0)+1;saveClicks();toast('+1 click');if(tab==='stats')openSheet('stats');return}const o=e.target.closest('[data-open]');if(la&&!countMode)openL=+la.dataset.lid;if(o){openSheet(o.dataset.open);selectedRow=la?'link:'+la.dataset.lid:bi?'blk:'+bi.dataset.bid:null;syncDelete();if(la&&!countMode){const c=$('sb').querySelector('.lk[data-id="'+la.dataset.lid+'"]');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-70)}}};
+$('scroll').onclick=e=>{if(e.target.closest('.ps-showcase')&&!preview){e.preventDefault();if(cvOn||!$('cpk').hidden||!$('icpk').hidden)return;shopCardOpen=true;shopView='Shop';openSheet('links');const c=$('sb').querySelector('.ps-shop-style');if(c)$('sb').scrollTop=Math.max(0,c.offsetTop-30);return}if(e.target.closest('.ps-showcase,.ps-tabs,.ps-catalog,.ps-about'))return;if(preview){const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'#';if(h==='#'){e.preventDefault();return}if(a.dataset.lid){clicks[a.dataset.lid]=(clicks[a.dataset.lid]||0)+1;saveClicks()}return}e.preventDefault();if(cvOn)return;if(!$('cpk').hidden||!$('icpk').hidden)return;const bi=e.target.closest('[data-bid]');if(bi)openB=+bi.dataset.bid;const la=e.target.closest('[data-lid]');if(la&&countMode){clicks[la.dataset.lid]=(clicks[la.dataset.lid]||0)+1;saveClicks();toast('+1 click');if(tab==='stats')openSheet('stats');return}const o=e.target.closest('[data-open]');if(la)return showLink(+la.dataset.lid);if(o){openSheet(o.dataset.open);selectedRow=bi?'blk:'+bi.dataset.bid:null;syncDelete()}};
 function applyTheme(id){const t=THEMES.find(x=>x.id===id);S=Object.assign(S,JSON.parse(JSON.stringify(t)),{theme:id});delete S.n;delete S.cur;delete S.id;S.tc='';if(!t.fx)S.fx='none'}
 function shuffle(){const o=THEMES.filter(t=>t.id!==S.theme),t=o[Math.floor(Math.random()*o.length)];applyTheme(t.id);playIn=true;refresh();toast('Applied '+t.n)}
 const fi=el=>{const c=el.closest('.lk');if(!c)return -1;const id=+c.dataset.id;return S.links.findIndex(l=>l.id===id)};
@@ -1208,8 +1301,8 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='ttab')tt=v;else if(a==='tmood')tmood=v;else if(a==='shuffle'){shuffle();return}else if(a==='custom')S.theme='custom';
  else if(a==='gm')S.wall.gm=v;else if(a==='gdir')S.wall.dir=v;else if(a==='noise')S.wall.noise=!S.wall.noise;else if(a==='pat')S.wall.pat=v;
  else if(a==='tstyle')S.titleStyle=v;else if(a==='altfont')S.altFont=!S.altFont;else if(a==='tfont')S.tfont=+v;else if(a==='hidefooter')S.hideFooter=!S.hideFooter;else if(a==='uplogo')return $('f3').click();
- else if(['lstyle','lshape','lfx','lfeat','lthumb','lthumbrm','lreset'].includes(a)){const i=fi(b);if(i<0)return;const l=S.links[i];
-  if(a==='lstyle')openL=openL===l.id?null:l.id;else if(a==='lshape')l.r=v;else if(a==='lfx')l.fx=v;else if(a==='lfeat')l.feat=!l.feat;else if(a==='lthumb'){pendingThumb=l.id;return $('f4').click()}else if(a==='lthumbrm')l.thumb='';else{delete l.bg;delete l.tx;l.r='';l.fx='';l.feat=false}}
+ else if(['lshape','lfx','lfeat','lthumb','lthumbrm','lreset'].includes(a)){const i=fi(b);if(i<0)return;const l=S.links[i];
+  if(a==='lshape')l.r=v;else if(a==='lfx')l.fx=v;else if(a==='lfeat')l.feat=!l.feat;else if(a==='lthumb'){pendingThumb=l.id;return $('f4').click()}else if(a==='lthumbrm')l.thumb='';else{delete l.bg;delete l.tx;l.r='';l.fx='';l.feat=false}}
  else if(a==='llay')S.listLayout=v;else if(a==='fineReset')S.fine={};else if(a==='upfont')return $('f5').click();
  else if(a==='ccount')countMode=!countMode;else if(a==='creset'){clicks={};saveClicks()}
  else if(a==='vsave'){addVersion(($('vname')&&$('vname').value.trim())||'Version '+(versions.length+1));toast('Version saved')}
@@ -1217,7 +1310,7 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='bnon')S.banner.on=!S.banner.on;else if(a==='socon')S.socOn=S.socOn===false;else if(a==='noidx'){S.set=S.set||{};S.set.noindex=!S.set.noindex}
  else if(a==='copylink'){openV();return}
  else if(a==='sadd'){const id=Date.now();S.socials=S.socials||[];S.socials.push({id:id,key:'custom',name:'',url:'',icon:'',ik:'link'});setTimeout(()=>openIcons('soc',id),60)}
- else if(a==='ladd'){const id=Date.now();S.links.push({id:id,type:'custom',ik:'link',label:'New link',url:''});setTimeout(()=>openIcons('link',id),60)}
+ else if(a==='ladd')return addLink();
  else if(a==='lico'){const i=fi(b);if(i<0)return;openIcons('link',S.links[i].id);return}
  else if(a==='sico'){const c=b.closest('[data-sid]');if(!c)return;openIcons('soc',+c.dataset.sid);return}
  else if(a==='spick'||a==='scustom'){const key=a==='scustom'?'custom':v,nm=a==='scustom'?'Link':(CAT.find(c=>c[0]===key)||[0,key])[1];S.socials=S.socials||[];S.socials.push({id:Date.now(),key:key,name:nm,url:'',icon:''});socPick=false}
@@ -1242,12 +1335,12 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
   if(a==='lal')l.al=v;else if(a==='lip')l.ip=v;else if(a==='lja')l.ja=v;else if(a==='lbadge')l.badge=v;else if(a==='lhide')l.hide=!l.hide;
   else if(a==='lposreset'){if(S.tr)delete S.tr['link:'+l.id];delete l.w;delete l.ja;delete l.al;delete l.ip}
   else if(a==='lapply'){S.links.forEach(o=>{['bg','tx','r','fx','al','ip','w','ja'].forEach(k=>{if(l[k]!==undefined)o[k]=l[k];else delete o[k]})})}
-  else if(a==='ldup'){const c=JSON.parse(JSON.stringify(l));c.id=Date.now();S.links.splice(i+1,0,c);openL=c.id}
+  else if(a==='ldup'){const c=JSON.parse(JSON.stringify(l));c.id=Date.now();S.links.splice(i+1,0,c);openL=c.id;linkSection='Link';$('sb').scrollTop=0}
   else if(a==='ltop'){S.links.splice(i,1);S.links.unshift(l)}}
  else if(['trn','trx','try','trs','trr'].includes(a)){if(selC){S.tr=S.tr||{};const t=S.tr[selC]=S.tr[selC]||{x:0,y:0,s:100,r:0};if(a==='trn'){const p=v.split(':');t[p[0]]=(t[p[0]]||0)+(+p[1])}else if(a==='trx')t.x=0;else if(a==='try')t.y=0;else if(a==='trs')t.s=100;else t.r=0}}
  else if(a==='cvsnap'){S.canvas=S.canvas||{};S.canvas.snap=!S.canvas.snap}
  else if(a==='qadd'){const id=Date.now();
-  if(v==='link'){S.links.push({id:id,type:'custom',ik:'link',label:'New link',url:''});tab='links';setTimeout(()=>openIcons('link',id),60)}
+  if(v==='link')return addLink();
   else if(v==='social'){S.socials=S.socials||[];S.socials.push({id:id,key:'custom',name:'',url:'',icon:'',ik:'link'});tab='socials';setTimeout(()=>openIcons('soc',id),60)}
   else if(v==='banner'){S.banner.on=true;if(!S.banner.text)S.banner.text='New announcement';tab='banner'}
   else{S.blocks=S.blocks||[];S.blocks.push(Object.assign({id:id,kind:v,at:S.links.length},BDEF[v]()));openB=id;tab='blocks'}}
@@ -1257,7 +1350,7 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='col')S[b.dataset.k]=v;
  else if(a==='add')S.links.push({id:Date.now(),type:v,label:P[v][0],url:''});
  else{const i=fi(b);if(i<0)return;if(a==='del')S.links.splice(i,1);else if(a==='up'&&i>0)[S.links[i-1],S.links[i]]=[S.links[i],S.links[i-1]];else if(a==='down'&&i<S.links.length-1)[S.links[i+1],S.links[i]]=[S.links[i],S.links[i+1]]}
- if(!['theme','shuffle','custom','ttab','add','up','down','del','rmimg','anim','fx','replay','tstyle','altfont','tfont','hidefooter','lstyle','lshape','lfx','lfeat','lthumb','lthumbrm','lreset','llay','fineReset','upfont','ccount','creset','vsave','vrestore','vdel','bnon','socon','noidx','copylink','sadd','sback','spick','scustom','sdel','sicon','siconrm','hidelogo','hideshare','hidebar','socst','qadd','fpreview','fshare','tmood','galign','gicon','lsort','lrev','lresetall','lposall','lal','lip','lja','lbadge','lhide','lposreset','lapply','ldup','ltop','trn','trx','try','trs','trr','cvsnap','lico','sico','ladd','cvon','trreset','trall','csson','cssins','cssex','eopen','esg','ereset','wc3','badd','bopen','bdel','bdup','bseg','bimg','bimgrm'].includes(a))S.theme='custom';
+ if(!['theme','shuffle','custom','ttab','add','up','down','del','rmimg','anim','fx','replay','tstyle','altfont','tfont','hidefooter','lshape','lfx','lfeat','lthumb','lthumbrm','lreset','llay','fineReset','upfont','ccount','creset','vsave','vrestore','vdel','bnon','socon','noidx','copylink','sadd','sback','spick','scustom','sdel','sicon','siconrm','hidelogo','hideshare','hidebar','socst','qadd','fpreview','fshare','tmood','galign','gicon','lsort','lrev','lresetall','lposall','lal','lip','lja','lbadge','lhide','lposreset','lapply','ldup','ltop','trn','trx','try','trs','trr','cvsnap','lico','sico','ladd','cvon','trreset','trall','csson','cssins','cssex','eopen','esg','ereset','wc3','badd','bopen','bdel','bdup','bseg','bimg','bimgrm'].includes(a))S.theme='custom';
  refresh()});
 $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-font-choice],[data-font-star],[data-font-mode],[data-font-more]');if(!b)return;
  if(b.hasAttribute('data-font-choice'))return setLibraryFont(Number(b.dataset.fontChoice));
@@ -1283,7 +1376,7 @@ $('sb').addEventListener('input',e=>{const t=e.target;
  if(t.id==='socq'){$('socres').innerHTML=resHtml(t.value);return}if(t.dataset.su||t.dataset.sn){const it=(S.socials||[]).find(x=>x.id==(t.dataset.su||t.dataset.sn));if(it){if(t.dataset.su)it.url=t.value;else it.name=t.value;light()}return}if(t.id==='bntext'){S.banner.text=t.value;return light()}if(t.dataset.set){const k=t.dataset.set;S.set=S.set||{};S.set[k]=k==='slug'?t.value.toLowerCase().replace(/[^a-z0-9_-]/g,''):t.value;if(k==='slug'&&t.value!==S.set.slug)t.value=S.set.slug;return light()}
  if(t.dataset.sl){const k=t.dataset.sl,mn=+t.min,mx=+t.max;S.fine=S.fine||{};S.fine[k]=+t.value;t.style.setProperty('--p',((+t.value-mn)/(mx-mn)*100)+'%');const sv=$('sv_'+k);if(sv)sv.textContent=t.value+'px';return light()}
  if(t.dataset.ci){const k=t.dataset.ci;if(k!=='tc')S.theme='custom';if(k==='wa')S.wall.a=t.value;else if(k==='wb')S.wall.b=t.value;else S[k]=t.value;const cp=t.closest('.cp');if(cp){cp.querySelector('b').style.background=t.value;cp.querySelector('span').textContent=t.value.toUpperCase()}return light()}
- const i=fi(t);if(i>=0&&(['label','url','from','to','badge'].includes(t.dataset.f))){S.links[i][t.dataset.f]=t.value;light()}});
+ const i=fi(t);if(i>=0&&(['label','url','from','to','badge'].includes(t.dataset.f))){S.links[i][t.dataset.f]=t.value;light();if(t.dataset.f==='label'||t.dataset.f==='url')$('st').textContent=linkName(S.links[i])}});
 $('sb').addEventListener('change',e=>{const t=e.target,i=fi(t);if(i<0||t.dataset.f!=='type')return;const l=S.links[i];if(!l.label||l.label===PL(l.type)[0])l.label=P[t.value][0];l.type=t.value;refresh()});
 
 const isL=k=>k.startsWith('lbg:')||k.startsWith('ltx:');
@@ -1299,11 +1392,11 @@ const HI={theme:'Aa',header:'☺',style:'✎',wallpaper:'▨',colors:'◐',text:
 const hubCards=keys=>{const nm={};TABS.forEach(t=>{nm[t[0]]=t[1]});return `<div class="hgrid">${keys.map(k=>`<button class="hc" data-go="${k}"><span class="hi">${HI[k]||'•'}</span><span><b>${nm[k]}</b><small>${HD[k]||''}</small></span></button>`).join('')}</div>`};
 const FIND=[
 ['Add stickers','stickers','sticker decoration sticker library upload layer','Stickers'],
-['Change button color','buttons','button colour color text link all','Design › Buttons'],['Change one link’s color','links','single individual link color dot style','Links › colored dots'],
-['Add a link','links','add new link button create','Links'],['Reorder links','links','drag order sort move arrange','Links › ⠿ handle'],['Reset a link’s position','links','reset position undo move width','Links › Style › Reset position'],
-['Reset all link positions','links','reset all positions links','Links › Reset all positions'],['Hide a link','links','hide show visible remove','Links › Style › Show on page'],['Schedule a link','links','schedule time date show hide after from','Links › Style'],
-['Add a badge (New, Hot)','links','badge new hot sale label tag','Links › Style'],['Link thumbnail image','links','thumbnail picture image featured card','Links › Style'],['Link icon','links','icon emoji symbol change','Links › icon button'],
-['Link width and alignment','links','width align center left right icon position','Links › Style'],['Link style for all links','links','apply all same style','Links › Style › Apply to all'],
+['Change button color','buttons','button colour color text link all','Design › Buttons'],['Change one link’s color','links','single individual link color dot style','Links › Style'],
+['Add a link','links','add new link button create','Links'],['Reorder links','links','drag order sort move arrange','Links › ⠿ handle'],['Reset a link’s position','links','reset position undo move width','Links › More › Reset position'],
+['Reset all link positions','links','reset all positions links','Links › All link settings'],['Hide a link','links','hide show visible remove','Links › Link › Show on page'],['Schedule a link','links','schedule time date show hide after from','Links › More'],
+['Add a badge (New, Hot)','links','badge new hot sale label tag','Links › Style'],['Link thumbnail image','links','thumbnail picture image featured card','Links › Layout'],['Link icon','links','icon emoji symbol change','Links › icon button'],
+['Link width and alignment','links','width align center left right icon position','Links › Layout'],['Link style for all links','links','apply all same style','Links › More › Apply to all'],
 ['Grid or cards layout','layout','grid cards list layout','Design › Layout'],['Spacing and sizes','layout','spacing height size radius shadow margin sliders','Design › Layout'],['Corner roundness','layout','corner round radius pill square','Design › Layout'],
 ['Button border and shadow','layout','border shadow outline glow','Design › Layout'],['Button shape (pill, square)','buttons','shape pill square rounded','Design › Buttons'],['Solid, glass or outline buttons','buttons','style solid glass outline','Design › Buttons'],
 ['Change the background','wallpaper','background wallpaper color gradient image pattern blur','Design › Wallpaper'],['Make a gradient','wallpaper','gradient angle colors direction','Design › Wallpaper'],['Use a background image','wallpaper','image photo picture upload background','Design › Wallpaper'],
