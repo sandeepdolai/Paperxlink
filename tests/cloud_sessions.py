@@ -63,7 +63,7 @@ def edit_name(page, base, name):
     coach = page.locator('#coachx')
     if coach.is_visible():
         coach.click()
-    page.locator('#scroll .nm').click()
+    page.locator('#scroll .nm').dblclick()
     page.locator('#inm').fill(name)
 
 
@@ -284,7 +284,7 @@ def main():
         expect(c.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-male.webp$'))
         if c.locator('#coachx').is_visible():
             c.locator('#coachx').click()
-        c.locator('#scroll .hero').click()
+        c.locator('#scroll .hero').dblclick()
         c.get_by_role('button',name='Female avatar',exact=True).click()
         expect(c.locator('#scroll .hero img')).to_have_attribute('src',re.compile('avatar-hero-female.webp$'))
         c.locator('#save').click()

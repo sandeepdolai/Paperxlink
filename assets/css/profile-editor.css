@@ -1166,3 +1166,7 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 #sb label.lbl{display:block}
 #sb .ax-inspector .seg button{min-width:0;white-space:normal}
 
+
+/* Keep scrolling and pinch zoom available without browser double-tap zoom. */
+body:not(.preview) #scroll{touch-action:manipulation}
+body:not(.preview) #scroll :is([data-cid],.ps-ax-element,.ps-showcase){-webkit-user-select:none;user-select:none}

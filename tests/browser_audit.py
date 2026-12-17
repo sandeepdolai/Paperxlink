@@ -81,7 +81,7 @@ def check_panels(page,base,out,width):
           const e=document.querySelector(q);return [q,e.scrollWidth,e.clientWidth]
         })""")
         assert all(x<=y+2 for _,x,y in sizes),(name,sizes)
-    f('#scroll .nm').click()
+    f('#scroll .nm').dblclick()
     expect(f('#inm')).to_be_visible()
     choose('Photo')
     snapshot('profile')
@@ -215,7 +215,7 @@ def check_link_focus(page,base,out,width):
     f('#save').click()
     expect(f('#save')).to_be_hidden()
     page.reload()
-    f('#scroll [data-lid="72"]').click()
+    f('#scroll [data-lid="72"]').dblclick()
     expect(field).to_have_value('Music')
     assert page.evaluate("""()=>{
         const links=PaperStishProject.open('editor').state.links;
@@ -1225,6 +1225,55 @@ def check_objects(page, base, out):
     return True
 
 
+def check_canvas_taps(page,base,browser_name):
+    f=page.locator
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor')
+        Object.assign(p.state,{
+          links:[{id:101,type:'custom',label:'Visit',url:'https://example.org'}],
+          socials:[{id:11,key:'custom',name:'News',url:'https://example.org'}],
+          stickers:[{id:crypto.randomUUID(),asset:'orbit',size:18,x:16,y:32,opacity:100}],
+          alexandrite:{version:1,enabled:true,positions:{},height:100,items:[]}
+        })
+        PaperStishProject.save('editor',p.state,p.revision)
+        localStorage.setItem('pe-coach','1')
+    }""")
+    page.reload()
+    def tap(el):
+        if browser_name=='chromium':
+            el.tap()
+        else:
+            el.click()
+    def opened(selector,field):
+        el=f('#scroll '+selector)
+        tap(el)
+        expect(f('#sheet')).to_be_hidden()
+        tap(el)
+        expect(f(field)).to_be_visible()
+        f('#sx').click()
+        expect(f('#sheet')).to_be_hidden()
+    sticker=f('#scroll .ps-sticker-edit')
+    tap(sticker)
+    expect(f('#deleteSelected')).to_have_accessible_name('Delete selected sticker')
+    expect(f('#sheet')).to_be_hidden()
+    tap(f('#scroll .nm'))
+    expect(f('#deleteSelected')).to_be_hidden()
+    expect(f('#sheet')).to_be_hidden()
+    opened('.ps-sticker-edit','[data-sk-op=duplicate]')
+    opened('[data-social-id="11"]','[data-panel-section=Account]')
+    opened('[data-lid="101"]','[data-link-nav=back]')
+    name=f('#scroll .nm')
+    tap(name)
+    page.wait_for_timeout(480)
+    tap(name)
+    expect(f('#sheet')).to_be_hidden()
+    f('#scroll [data-lid="101"]').press('Enter')
+    expect(f('[data-link-nav=back]')).to_be_visible()
+    return True
+
+
+
 def check_closed_alexandrite(page,base,browser_name):
     f=page.locator
     page.goto(base+'/profile-editor.html')
@@ -1379,7 +1428,7 @@ def check_editor(page, label, check, results, base):
         coach=page.locator('#coachx')
         if coach.is_visible():
             coach.click()
-        page.locator('#scroll .hero').click()
+        page.locator('#scroll .hero').dblclick()
         female=page.get_by_role('button',name='Female avatar',exact=True)
         expect(female).to_be_visible()
         female.click()
@@ -1605,6 +1654,7 @@ def run(browser_name, base, out):
         ctx.set_default_timeout(8000)
         mobile=browser.new_context(viewport={'width':390,'height':844},has_touch=browser_name=='chromium',reduced_motion='reduce')
         mobile.set_default_timeout(7000)
+        check('Canvas single tap selects and double tap edits',lambda:check_canvas_taps(mobile.new_page(),base,browser_name))
         check('Alexandrite drag and resize with Layout and Links dismissed',lambda:check_closed_alexandrite(mobile.new_page(),base,browser_name))
         mobile.close()
         for width,height in [(320,720),(390,844),(1440,900)]:
