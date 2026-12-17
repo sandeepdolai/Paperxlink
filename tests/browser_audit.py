@@ -1292,19 +1292,28 @@ def check_icon_studio(page,base,out,width):
     opt('gradient')
     snap('color')
     # A public derivative must lose the private original in both image and mask URLs.
-    assert page.evaluate('''async () => {
+    crop=page.evaluate('''async () => {
         const test=document.createElement('canvas');test.width=180;test.height=90;
         const ctx=test.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,90,90);
         ctx.fillStyle='blue';ctx.fillRect(90,0,90,90);
         const src=test.toDataURL(),wrapper=document.createElement('div');
         wrapper.innerHTML=PaperStishIcon.draw({icon:src,iconStyle:{color:'gradient',tint:35,panX:100}},'<img src="'+src+'">');
         const {markup}=await PaperStishIcon.publish(wrapper,{});
-        if(markup.includes(src)||markup.includes('data-ix-crop'))return false;
-        const img=wrapper.querySelector('.ix-art img');await img.decode();
-        ctx.drawImage(img,0,0);
-        const [r,g,b]=ctx.getImageData(64,64,1,1).data;
-        return img.naturalWidth===128&&r>200&&b<40;
+        const doc=new DOMParser().parseFromString(markup,'text/html');
+        const img=new Image();
+        img.src=doc.querySelector('.ix-art img').getAttribute('src');
+        await img.decode();
+        const output=document.createElement('canvas');
+        output.width=img.naturalWidth;output.height=img.naturalHeight;
+        const read=output.getContext('2d');
+        read.drawImage(img,0,0);
+        const [r,g,b,alpha]=read.getImageData(64,64,1,1).data;
+        return {leak:markup.includes(src),metadata:markup.includes('data-ix-crop'),
+            mask:doc.querySelector('.ix-wash').getAttribute('style').includes(img.src),
+            width:img.naturalWidth,height:img.naturalHeight,r,g,b,alpha};
     }''')
+    assert not crop['leak'] and not crop['metadata'] and crop['mask'], crop
+    assert crop['width']==crop['height']==128 and crop['r']>200 and crop['b']<40 and crop['alpha']==255, crop
     tool('Motion')
     opt('pulse')
     tool('Source')
