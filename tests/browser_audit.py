@@ -731,6 +731,12 @@ def check_shelf_pages(page,base,out):
     visible_group(1)
     books.nth(8).click()
     expect(books.nth(8)).to_be_checked()
+    # A full-width slot can still contain an invisible, edge-on cover.
+    page.wait_for_function("""()=>{
+        const row=document.querySelector('#scroll .ax-volumes');
+        const face=row.querySelector(':checked + .ax-volume .ax-jacket');
+        return face.getBoundingClientRect().width > row.getBoundingClientRect().width*.32;
+    }""",timeout=3000)
     visible_group(1)
     if width in (390,1440):
         page.screenshot(path=str(out/f'shelf-pages-{width}.png'),animations='disabled')
