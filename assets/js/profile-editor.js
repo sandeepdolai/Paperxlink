@@ -660,8 +660,9 @@ function editCanvas({el,id}){
 }
 function bindCanvasTaps(sc){
  document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary){if(press)press.skip=true;lastTap=null;return}
   press=null;
-  if(preview||!sc.contains(e.target)||!e.isPrimary||e.button!==0){
+  if(preview||!sc.contains(e.target)||e.button!==0){
    lastTap=null;
    if(canvasPick&&$('sheet').contains(e.target))pickCanvas(null);
    return;
@@ -777,6 +778,7 @@ $('deleteSelected').addEventListener('click',deleteSelection);
 
 function axBind(){
  bindCanvasTaps($('scroll'));
+ bindStickerGestures($('scroll'));
  $('axShortcut')?.addEventListener('click',event=>{
   axSelected=null;openSheet('layout');
   axSetMode(true);
@@ -965,12 +967,15 @@ const skClamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.min(max,Math
 const skSource=x=>skMap.get(x.asset)?.src||(/^data:image\/(?:jpeg|png|gif|webp);base64,[a-z0-9+/=]+$/i.test(x.src||'')?x.src:'');
 const skName=x=>skMap.get(x.asset)?.name||'Uploaded sticker';
 const skStars=()=>Array.isArray(S.starredStickers)?S.starredStickers:[];
+function skPlace(el,x,width){
+ el.style.left=skClamp(x.x,0,100,50)+'%';el.style.top=(skClamp(x.y,0,4000,25)/100*width)+'px';el.style.width=skClamp(x.size,8,85,22)+'%';el.style.opacity=skClamp(x.opacity,0,100,100)/100;
+ el.style.transform='translate(-50%,-50%) rotate('+skClamp(x.rotation,-180,180,0)+'deg) scaleX('+(x.flip?-1:1)+')';
+}
 function skRender(){
  const sc=$('scroll');sc.querySelectorAll('.ps-sticker').forEach(el=>el.remove());
  skList().forEach((x,i)=>{const src=skSource(x);if(!src)return;
  const el=document.createElement('img');el.className='ps-sticker';el.src=src;el.alt=skName(x);el.draggable=false;el.dataset.stickerId=x.id;
- el.style.left=skClamp(x.x,0,100,50)+'%';el.style.top=(skClamp(x.y,0,4000,25)/100*sc.clientWidth)+'px';el.style.width=skClamp(x.size,8,85,22)+'%';el.style.opacity=skClamp(x.opacity,0,100,100)/100;
- el.style.transform='translate(-50%,-50%) rotate('+skClamp(x.rotation,-180,180,0)+'deg) scaleX('+(x.flip?-1:1)+')';el.style.zIndex=String(2+i);if(!preview&&tab==='stickers'&&skSelected===x.id)el.classList.add('ps-sticker-selected');
+ skPlace(el,x,sc.clientWidth);el.style.zIndex=String(2+i);if(!preview&&tab==='stickers'&&skSelected===x.id)el.classList.add('ps-sticker-selected');
  if(!preview){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Select '+skName(x));el.classList.add('ps-sticker-edit');}
  sc.append(el);
  });
@@ -1296,7 +1301,7 @@ function stickerPanel(x){
  };
  const tools=entries=>`<div class="ps-sk-tools">${entries.map(([k,n])=>`<button data-sk-op="${k}">${n}</button>`).join('')}</div>`;
  const content=inspect('stickers',skName(x),{
-  Sticker:`<div class="ps-sk-selected"><img src="${esc(skSource(x))}" alt=""><div><strong>${esc(skName(x))}</strong><small>${x.locked?'Locked':'Drag on the page to move'}</small></div></div>`+
+  Sticker:`<div class="ps-sk-selected"><img src="${esc(skSource(x))}" alt=""><div><strong>${esc(skName(x))}</strong><small>${x.locked?'Locked':'Drag to move. Pinch to resize or twist to rotate.'}</small></div></div>`+
    tools([['duplicate','Duplicate'],['lock',x.locked?'Unlock':'Lock'],['delete','Delete']])+'<div class="ps-sk-actions"><button data-sk-mode="all">‹ Library</button><button data-sk-mode="layers">Layers</button></div>',
   Size:range('Size','size',8,85,'%',22)+range('Rotation','rotation',-180,180,'°',0),
   Effects:range('Opacity','opacity',0,100,'%',100)+tools([['flip','Flip']]),
@@ -1561,23 +1566,114 @@ $('sb').addEventListener('click',e=>{
  refresh();
 });
 $('sb').addEventListener('input',e=>{const t=e.target;if(t.id==='skQuery'){skQuery=t.value;$('skResults').innerHTML=skGrid();return}if(t.dataset.skRange){const x=skCurrent();if(!x)return;x[t.dataset.skRange]=Number(t.value);t.parentNode.querySelector('output').textContent=t.value+ (t.dataset.skRange==='rotation'?'°':'%');save();skRender()}});
-$('scroll').addEventListener('pointerdown',e=>{
- const el=e.target.closest('.ps-sticker-edit');if(!el||preview||e.button!==0||!e.isPrimary)return;e.preventDefault();e.stopImmediatePropagation();
- const x=skList().find(a=>a.id===el.dataset.stickerId);if(!x)return;pickCanvas(canvasTarget(el));
- const sc=$('scroll'),w=sc.getBoundingClientRect().width||1,ox=x.x,oy=x.y,sx=e.clientX,sy=e.clientY;let moved=false;
- try{el.setPointerCapture(e.pointerId)}catch{}
- const move=ev=>{if(ev.pointerId!==e.pointerId||x.locked||tab!=='stickers'&&!axEdit()&&!cvOn)return;if(!moved&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)<3)return;moved=true;x.x=skClamp(ox+(ev.clientX-sx)*100/w,0,100,50);x.y=skClamp(oy+(ev.clientY-sy)*100/w,0,4000,25);el.style.left=x.x+'%';el.style.top=x.y/100*sc.clientWidth+'px'};
- const up=ev=>{
-  if(ev.pointerId!==e.pointerId)return;
-  el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
-  if(ev.type==='pointerup')move(ev);
-  if(!moved)return;
+// Grab the sticker with the first finger. A second finger anywhere on the
+// profile can join, including when the artwork is too small for both.
+function bindStickerGestures(sc){
+ let active=null;
+ const point=e=>({x:e.clientX,y:e.clientY});
+ function pair(points){
+  const [a,b]=points.values();
+  if(!b)return {...a,distance:1,angle:0};
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,
+   distance:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),angle:Math.atan2(b.y-a.y,b.x-a.x)};
+ }
+ function rebase(g){
+  g.start=pair(g.points);g.base={...g.pose};
+ }
+ function skipTap(){
   if(press)press.skip=true;
-  lastTap=null;save();
-  if(tab==='stickers'&&skSelected===x.id)openSheet('stickers',true);
- };
- el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-},true);
+  lastTap=null;
+ }
+ function capture(e){
+  e.preventDefault();e.stopImmediatePropagation();
+  active.points.set(e.pointerId,point(e));
+  rebase(active);
+  try{active.el.setPointerCapture(e.pointerId)}catch{}
+ }
+ sc.addEventListener('pointerdown',e=>{
+  if(preview||e.button!==0)return;
+  if(active){
+   if(!e.isPrimary&&e.pointerType==='touch'&&active.touch&&active.points.size===1){
+    skipTap();capture(e);
+   }
+   return;
+  }
+  if(!e.isPrimary)return;
+  const el=e.target.closest('.ps-sticker-edit');
+  if(!el)return;
+  const item=skList().find(a=>a.id===el.dataset.stickerId);
+  if(!item)return;
+  pickCanvas(canvasTarget(el));
+  if(item.locked)return;
+  const rect=sc.getBoundingClientRect(),width=Math.max(1,rect.width);
+  const initial={x:skClamp(item.x,0,100,50),y:skClamp(item.y,0,4000,25),
+    size:skClamp(item.size,8,85,22),rotation:skClamp(item.rotation,-180,180,0)};
+  active={el,item,initial,pose:initial,points:new Map(),width,unit:sc.clientWidth/100,
+    left:rect.left,top:rect.top-sc.scrollTop*width/Math.max(1,sc.clientWidth),
+    touch:e.pointerType==='touch',moved:false};
+  capture(e);
+ },true);
+ function move(e){
+  const g=active;
+  if(!g?.points.has(e.pointerId))return;
+  if(preview||g.item.locked||!g.el.isConnected)return cancel();
+  g.points.set(e.pointerId,point(e));
+  const now=pair(g.points),a=g.start,b=g.base;
+  if(!g.moved&&g.points.size===1&&Math.hypot(now.x-a.x,now.y-a.y)<3)return;
+  if(!g.moved){skipTap();g.moved=true}
+  // Rotate and scale the sticker center around the fingers' midpoint, keeping
+  // the grabbed part under the fingers even for an off-center pinch.
+  const delta=now.angle-a.angle;
+  const size=skClamp(b.size*now.distance/a.distance,8,85,b.size);
+  const scale=size/b.size,c=Math.cos(delta)*scale,s=Math.sin(delta)*scale;
+  const u=g.width/100;
+  const dx=g.left+b.x*u-a.x,dy=g.top+b.y*u-a.y;
+  const x=skClamp((now.x+c*dx-s*dy-g.left)/u,0,100,b.x);
+  const y=skClamp((now.y+s*dx+c*dy-g.top)/u,0,4000,b.y);
+  const rotation=delta===0?b.rotation:((b.rotation+delta*180/Math.PI+540)%360)-180;
+  g.pose={x,y,size,rotation};
+  const start=g.initial;
+  g.el.style.transform='translate('+(x-start.x)*g.unit+'px,'+(y-start.y)*g.unit+'px) translate(-50%,-50%) rotate('+rotation+'deg) scale('+(size/start.size)+') scaleX('+(g.item.flip?-1:1)+')';
+ }
+ function cancel(){
+  const g=active;if(!g)return;
+  active=null;skipTap();
+  if(g.el.isConnected)skPlace(g.el,g.item,sc.clientWidth);
+  for(const id of g.points.keys())if(g.el.hasPointerCapture(id))g.el.releasePointerCapture(id);
+ }
+ function end(e){
+  const g=active;
+  if(!g?.points.has(e.pointerId))return;
+  if(e.type!=='pointerup')return cancel();
+  move(e);
+  if(!active)return;
+  g.points.delete(e.pointerId);
+  if(g.points.size){rebase(g);return}
+  active=null;
+  if(!g.moved)return;
+  skipTap();
+  clearTimeout(ht);pushHist();
+  for(const [key,value] of Object.entries(g.pose)){
+   if(Math.abs(value-g.initial[key])>0.0001)g.item[key]=Math.round(value*1000)/1000;
+  }
+  skPlace(g.el,g.item,sc.clientWidth);
+  pushHist();
+  if(tab==='stickers'&&skSelected===g.item.id){
+   for(const field of $('sb').querySelectorAll('[data-sk-range]')){
+    const key=field.dataset.skRange;if(!(key in g.pose))continue;
+    field.value=g.pose[key];
+    field.parentElement.querySelector('output').textContent=field.value+(key==='rotation'?'°':'%');
+   }
+  }
+ }
+ window.addEventListener('pointermove',move,true);
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,end,true);
+ window.addEventListener('blur',cancel);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
+ sc.addEventListener('touchmove',e=>{
+  if(active?.touch&&e.touches.length>1&&e.cancelable)e.preventDefault();
+ },{passive:false});
+}
 $('scroll').addEventListener('keydown',e=>{
  if(preview||e.repeat||!['Enter',' '].includes(e.key)||e.target.matches('.ax-book-choice'))return;
  const target=canvasTarget(e.target);

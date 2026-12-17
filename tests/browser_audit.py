@@ -1417,6 +1417,112 @@ def check_canvas_taps(page,base,browser_name):
 
 
 
+def check_classic_sticker_gestures(page,base,browser_name):
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.alexandrite={version:1,enabled:false,positions:{},height:100,items:[]};
+        p.state.stickers=[
+          {id:crypto.randomUUID(),asset:'orbit',size:20,x:37,y:47,rotation:0,opacity:100,flip:true},
+          {id:crypto.randomUUID(),asset:'orbit',size:16,x:82,y:32,rotation:0,opacity:100,locked:true}
+        ];
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    f=page.locator
+    sc=f('#scroll')
+    el=sc.locator('.ps-sticker-edit').first
+    locked=sc.locator('.ps-sticker-edit').last
+    expect(el).to_be_visible()
+    expect(f('#scroll.ps-ax-editing')).to_have_count(0)
+    page.wait_for_function("()=>Math.abs(document.querySelector('#scroll').getBoundingClientRect().width-document.querySelector('#scroll').clientWidth)<1")
+    def pose(item=el):
+        return item.evaluate("""el=>{
+            const r=el.getBoundingClientRect();
+            return [r.x+r.width/2,r.y+r.height/2,parseFloat(el.style.width),parseFloat(el.style.transform.split('rotate(')[1])];
+        }""")
+    cdp=page.context.new_cdp_session(page) if browser_name=='chromium' else None
+    def touch(kind,*coords):
+        cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[
+            {'id':idx+1,'x':x,'y':y} for idx,(x,y) in enumerate(coords)]})
+    def drag(item):
+        x,y,*_=pose(item)
+        if cdp:
+            touch('touchStart',(x,y))
+            touch('touchMove',(x+11,y+8))
+            touch('touchMove',(x+22,y+16))
+            touch('touchEnd')
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(x+22,y+16,steps=4)
+            page.mouse.up()
+        expect(f('#sheet')).to_be_hidden()
+    before=pose()
+    drag(el)
+    moved=pose()
+    assert abs(moved[0]-before[0]-22)<2 and abs(moved[1]-before[1]-16)<2,(before,moved)
+    expect(f('#deleteSelected')).to_have_accessible_name('Delete selected sticker')
+    # Exercise a pinch anchored off-center, starting finger two outside the sticker.
+    x,y,*_=moved
+    if cdp:
+        touch('touchStart',(x-18,y))
+        touch('touchStart',(x-18,y),(x+46,y))
+        for i in range(1,5):
+            touch('touchMove',(x-18-4*i,y-9*i),(x+46+4*i,y+9*i))
+        touch('touchEnd')
+    else:
+        el.evaluate("""el=>{
+            const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+            function send(type,id,dx,dy){
+                (type==='pointerdown'&&id===2?el.parentNode:el).dispatchEvent(new PointerEvent(type,{
+                    bubbles:true,cancelable:true,pointerId:id,isPrimary:id===1,
+                    pointerType:'touch',clientX:x+dx,clientY:y+dy}));
+            }
+            send('pointerdown',1,-18,0);send('pointerdown',2,46,0);
+            send('pointermove',1,-34,-36);send('pointermove',2,62,36);
+            send('pointerup',1,-34,-36);send('pointerup',2,62,36);
+        }""")
+    changed=pose()
+    assert abs(changed[2]-37.5)<1 and abs(changed[3]-36.87)<2,(moved,changed)
+    assert abs(changed[0]-x+7)<3 and abs(changed[1]-y+15.75)<3,(moved,changed)
+    assert 'scaleX(-1)' in el.evaluate('el=>el.style.transform')
+    expect(f('#sheet')).to_be_hidden()
+    f('#undo').click()
+    assert pose()==moved,(pose(),moved)
+    f('#redo').click()
+    assert pose()==changed,(pose(),changed)
+    fixed=pose(locked)
+    drag(locked)
+    assert pose(locked)==fixed,(pose(locked),fixed)
+    # Switch back to a single remaining contact, then cancel a second gesture.
+    el.evaluate("""el=>{
+        const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+        const send=(type,id,dx)=>el.dispatchEvent(new PointerEvent(type,{
+          bubbles:true,cancelable:true,pointerId:id,isPrimary:id===1,
+          pointerType:'touch',clientX:x+dx,clientY:y}));
+        send('pointerdown',1,-30);send('pointerdown',2,30);
+        send('pointermove',1,-15);send('pointermove',2,15);
+        send('pointerup',1,-15);send('pointermove',2,30);send('pointerup',2,30);
+        send('pointerdown',1,0);send('pointermove',1,50);send('pointercancel',1,50);
+    }""")
+    final=pose()
+    assert abs(final[0]-changed[0]-15)<1 and abs(final[2]-changed[2]/2)<0.1,(changed,final)
+    f('#undo').click()
+    assert pose()==changed,(pose(),changed)
+    f('#redo').click()
+    f('#save').click()
+    expect(f('body')).not_to_have_class(re.compile('dirty'))
+    page.reload()
+    expect(el).to_be_visible()
+    after=pose()
+    assert after[2:]==final[2:] and abs(after[0]-final[0])<2,(after,final)
+    expect(f('#scroll.ps-ax-editing')).to_have_count(0)
+    expect(f('#sheet')).to_be_hidden()
+    return True
+
+
 def check_closed_alexandrite(page,base,browser_name):
     f=page.locator
     page.goto(base+'/profile-editor.html')
@@ -1800,6 +1906,7 @@ def run(browser_name, base, out):
         mobile=browser.new_context(viewport={'width':390,'height':844},has_touch=browser_name=='chromium',reduced_motion='reduce')
         mobile.set_default_timeout(7000)
         check('Canvas single tap selects and double tap edits',lambda:check_canvas_taps(mobile.new_page(),base,browser_name))
+        check('Classic sticker drag, pinch, rotate, lock, undo and save',lambda:check_classic_sticker_gestures(mobile.new_page(),base,browser_name))
         check('Alexandrite drag and resize with Layout and Links dismissed',lambda:check_closed_alexandrite(mobile.new_page(),base,browser_name))
         mobile.close()
         for width,height in [(320,720),(390,844),(1440,900)]:
