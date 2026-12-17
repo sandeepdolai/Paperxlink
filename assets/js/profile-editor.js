@@ -445,8 +445,9 @@ function axObjectPanel(item){
  const books=axBooks(item),i=axBookIndex(item),book=books[i]||axBook();
  return {
   Books:field('bookTitle','Book title',book.title,'Book '+(i+1))+`
-   <div class="ax-book-list">${books.map((b,j)=>`<button type="button" data-ax-book="${j}" aria-pressed="${i===j}" aria-label="Edit book ${j+1}">${j+1}</button>`).join('')}<button type="button" data-ax-book="add">+ Add book</button></div>
+   <div class="ax-book-list">${books.map((b,j)=>`<button type="button" data-ax-book="${j}" aria-pressed="${i===j}" aria-label="Edit book ${j+1}">${j+1}</button>`).join('')}</div>
    <div class="ax-shelf-tools">
+    <button type="button" data-ax-book="add">+ Add book</button>
     <label class="ax-import-book">+ Add book with cover<input type="file" data-ax-art="newBook" aria-label="Add book with cover" accept="image/jpeg,image/png,image/webp,image/gif"></label>
     ${books.some(b=>b.template)?'':'<button type="button" data-ax-book="examples">Add 6 example books</button>'}
    </div>
@@ -484,7 +485,7 @@ function axRender(){
   else if(item.kind==='image'){const src=axImageSource(item.src);if(!src)continue;const img=document.createElement('img');img.src=src;img.alt=String(item.alt||'').slice(0,160);img.draggable=false;img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';img.style.borderRadius='inherit';el.append(img)}
   else if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
-  sc.append(el);axApply(el,item,true);
+  itemAppearance(item,el);sc.append(el);axApply(el,item,true);
   if(item.kind==='bookshelf')axRevealBook(el.querySelector('.ax-book-choice:checked'),true);
 
  }
@@ -512,9 +513,11 @@ function axControls(){
  if(item&&!axIsObject(item)){
   const content=(!['shape','image'].includes(item.kind)?'<textarea class="field" data-ax-field="text" aria-label="Element text">'+esc(item.text||'')+'</textarea>':'')+(item.kind==='button'?'<input type="url" data-ax-field="url" value="'+esc(item.url||'')+'" placeholder="https://example.com" aria-label="Button destination">':'')+(item.kind==='image'?'<input type="text" data-ax-field="alt" maxlength="160" value="'+esc(item.alt||'')+'" placeholder="Image description" aria-label="Image description"><button type="button" class="btng" data-ax-op="replace-image">Replace original image</button>':'');
   if(content)sections.Content=content;
+  if(item.kind==='text')sections.Font=itemFont(item)+'<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div>';
   sections.Style='<div class="fr"><span>Fill</span><input type="color" data-ax-field="fill" value="'+axColor(item.fill,'#000000')+'"></div><div class="fr"><span>Text color</span><input type="color" data-ax-field="color" value="'+axColor(item.color,'#ffffff')+'"></div>'+
-  '<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div><div class="fr"><span>Corner radius</span><input type="number" min="0" max="100" data-ax-field="radius" value="'+(Number(item.radius)||0)+'" aria-label="Corner radius"></div>';
+  (item.kind==='button'?'<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div>':'')+'<div class="fr"><span>Corner radius</span><input type="number" min="0" max="100" data-ax-field="radius" value="'+(Number(item.radius)||0)+'" aria-label="Corner radius"></div>';
  }
+ if(['text','image'].includes(item?.kind))sections.Effects=effectsFor(item);
  sections.Layout=placement+axModePicker();
  let title=axLabel(id);
  let pager=item?pages(axItems().filter(x=>x.kind===item.kind),item,'element',next=>{
@@ -602,6 +605,9 @@ function syncDelete(){
  button.title=target?'Delete selected '+target.label:'Delete selected item';
  button.setAttribute('aria-label',button.title);
  for(const el of document.querySelectorAll('.ps-row-selected'))el.classList.remove('ps-row-selected');
+ if(tab==='socials'&&openSocial!==null&&!preview){
+  for(const el of $('scroll').querySelectorAll('[data-social-id]'))if(el.dataset.socialId===String(openSocial))el.classList.add('ps-row-selected');
+ }
  if(!selectedRow||!target||target.id!==selectedRow)return;
  for(const el of $('scroll').querySelectorAll('[data-cid]'))if(el.dataset.cid===selectedRow)el.classList.add('ps-row-selected');
  for(const el of $('sb').querySelectorAll('.lk'))if(rowId(el)===selectedRow)el.classList.add('ps-row-selected');
@@ -722,6 +728,7 @@ function axBind(){
   const el=e.target.closest('[data-ax-id]');if(!el)return;
   if(e.pointerType!=='mouse'&&e.target.closest('.ax-rail .ax-book'))return;
   const slot=e.target.closest('.ax-shelf-3d .ax-book');
+  const social=e.target.closest('[data-social-id]');
   const id=el.dataset.axId;if(!axValidId(id))return;const resizing=!!e.target.closest('[data-ax-resize]');
   e.preventDefault();e.stopImmediatePropagation();axSelected=id;axMark();syncDelete();
   const initial=axClean(axResolved(axRecord(id)||{},axVariant)),sx=e.clientX,sy=e.clientY,scale=Math.max(sc.getBoundingClientRect().width,1),pointer=e.pointerId;
@@ -748,6 +755,7 @@ function axBind(){
     const i=axSlotIndex(slot);
     if(i>=0&&i!==axBookIndex(axItem(id)))return axSelectBook(axItem(id),i);
    }
+   if(!moved&&social&&tab===null&&ev.type==='pointerup')return selectItem('socials',+social.dataset.socialId);
    axSelect(id)};
   el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  },true);
@@ -898,9 +906,14 @@ const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b
  if(preview&&(st||!l.url?.trim()))return bAt(li+1);const sty=(l.bg?`background:${l.bg};--cut:${l.bg};`:'')+(l.tx?`color:${l.tx};`:'')+(l.r?`border-radius:${l.r};`:'');
  return `<li class="stg"${liSty(l)}><a class="pl${l.feat?' feat':''} al-${l.al||S.btnAlign||'left'} ip-${l.ip||S.iconPos||'left'}${l.fx?' lfx-'+l.fx:''}${st?' dim':''}" style="${sty}" href="${esc(href(l))}" target="_blank" rel="noopener" data-open="links" data-lid="${l.id}">${l.thumb?`<img class="th" src="${l.thumb}" alt="">`:`<i class="pic">${iconOf(l)}</i>`}<span>${esc(l.label||d[0])}</span>${l.badge?`<em class="bdg" style="background:${l.bc||'#8a5bf6'}">${esc(l.badge)}</em>`:''}${st?`<em class="sch">${st}</em>`:''}</a></li>`+bAt(li+1)}).join('');
  sc.innerHTML=`<div class="${photoClass} stg ps-header-photo" data-open="header"><img src="${esc(avatar)}" alt="" draggable="false"></div>
- ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" data-social-id="${x.id}" aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
+ ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" ${preview?'':`data-social-id="${x.id}"`} aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
  ${preview?'':'<div class="addrow stg"><button class="addpill" data-open="links">+ Add link</button></div>'}
  ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:axItems().length?'':'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
+ const blockMap=new Map((S.blocks||[]).map(b=>[String(b.id),b]));
+ for(const el of sc.querySelectorAll('li[data-bid]')){
+  const block=blockMap.get(el.dataset.bid);
+  if(block)itemAppearance(block,el.querySelector('.blk'));
+ }
  sc.scrollTop=y;skRender();tickCd();tagCanvas();axRender();applyCss();if(axActive()||axItems().length)sc.scrollTop=y;syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
 }
 function renderTb(){
@@ -1031,6 +1044,48 @@ function addLink(){
 }
 
 
+// Per-element appearance. Only use values from the editor's font catalog
+// and fixed CSS presets, including when displaying imported profiles.
+const textEffects={None:'none',Shadow:'0 2px 5px #0007',Glow:'0 0 10px currentColor'};
+const imageEffects={Original:'none',Mono:'grayscale(1)',Warm:'sepia(.36)',Vivid:'saturate(1.45)'};
+function itemAppearance(item,element){
+ if(!element)return;
+ if(item.kind==='text'){
+  if(Number.isInteger(item.fontId)&&FONTS[item.fontId])element.style.fontFamily=fontCss(item.fontId);
+  if(Object.hasOwn(textEffects,item.effect))element.style.textShadow=textEffects[item.effect];
+  if(item.textColor)element.style.color=axColor(item.textColor,'inherit');
+ }else if(item.kind==='image'&&Object.hasOwn(imageEffects,item.effect)){
+  const image=element.querySelector('img');if(image)image.style.filter=imageEffects[item.effect];
+ }
+}
+function itemFont(item){
+ return `<label class="lbl" for="itemFont">Font</label>
+ <select id="itemFont" class="field" data-item-font><option value="">Page font</option>
+ ${FONTS.map(([name],i)=>i===5&&!S.cfont?'':`<option value="${i}" ${item.fontId===i?'selected':''}>${esc(name)}</option>`).join('')}</select>`;
+}
+function effectsFor(item){
+ const keys=Object.keys(item.kind==='text'?textEffects:imageEffects);
+ return `<div class="lbl">${item.kind==='text'?'Text effect':'Image filter'}</div><div class="seg">${keys.map(key=>`<button type="button" data-item-effect="${key}" ${pr((item.effect||keys[0])===key)}>${key}</button>`).join('')}</div>`;
+}
+function focusedItem(){
+ if(tab==='blocks')return (S.blocks||[]).find(item=>item.id===openB);
+ if(tab==='layout')return axItem(axSelected);
+}
+$('sb').addEventListener('change',e=>{
+ if(!e.target.hasAttribute('data-item-font'))return;
+ const item=focusedItem(),v=e.target.value;
+ if(item?.kind!=='text')return;
+ if(v==='')delete item.fontId;else if(FONTS[+v])item.fontId=+v;
+ light();
+});
+$('sb').addEventListener('click',e=>{
+ const button=e.target.closest('[data-item-effect]');if(!button)return;
+ const item=focusedItem(),key=button.dataset.itemEffect;
+ if(item&&Object.hasOwn(item.kind==='text'?textEffects:imageEffects,key)){
+  item.effect=key;refresh();
+ }
+});
+
 // Keep the current editor and subsection out of profile data and undo history.
 let panel=null,openSocial=null;
 function inspect(key,title,sections,back,pager=null){
@@ -1050,6 +1105,11 @@ function mountInspector(){
  if(!panel?.names){panel=null;return}
  const {title,names,active,back,pager}=panel;
  const st=$('st'),qs=$('qs');
+ const current=$('sb').querySelector('.ax-book-list [aria-pressed=true]');
+ if(current){
+  const row=current.parentElement;
+  row.scrollLeft=current.offsetLeft-(row.clientWidth-current.offsetWidth)/2;
+ }
  $('sheet').classList.add('link-focused');st.textContent=title;
  st.insertAdjacentHTML('beforebegin',`<button type="button" class="link-back" data-panel-nav="back" aria-label="Back to ${back}" ${back==='objects'?'data-ax-op="library"':''}>${linkArrow(false)}</button>`);
  if(pager){
@@ -1227,6 +1287,11 @@ const SHEETS={
     if(style){sections.Shape=control('sleeveShape','Cover shape')+control('diskMode','Disk artwork');sections.Motion=control('spinSpeed','Spin speed')}
    }
    else body=F('title','Title','')+F('sub',b.kind==='video'?'Subtitle':'Artist or note','')+F('url',b.kind==='video'?'Video link':'Music link','https://')+UP('thumb','Thumbnail');
+   if(b.kind==='text'){
+    sections={Font:itemFont(b),...sections};
+    sections.Style+=`<label class="fr">Text color<input type="color" data-bf="${b.id}:textColor" value="${axColor(b.textColor,axColor(S.pt,'#ffffff'))}"></label>`;
+   }
+   if(['text','image'].includes(b.kind))sections.Effects=effectsFor(b);
    const place=`<div class="lbl">Place</div><select data-bat="${b.id}">${atOpts.replace(`value="${at}"`,`value="${at}" selected`)}</select>
     <div class="row"><button class="btng" data-act="bdup">Duplicate</button></div>`;
    const peers=list.filter(x=>x.kind===b.kind);
@@ -1673,7 +1738,7 @@ function publicationSnapshot(){
   preview=true;cvOn=false;selC=null;playIn=false;shopView=null;
   renderPage();
   const page=$('page').cloneNode(false), scroll=$('scroll').cloneNode(true);
-  const fontIds=[S.font,S.altFont?S.tfont:null,EV('name','ff'),EV('bio','ff'),S.buttonFont].filter(x=>globalThis.PaperStishFonts?.entry(x));
+  const fontIds=[S.font,S.altFont?S.tfont:null,EV('name','ff'),EV('bio','ff'),S.buttonFont,...(S.blocks||[]).map(b=>b.fontId),...axItems().map(item=>item.fontId)].filter(x=>globalThis.PaperStishFonts?.entry(x));
   if(fontIds.length)page.setAttribute('data-font-ids',[...new Set(fontIds)].join(','));
   page.classList.remove('play','canvas-on');
   scroll.querySelectorAll('.sel,.ps-sticker-edit,.ps-sticker-selected,.ps-ax-selected').forEach(el=>el.classList.remove('sel','ps-sticker-edit','ps-sticker-selected','ps-ax-selected'));

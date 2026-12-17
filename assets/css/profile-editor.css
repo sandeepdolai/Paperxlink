@@ -1147,7 +1147,6 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 #sheet.ps-sticker-sheet .ps-sk-tools{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
 #sheet.ps-sticker-sheet .ps-sk-tools button{min-height:44px}
 #sb .ax-inspector .ax-book-list{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
-#sb .ax-inspector .ax-book-list [data-ax-book=add]{position:sticky;right:0;box-shadow:-5px 0 8px #1d1d1f}
 #sb .ax-inspector .ax-obj-field{min-width:0;grid-template-columns:minmax(0,1fr)}
 #sb .ax-inspector .ax-obj-field input,#sb .ax-inspector .fr input[type=number]{min-width:0;max-width:100%}
 #sb .ax-inspector .fr input[type=number]{width:88px}
@@ -1159,4 +1158,11 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 #sb .ax-inspector .ax-book-list [aria-pressed=true]{border-color:#fff}
 #sheet.link-focused #sb .panel-form .seg button{font-size:13px;min-width:0;white-space:normal;padding-inline:4px}
 #sheet .panel-form [hidden]{display:none}
+
+
+#sb .ax-inspector .ax-book-list{position:relative}
+#sb .panel-form input[type=color]{width:44px;height:44px;padding:5px}
+#sb #itemFont{width:100%;max-width:100%;min-width:0;min-height:46px}
+#sb label.lbl{display:block}
+#sb .ax-inspector .seg button{min-width:0;white-space:normal}
 

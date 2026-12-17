@@ -64,7 +64,7 @@ def check_panels(page,base,out,width):
     page.goto(base+'/profile-editor.html')
     page.evaluate("""()=>{
         const p=PaperStishProject.open('editor');
-        p.state.blocks=[{kind:'image',id:101,cap:'First image',at:0},{kind:'image',id:102,cap:'Second image',at:0},
+        p.state.blocks=[{kind:'text',id:104,body:'My story',at:0},{kind:'image',id:101,cap:'First image',at:0},{kind:'image',id:102,cap:'Second image',at:0},
           {kind:'music',id:103,title:'My record',musicStyle:'vinyl',at:0}];
         p.state.socials=[{id:10,key:'custom',name:'News',url:'https://example.org'},
           {id:20,key:'custom',name:'Store',url:'https://example.com'}];
@@ -85,9 +85,11 @@ def check_panels(page,base,out,width):
     expect(f('#inm')).to_be_visible()
     choose('Photo')
     snapshot('profile')
+    if width<820:
+        f('#sx').click()
     f('#tb [data-tab=links]').click()
     f('#qs [data-go=blocks]').click()
-    expect(f('[data-panel-item]')).to_have_count(3)
+    expect(f('[data-panel-item]')).to_have_count(4)
     f('[data-panel-item="101"]').click()
     f('[data-bf="101:cap"]').fill('Edited')
     f('[data-panel-nav=next]').click()
@@ -97,6 +99,21 @@ def check_panels(page,base,out,width):
     snapshot('image')
     f('[data-panel-nav=previous]').click()
     choose('Image')
+    choose('Effects')
+    f('[data-item-effect=Mono]').click()
+    expect(f('[data-item-effect=Mono]')).to_have_attribute('aria-pressed','true')
+    f('[data-panel-nav=next]').click()
+    expect(f('[data-item-effect=Original]')).to_have_attribute('aria-pressed','true')
+    f('[data-panel-nav=back]').click()
+    f('[data-panel-item="104"]').click()
+    choose('Font')
+    f('#itemFont').select_option('1')
+    choose('Effects')
+    f('[data-item-effect=Shadow]').click()
+    assert f('#scroll [data-bid="104"] .btxt').evaluate('e=>e.style.fontFamily.includes("Georgia")&&!!e.style.textShadow')
+    snapshot('text')
+    f('[data-panel-nav=back]').click()
+    f('[data-panel-item="101"]').click()
     expect(f('[data-bf="101:cap"]')).to_have_value('Edited')
     f('[data-panel-nav=back]').click()
     f('[data-panel-item="103"]').click()
@@ -112,6 +129,8 @@ def check_panels(page,base,out,width):
     snapshot('social')
     choose('Icon')
     expect(f('[data-act=sico]')).to_be_visible()
+    if width<820:
+        f('#sx').click()
     f('#tb [data-tab=stickers]').click()
     f('[data-sk-add]').first.click()
     f('[data-sk-op=duplicate]').click()
@@ -655,6 +674,7 @@ def check_content_library(page, base, out):
             f('#coachx').click()
         expect(f('#scroll .hv-rounded.hv-picture .hv-art')).to_be_visible()
         f('#scroll .hv-toggle').click()
+        page.locator('[data-panel-section=Shape]').click()
         f('#sb [data-f=sleeveShape][data-v=circle]').click()
         expect(f('#scroll .hv-circle')).to_be_visible()
         f('#save').click()
