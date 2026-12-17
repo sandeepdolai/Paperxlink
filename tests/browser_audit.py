@@ -74,11 +74,12 @@ def check_link_focus(page,base,out,width):
     }""")
     page.reload()
     def snapshot(name):
-        assert page.evaluate("""()=>['#sheet .sh','#qs','#sb'].every(q=>{
-            const el=document.querySelector(q);return el.scrollWidth<=el.clientWidth+2;
-        })"""),name
         if width==390:
             page.screenshot(path=str(out/f'one-link-{name}.png'),animations='disabled',timeout=15000)
+        sizes=page.evaluate("""()=>['#sheet .sh','#qs','#sb'].map(q=>{
+            const el=document.querySelector(q);return [q,el.scrollWidth,el.clientWidth];
+        })""")
+        assert all(actual<=available+2 for _,actual,available in sizes),(name,sizes)
     f('#tb [data-tab=links]').click()
     expect(f('[data-edit-link]')).to_have_count(3)
     expect(f('#sb [data-f=label]')).to_have_count(0)

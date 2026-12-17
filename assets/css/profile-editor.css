@@ -1120,3 +1120,5 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
  .link-form .seg button{font-size:12px;min-width:48px}
 }
 
+#sheet:has(.link-bar) #qs{padding-inline:12px;gap:4px;flex-wrap:wrap}
+#sheet:has(.link-bar) #qs button{flex:1 0 auto;font-size:13px;padding:8px 5px;min-height:40px}
