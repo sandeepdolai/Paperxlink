@@ -215,19 +215,23 @@ test('vinyl renderer escapes titles, validates styles and excludes unsafe image 
  assert.match(html,/hv-square hv-label hv-normal/);
 });
 
-test('one stable row fits every spine and any open cover',()=>{
+test('longer shelves change scroll distance, never the scale of a book',()=>{
  const {api}=make();
- eq(api.shelfFit(Array(6).fill(8)),{width:100,gap:2.3});
- for(let n=1;n<=150;n++){
-  for(const pattern of [[6],[8],[15],[15,6,8,14,7,13,6],[7.5,9.2,10,12]]){
-   const widths=Array.from({length:n},(_,i)=>pattern[i%pattern.length]);
-   const {width,gap}=api.shelfFit(widths);
-   assert.ok(width>0&&width<=100);
-   const closed=widths.reduce((a,b)=>a+b,0)+gap*(n-1);
-   for(const d of widths){
-    const open=Math.max(37.72+.28*d,38+.34*d);
-    assert.ok((closed-d+open)*width/100<=94.001);
-   }
+ for(const depth of [6,8,9,10,11,12,13,15]){
+  const grid=api.shelfGrid([depth]);
+  const slot=100/grid.cells;
+  assert.ok(slot>=depth+1);
+  assert.ok(slot*grid.open>=Math.max(37.72+.28*depth,38+.34*depth));
+  for(const n of [1,4,6,7,12,17,33,150]){
+   const depths=Array(n).fill(depth);
+   const {cells,open,scroll}=api.shelfGrid(depths);
+   assert.equal(cells,grid.cells);
+   assert.equal(open,grid.open);
+   assert.equal(scroll,n-1+open>cells);
+   const html=api.shelfMarkup(depths,depths.map((_,i)=>'['+i+']'));
+   assert.doesNotMatch(html,/width:|ax-fit|ax-shelf-page|ax-shelf-nav/);
+   assert.equal(html.includes('ax-rail'),scroll);
+   assert.ok(html.includes(depths.map((_,i)=>'['+i+']').join('')));
   }
  }
 });

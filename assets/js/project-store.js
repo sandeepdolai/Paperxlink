@@ -263,25 +263,19 @@ function heroPortrait(image){
  return preset?avatar(preset.hero):'';
 }
 
-// Size the whole row once. Every cover can turn without moving the shelf
-// or rescaling its neighbors. Include both current and legacy cover widths.
-function shelfFit(depths){
- let closed=0,extra=0;
- for(const value of depths){
-  const d=Math.min(15,Math.max(6,Number(value)||8));
-  closed+=d;
-  extra=Math.max(extra,37.72-.72*d,38-.66*d);
- }
- const gaps=Math.max(0,depths.length-1);
- if(closed+extra+2.3*gaps<=94)return {width:100,gap:2.3};
- // Tighten the gaps before reducing the shared cqw coordinate system.
- return {width:Math.min(100,9400/(closed+extra+1.25*gaps)),gap:1.25};
+// Fixed-width cells put both viewport edges between books. The slot count
+// depends on spine thickness only. Book geometry stays in shelf-relative cqw.
+function shelfGrid(depths){
+ const max=depths.reduce((m,v)=>Math.max(m,Math.min(15,Number(v)||8)),6);
+ const cells=max<=8?9:max<=11?8:max<=12?7:6;
+ const open=cells===6?3:4;
+ return {cells,open,scroll:depths.length-1+open>cells};
 }
 function shelfMarkup(depths,slots){
- const {width,gap}=shelfFit(depths);
- if(gap===2.3)return slots.join('');
- return `<div class="ax-fit" style="width:${width.toFixed(5)}%"><div class="ax-book-row" style="gap:${gap}cqw">${slots.join('')}</div></div>`;
+ const grid=shelfGrid(depths);
+ if(!grid.scroll)return slots.join('');
+ return `<div class="ax-rail ax-cells-${grid.cells}">${slots.join('')}</div>`;
 }
 
-root.PaperStishProject=Object.freeze({shelfFit,shelfMarkup,key:KEY,open,save,connect,vinyl,vinylOptions,musicFields,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
+root.PaperStishProject=Object.freeze({shelfGrid,shelfMarkup,key:KEY,open,save,connect,vinyl,vinylOptions,musicFields,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

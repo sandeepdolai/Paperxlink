@@ -690,7 +690,7 @@ def check_delete_selection(page,base,out):
     return True
 
 
-def check_shelf_fit(page,base,out):
+def check_shelf_swipe(page,base,out):
     page.goto(base+'/profile-editor.html')
     f=page.locator
     width=page.viewport_size['width']
@@ -698,51 +698,60 @@ def check_shelf_fit(page,base,out):
         const p=PaperStishProject.open('editor');
         p.state.alexandrite={version:1,enabled:true,positions:{},height:100,items:[{
           kind:'bookshelf',id:'ax:'+crypto.randomUUID(),x:8,y:94,w:84,h:3,z:10,
-          title:'Favorite Books',label:'Bookshelf',activeBook:6,
-          books:Array.from({length:12},(_,i)=>({title:'Book '+(i+1),depth:8,color:'#953931'}))
+          title:'Favorite Books',label:'Bookshelf',activeBook:16,
+          books:Array.from({length:17},(_,i)=>({title:'Book '+(i+1),depth:8,color:'#953931'}))
         }]};
         PaperStishProject.save('editor',p.state,p.revision);
         localStorage.setItem('pe-coach','1');
     }""")
     page.reload()
-    row=f('#scroll .ax-volumes')
-    books=row.locator('.ax-book-choice')
-    expect(books).to_have_count(12)
-    expect(row.locator('.ax-shelf-nav,.ax-shelf-page')).to_have_count(0)
-    def whole_row():
-        assert row.evaluate("""el=>{
+    rail=f('#scroll .ax-rail')
+    books=rail.locator('.ax-book-choice')
+    expect(books).to_have_count(17)
+    expect(f('#scroll .ax-shelf-nav,#scroll .ax-shelf-page,#scroll .ax-fit')).to_have_count(0)
+    def settled(active=None):
+        page.wait_for_function("""active=>{
+            const el=document.querySelector('#scroll .ax-rail');
             const view=el.getBoundingClientRect(),books=[...el.querySelectorAll('.ax-book')];
-            let edge=view.left;
-            const jacket=el.querySelector(':checked + .ax-volume .ax-jacket').getBoundingClientRect();
-            return jacket.width>view.width*.15 && jacket.left>=view.left-1 && jacket.right<=view.right+1 &&
-              books.every(b=>{
-                const r=b.getBoundingClientRect();
-                if(r.width<1 || r.left<edge-.5 || r.right>view.right+1 || r.top<view.top-1 ||
-                    r.bottom>view.bottom+1 || Math.abs(r.top-books[0].getBoundingClientRect().top)>1)return false;
-                edge=r.right;
-                return true;
-              })
-        }"""), 'A book was hidden, wrapped, overlapped or clipped'
+            if(el.scrollWidth<=el.clientWidth)return false;
+            let count=0,selected=false;
+            for(const [i,b] of books.entries()){
+                const open=b.querySelector('input').checked;
+                const r=b.querySelector(open?'.ax-jacket':'.ax-binding').getBoundingClientRect();
+                if(r.right<=view.left+1 || r.left>=view.right-1)continue;
+                if(r.left<view.left-1 || r.right>view.right+1 || r.top<view.top-1 || r.bottom>view.bottom+1)return false;
+                if(!open && (r.height<view.width*.49 || r.width<view.width*.075))return false;
+                count++;
+                if(open && i===active && r.width>view.width*.33)selected=true;
+            }
+            return count>=4 && (active===null||selected);
+        }""",arg=active,timeout=3500)
+    settled(16)
     f('.pvb:visible').click()
-    expect(books.nth(6)).to_be_checked()
-    whole_row()
+    settled(16)
     if width in (390,1440):
-        page.screenshot(path=str(out/f'shelf-fit-{width}.png'),animations='disabled')
-    for i in (0,11,5):
-        books.nth(i).click()
-        expect(books.nth(i)).to_be_checked()
-        whole_row()
-    books.nth(5).press('ArrowRight')
-    expect(books.nth(6)).to_be_checked()
-    whole_row()
+        page.screenshot(path=str(out/f'shelf-swipe-{width}.png'),animations='disabled')
+    for fraction in (0,.18,.56,.89,1):
+        rail.evaluate('(r,f)=>r.scrollTo({left:f*(r.scrollWidth-r.clientWidth),behavior:"instant"})',fraction)
+        settled()
+        if fraction==0:assert rail.evaluate('r=>r.scrollLeft<=1')
+        if fraction==1:assert rail.evaluate('r=>r.scrollLeft+r.clientWidth>=r.scrollWidth-1')
+    rail.evaluate('r=>r.scrollTo({left:0,behavior:"instant"})')
+    books.nth(8).click()
+    settled(8)
+    books.nth(8).press('ArrowRight')
+    settled(9)
     f('#pvback').click()
     f('#axShortcut').click()
     f('[data-ax-select^="ax:"]').first.click()
     f('[data-ax-book="6"]').click()
     expect(f('[data-ax-field=bookTitle]')).to_have_value('Book 7')
+    settled(6)
     f('[data-ax-field=depth]').fill('15')
-    expect(books.nth(6)).to_be_checked()
-    whole_row()
+    settled(6)
+    f('[data-ax-book=add]').click()
+    expect(books).to_have_count(18)
+    settled(17)
     return True
 
 
@@ -1200,7 +1209,7 @@ def run(browser_name, base, out):
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)
             pages_check=ctx.new_page()
-            check(f'Single shelf {width}x{height} fits all books and open covers',lambda:check_shelf_fit(pages_check,base,out))
+            check(f'Full-size shelf {width}x{height} snaps and reveals selected covers',lambda:check_shelf_swipe(pages_check,base,out))
             ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)

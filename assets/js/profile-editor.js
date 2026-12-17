@@ -352,9 +352,16 @@ function axSelectBook(item,index){
  if(index!==item.activeBook){item.activeBook=index;axTurnSound();save()}
  const el=axTargets().find(row=>row.dataset.axId===item.id);
  const input=el?.querySelectorAll('.ax-book-choice')[index];
- if(input)input.checked=true;
+ if(input){input.checked=true;axRevealBook(input)}
  const scroll=$('sb').scrollTop;
  openSheet('layout',true);$('sb').scrollTop=scroll;
+}
+function axRevealBook(input){
+ const rail=input?.closest('.ax-rail');
+ if(!rail)return;
+ const book=input.parentElement;
+ // Center the chosen cover without scrolling the page or editor panel.
+ rail.scrollTo({left:book.offsetLeft+(book.offsetWidth-rail.clientWidth)/2,behavior:'instant'});
 }
 function axSlotIndex(slot){
  return Array.from(slot.closest('.ax-volumes').querySelectorAll('.ax-book')).indexOf(slot);
@@ -437,6 +444,7 @@ function axRender(){
   else if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
   sc.append(el);axApply(el,item,true);
+  if(item.kind==='bookshelf')axRevealBook(el.querySelector('.ax-book-choice:checked'));
 
  }
  const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');
@@ -649,6 +657,7 @@ function axBind(){
  sc.addEventListener('pointerdown',e=>{
   if(!axEdit()||e.button!==0||!e.isPrimary)return;
   const el=e.target.closest('[data-ax-id]');if(!el)return;
+  if(e.pointerType!=='mouse'&&e.target.closest('.ax-rail .ax-book'))return;
   const slot=e.target.closest('.ax-shelf-3d .ax-book');
   const id=el.dataset.axId;if(!axValidId(id))return;const resizing=!!e.target.closest('[data-ax-resize]');
   e.preventDefault();e.stopImmediatePropagation();axSelected=id;axMark();syncDelete();
@@ -676,7 +685,7 @@ function axBind(){
  },true);
  sc.addEventListener('change',e=>{
   if(!e.target.matches('.ax-book-choice'))return;
-  if(preview){axTurnSound();return}
+  if(preview){axTurnSound();axRevealBook(e.target);return}
   const item=axItem(e.target.closest('[data-ax-id]')?.dataset.axId);
   if(axEdit()&&item?.kind==='bookshelf')axSelectBook(item,axSlotIndex(e.target.parentElement));
  });

@@ -908,13 +908,103 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-shelf-3d .cov-howto .h-copy{font-size: 1.741cqw; line-height: 1.38; font-weight: 500; color: rgba(17, 17, 17, 0.86);}
 .ax-shelf-3d .cov-howto .h-author{font-size: 1.99cqw; font-weight: 700; margin-top: 0.498cqw;}
 
-/* Size every face from one inner container. The heading stays full size. */
-.ax-shelf .ax-volumes:has(>.ax-fit){
- justify-content:center;overflow:visible;padding:0;gap:0;
+/* Overflowing shelves keep the same geometry as short shelves. Only the
+   space around the spine changes to place both edges between full books. */
+.ax-shelf .ax-volumes:has(>.ax-rail){display:block;padding:0;overflow:visible}
+.ax-rail{
+ display:flex;position:relative;align-items:flex-end;width:100%;direction:ltr;
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+ scroll-snap-type:x mandatory;overflow-anchor:none;scrollbar-width:none;
+ padding:5cqw 0 8cqw;--slot:calc(100% / var(--cells));--open:4;
 }
-.ax-fit{container-type:inline-size;flex:none;min-width:0}
-.ax-fit>.ax-book-row{
- display:flex;align-items:flex-end;justify-content:center;padding:5cqw 0 8cqw;
+.ax-rail::-webkit-scrollbar{display:none}
+.ax-cells-9{--cells:9}
+.ax-cells-8{--cells:8}
+.ax-cells-7{--cells:7}
+.ax-cells-6{--cells:6;--open:3}
+.ax-shelf .ax-rail>.ax-book{
+ flex:0 0 var(--slot);margin-inline:0;scroll-snap-align:var(--book-stop,start);
+ transition:none;min-width:0;
 }
-.ax-fit .ax-book:is(:first-child,:last-child){margin-inline:0}
-.ax-fit .ax-book input.ax-book-choice{left:-.6cqw;width:calc(100% + 1.2cqw)}
+.ax-shelf .ax-rail>.ax-book:has(:checked){
+ flex-basis:calc(var(--slot) * var(--open));scroll-initial-target:nearest;scroll-snap-align:start;
+}
+.ax-shelf-3d .ax-rail .ax-book .ax-volume{left:calc((100% - var(--depth)) / 2)}
+.ax-shelf-3d .ax-rail .ax-book-choice:checked+.ax-volume{left:calc((100% - 40cqw) / 2)}
+.ax-rail .ax-book::after{left:10%;width:80%}
+#scroll.ps-ax-editing .ps-ax-bookshelf:has(.ax-rail){touch-action:pan-x pan-y}
+#scroll.ps-ax-editing .ax-shelf .ax-rail{pointer-events:auto}
+#scroll.ps-ax-editing .ax-rail .ax-book-choice{cursor:pointer}
+#scroll.ps-ax-editing .ps-ax-bookshelf:has(.ax-rail) .ax-shelf-name{pointer-events:auto;touch-action:none}
+.ax-rail .ax-book:has(:focus-visible){outline-offset:-2px}
+
+/* A stop that would leave the right edge inside the open cover is invalid.
+   Each selector counts siblings before the checked book. For an open book
+   near either end, an outer spacer keeps the first and last spine reachable. */
+.ax-rail::before,.ax-rail::after{content:"";flex:none}
+.ax-rail::before{width:calc(var(--slot) * var(--lead,0));scroll-snap-align:var(--book-stop,start)}
+.ax-rail::after{width:calc(var(--slot) * var(--tail,0));scroll-snap-align:var(--book-stop,end)}
+.ax-cells-9>.ax-book:has(
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked
+){scroll-snap-align:none}
+.ax-cells-9:has(>.ax-book:nth-child(9) :checked){--lead:1}
+.ax-cells-9:has(>.ax-book:nth-last-child(9) :checked){--tail:1}
+.ax-cells-9:has(>.ax-book:nth-child(8) :checked){--lead:2}
+.ax-cells-9:has(>.ax-book:nth-last-child(8) :checked){--tail:2}
+.ax-cells-9:has(>.ax-book:nth-child(7) :checked){--lead:3}
+.ax-cells-9:has(>.ax-book:nth-last-child(7) :checked){--tail:3}
+.ax-cells-8>.ax-book:has(
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked
+){scroll-snap-align:none}
+.ax-cells-8:has(>.ax-book:nth-child(8) :checked){--lead:1}
+.ax-cells-8:has(>.ax-book:nth-last-child(8) :checked){--tail:1}
+.ax-cells-8:has(>.ax-book:nth-child(7) :checked){--lead:2}
+.ax-cells-8:has(>.ax-book:nth-last-child(7) :checked){--tail:2}
+.ax-cells-8:has(>.ax-book:nth-child(6) :checked){--lead:3}
+.ax-cells-8:has(>.ax-book:nth-last-child(6) :checked){--tail:3}
+.ax-cells-7>.ax-book:has(
+ + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked
+){scroll-snap-align:none}
+.ax-cells-7:has(>.ax-book:nth-child(7) :checked){--lead:1}
+.ax-cells-7:has(>.ax-book:nth-last-child(7) :checked){--tail:1}
+.ax-cells-7:has(>.ax-book:nth-child(6) :checked){--lead:2}
+.ax-cells-7:has(>.ax-book:nth-last-child(6) :checked){--tail:2}
+.ax-cells-7:has(>.ax-book:nth-child(5) :checked){--lead:3}
+.ax-cells-7:has(>.ax-book:nth-last-child(5) :checked){--tail:3}
+.ax-cells-6>.ax-book:has(
+ + .ax-book + .ax-book + .ax-book + .ax-book :checked,
+ + .ax-book + .ax-book + .ax-book + .ax-book + .ax-book :checked
+){scroll-snap-align:none}
+.ax-cells-6:has(>.ax-book:nth-child(6) :checked){--lead:1}
+.ax-cells-6:has(>.ax-book:nth-last-child(6) :checked){--tail:1}
+.ax-cells-6:has(>.ax-book:nth-child(5) :checked){--lead:2}
+.ax-cells-6:has(>.ax-book:nth-last-child(5) :checked){--tail:2}
+
+/* Scriptless profiles: when a cover opens, briefly make it the sole snap
+   target. Re-enable the neighboring stops once native layout has settled.
+   Nine is the maximum number of distinct spines visible simultaneously. */
+.public-profile .ax-rail{animation-duration:80ms}
+@keyframes ax-reveal-1{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+1) :checked){animation-name:ax-reveal-1}
+@keyframes ax-reveal-2{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+2) :checked){animation-name:ax-reveal-2}
+@keyframes ax-reveal-3{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+3) :checked){animation-name:ax-reveal-3}
+@keyframes ax-reveal-4{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+4) :checked){animation-name:ax-reveal-4}
+@keyframes ax-reveal-5{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+5) :checked){animation-name:ax-reveal-5}
+@keyframes ax-reveal-6{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+6) :checked){animation-name:ax-reveal-6}
+@keyframes ax-reveal-7{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+7) :checked){animation-name:ax-reveal-7}
+@keyframes ax-reveal-8{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+8) :checked){animation-name:ax-reveal-8}
+@keyframes ax-reveal-9{from,to{--book-stop:none}}
+.public-profile .ax-rail:has(>.ax-book:nth-child(9n+9) :checked){animation-name:ax-reveal-9}

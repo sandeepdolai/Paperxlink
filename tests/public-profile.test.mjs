@@ -34,7 +34,7 @@ test('subscription page takes priority only for its reserved path',async()=>{
  assert.equal(profileSlug('/subscription-team'),'subscription-team');
 });
 
-test('existing flat and paged shelves fit into one row, without a new publication or scripts',()=>{
+test('flat, scaled and paged shelves upgrade to full-size scrolling, without a new publication or scripts',()=>{
  const uuid='12345678-1234-1234-1234-123456789012';
  const row=n=>'<div class="ax-volumes" role="radiogroup">'+Array.from({length:n},(_,i)=>
   '<label class="ax-book" style="--book-color:#fff;--depth:8cqw"><input class="ax-book-choice" type="radio" name="ps-shelf-'+uuid+'" aria-label="Book '+(i+1)+'"><span>Book '+(i+1)+'</span></label>').join('')+'</div>';
@@ -45,9 +45,12 @@ test('existing flat and paged shelves fit into one row, without a new publicatio
  </div>`;
  const paged='<div class="ax-volumes" role="radiogroup">'+page(0)+page(1)+'</div>';
  const old=row(17)+paged+'<p>After</p>'+row(3),out=fitSavedShelves(old);
- assert.equal(out.match(/class="ax-fit"/g).length,2);
+ assert.equal(out.match(/class="ax-rail ax-cells-9"/g).length,2);
  assert.equal(out.match(/class="ax-book"/g).length,32);
  assert.ok(out.endsWith('<p>After</p>'+row(3)));
+ const scaled='<div class="ax-volumes" role="radiogroup"><div class="ax-fit" style="width:65.97880%"><div class="ax-book-row" style="gap:1.25cqw">'+labels.join('')+'</div></div></div>';
+ assert.equal(fitSavedShelves(scaled),fitSavedShelves(row(12)));
+ assert.equal(fitSavedShelves(scaled.replace('gap:1.25cqw','gap: 1.25cqw;')),fitSavedShelves(row(12)));
  assert.equal(fitSavedShelves(paged),fitSavedShelves(row(12)));
  assert.doesNotMatch(out,/<script|onclick|ax-shelf-nav|ax-shelf-page|href=/);
  assert.equal(fitSavedShelves(out),out);

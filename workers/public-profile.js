@@ -30,7 +30,7 @@ function errorPage(origin,status,message){
  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PaperStish</title><body style="font:16px system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#202020"><main style="padding:24px;text-align:center"><h1 style="font-size:24px">'+esc(message)+'</h1><p>PaperStish</p></main></body></html>',{status,headers:publicHeaders(origin)});
 }
 function cleanCss(s){return String(s||'').replace(/</g,'\\3c ')}
-// Normalize old flat and paged shelves before sanitization. Only consume
+// Normalize old flat, scaled and paged shelves before sanitization. Only consume
 // complete rows in the known snapshot format. Never change stored profiles.
 export function fitSavedShelves(markup){
  const marker='<div class="ax-volumes"';
@@ -56,6 +56,16 @@ export function fitSavedShelves(markup){
    pageEnd.lastIndex=end;
    if(!pageEnd.test(chunk))break;
    rows.push(chunk.slice(from,to));
+   pos=pageEnd.lastIndex;
+  }
+  const fitted=/<div class="ax-fit" style="width:\s*[\d.]+%;?">\s*<div class="ax-book-row" style="gap:\s*[\d.]+cqw;?">/y;
+  fitted.lastIndex=start;
+  if(!rows.length&&fitted.test(chunk)){
+   const end=chunk.indexOf('</div>',fitted.lastIndex);
+   if(end<0)continue;
+   pageEnd.lastIndex=end;
+   if(!pageEnd.test(chunk))continue;
+   rows.push(chunk.slice(fitted.lastIndex,end));
    pos=pageEnd.lastIndex;
   }
   if(!rows.length){
