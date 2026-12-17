@@ -3,27 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Profile editor</title>
+<link rel="icon" type="image/svg+xml" href="assets/images/paperstish-feather.svg"><title>Profile editor</title>
 <link rel="stylesheet" href="assets/css/design-system.css">
-<link rel="stylesheet" href="assets/css/profile-editor.css">
-</head>
+<link rel="stylesheet" href="assets/css/profile-editor.css?v=charcoal-1">
+<link rel="stylesheet" href="assets/css/shop.css"></head>
 <body>
 <div class="top">
   <button class="rb" id="back" aria-label="Close panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="rb" type="button" id="axShortcut" aria-label="Open Alexandrite" title="Open Alexandrite" aria-controls="sheet" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linejoin="round">
+      <path fill="#8edfff" d="M6 4h12l4 6-10 11L2 10z"/>
+      <path fill="#c6f6ff" d="M6 4h6l-4 6z"/>
+      <path fill="#70a2ff" d="M12 4h6l-2 6z"/>
+      <path fill="#b4a2ff" d="M18 4l4 6h-6z"/>
+      <path fill="#4a8aff" d="M2 10h6l4 11z"/>
+      <path fill="#8261f5" d="M16 10h6L12 21z"/>
+      <path fill="#a6b7ff" d="M8 10h8l-4 11z"/>
+      <path stroke="#f3fbff" stroke-width="1.15" d="M6 4h12l4 6-10 11L2 10zM2 10h20M12 4l-4 6 4 11 4-11z"/>
+    </svg>
+  </button>
+  <button class="rb" type="button" id="deleteSelected" aria-label="Delete selected item" title="Delete selected item" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 6h17M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5.5 6l1 13a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/>
+    </svg>
+  </button>
   <div class="grp view"><button class="enh" id="enh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 5l1.8 5.2L17 12l-5.2 1.8L10 19l-1.8-5.2L3 12l5.2-1.8z"/><path d="M18 3v4M16 5h4" stroke-linecap="round"/></svg>Enhance</button><button class="ic pvb" aria-label="Preview as a visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="share" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg></button></div>
   <div class="grp edit"><button class="ic" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5L3 9l4 4M3 9h11a6 6 0 0 1 0 12H9"/></svg></button>
   <button class="ic" id="redo" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5L3 9l4 4M3 9h11a6 6 0 0 1 0 12H9"/></svg></button>
-  <button class="ic pvb" aria-label="Preview as a visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cancel" id="cancel">Cancel</button>
-  <button class="save" id="save"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h6L10 22l8.5-11.5h-6z"/></svg>Save</button></div>
+  <button class="ic pvb" aria-label="Preview as a visitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cancel" id="cancel" aria-label="Cancel" title="Cancel changes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg><span>Cancel</span></button>
+  <button class="save" id="save" aria-label="Save" title="Save"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h6L10 22l8.5-11.5h-6z"/></svg><svg class="compact-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>Save</span></button></div>
 </div>
 <div class="pvbar"><button class="save" id="pvback">← Back to editing</button><span class="pvtag">Preview · links open for real</span></div>
 <div id="stage">
   <div class="devbar" id="devbar" role="group" aria-label="Preview size"><button data-dev="phone" aria-pressed="true">Phone</button><button data-dev="tablet" aria-pressed="false">Tablet</button><button data-dev="desktop" aria-pressed="false">Desktop</button></div>
   <div class="card" id="page"><div class="scroll" id="scroll"></div><a class="sbar" id="sbar" target="_blank" rel="noopener" href="auth.html" hidden><span class="sb-l"><img class="sb-logo" id="sblogo" alt=""><b id="sbname">PaperStish</b></span><b class="sb-r">Try for free!</b></a>
-<div class="chip l" aria-hidden="true"><img src="assets/images/profile-editor-1.png" alt=""></div><div class="chip r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></div></div>
+<div class="chip l" aria-hidden="true"><img src="assets/images/paperstish-feather.svg" alt=""></div><div class="chip r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></div></div>
   <div id="sheet"><div class="sh"><h2 id="st"></h2><button id="sx" aria-label="Close">✕</button></div><div id="qs" class="qs"></div><div id="sb"></div></div>
   <nav id="tb" aria-label="Editor tools"></nav>
-  <div class="coach" id="coach" hidden><div><b>Welcome</b><span>Tap anything on your page to edit it. Or use Design, Add and Find below.</span></div><button id="coachx">Got it</button></div>
+  <div class="coach" id="coach" hidden><div><b>Welcome</b><span>Tap once to select. Double-tap to edit.</span></div><button id="coachx">Got it</button></div>
 </div>
 <input type="file" id="f1" accept="image/*" hidden>
 <input type="file" id="f2" accept="image/*" hidden>
@@ -39,7 +56,7 @@
   <div class="rgb"><label>R:<input id="cr" inputmode="numeric" maxlength="3" aria-label="Red"></label><label>G:<input id="cg" inputmode="numeric" maxlength="3" aria-label="Green"></label><label>B:<input id="cb" inputmode="numeric" maxlength="3" aria-label="Blue"></label><label class="hxl"><span id="cpprev"></span><input id="cphex" maxlength="7" autocomplete="off" autocapitalize="characters" aria-label="Hex color"></label></div></div>
  <div class="bri"><b id="bpct">80%</b><input type="range" id="bri" min="0" max="100" step="1" aria-label="Brightness"></div>
 </div></div>
-<div class="cpk" id="icpk" hidden><div class="cpbox" role="dialog" aria-label="Choose icon">
+<div class="cpk" id="icpk" hidden><div class="cpbox ps-icon-library" role="dialog" aria-label="Choose icon">
  <div class="cph"><h3>Choose icon</h3><div class="cpa"><button id="icx">Done</button></div></div>
  <div class="qs2"><button data-ict="icons">Icons</button><button data-ict="emoji">Emoji</button><button data-ict="upload">Upload</button></div>
  <div id="icbody"></div>
@@ -50,6 +67,6 @@
  <div class="vfoot"><span class="vmade" id="vmade">Made with <a href="auth.html">PaperStish</a></span></div>
 </div></div>
 <div id="toast" role="status"></div>
-<script src="assets/js/project-store.js"></script><script src="assets/js/profile-editor.js"></script>
+<script src="assets/js/project-store.js"></script><script src="assets/js/shop.js"></script><script src="assets/js/icon-design.js"></script><script src="assets/js/icon-editor.js"></script><script src="assets/js/profile-editor.js"></script>
 </body>
 </html>
