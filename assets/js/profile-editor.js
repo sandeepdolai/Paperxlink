@@ -94,7 +94,17 @@ const ICN=Object.keys(IC).map(k=>[k,k.charAt(0).toUpperCase()+k.slice(1)]);
 const EMO=['🔥','✨','💖','🎵','📸','🎮','🛍️','💼','📚','🌍','🍕','☕','⭐','🎁','📍','🎬','📝','💬','🏆','🌱','🐾','✈️','🚀','💎','🎨','📺','🎧','🤝','💌','🔔','🌙','☀️'];
 const svgI=p=>`<svg viewBox="0 0 24 24" ${A}>${p}</svg>`;
 const PL=t=>P[t]||['Link',GEN.custom];
-const iconOf=it=>it.icon?`<img class="simg" src="${it.icon}" alt="">`:it.ie?`<span class="emo">${esc(it.ie)}</span>`:(it.ik&&IC[it.ik])?svgI(IC[it.ik]):(P[it.key||it.type]?P[it.key||it.type][1]:(it.key==='custom'||it.type==='custom'?GEN.custom:mono(it.name||it.label||'?')));
+function iconOf(it){
+ if(it.iconOff)return '';
+ const sticker=skMap.get(it.iconSticker);
+ const key=(it.iconAuto&&PaperStishIcon.brand(it.url))||it.psBrand||it.key||it.type;
+ const src=sticker?.src||(PaperStishIcon.raster(it.icon)?it.icon:'');
+ const art=src?'<img class="simg" src="'+esc(src)+'" alt="">':
+   it.ie?'<span class="emo">'+esc(it.ie)+'</span>':
+   Object.hasOwn(IC,it.ik)?svgI(IC[it.ik]):Object.hasOwn(P,key)?P[key][1]:
+   key==='custom'?GEN.custom:mono(it.name||it.label||'?');
+ return PaperStishIcon.draw(it,art,it.key?EV('socials','sz')||22:32);
+}
 const IC_PACKS=[
  ['Communication','link globe mail phone pin chat send share feed hash at'],
  ['Media & creativity','camera image video play music headphones mic book pen'],
@@ -122,8 +132,17 @@ function icRender(){const it=icItem();if(!it){closeIc();return}
   icTab==='emoji'?`<div class="ps-sk-search"><input id="iem" type="text" placeholder="Paste or type any emoji" value="${esc(it.ie||'')}" aria-label="Emoji" autocomplete="off"></div><div class="eg">${EMO.map(e=>`<button type="button" data-ie="${e}" aria-pressed="${it.ie===e&&!it.icon}">${e}</button>`).join('')}</div>`:
   `<div class="ps-sk-actions"><button type="button" data-icu="1">${it.icon?'Change image':'＋ Upload image'}</button>${it.icon?'<button type="button" data-icr="1">Remove</button>':''}</div><p class="ps-sk-empty">Use your own logo or picture. Square images work best.</p>`;}
 function openIcons(t,id){$('icpk').querySelector('.cpbox')?.classList.add('ps-icon-library');icT={t:t,id:id};icTab='icons';icMode='all';icPack='';icQuery='';$('icpk').hidden=false;icRender();$('icbody').scrollTop=0}
-function closeIc(){$('icpk').hidden=true;icT=null;refresh()}
-function icSet(fn,keep){const it=icItem();if(!it)return;fn(it);save();renderPage();if(!keep)icRender()}
+function closeIc(){
+ $('icpk').hidden=true;icT=null;
+ if(iconEditor.active()){iconEditor.paint();$('ix').querySelector('[data-ix-action="library"]')?.focus({preventScroll:true})}
+ else refresh();
+}
+function icSet(fn,keep){
+ const it=icItem();if(!it)return;
+ iconEditor.replaceSource(it,{});fn(it);
+ if(!it.icon&&!it.ie&&!it.ik&&!it.psBrand)it.iconAuto=true;
+ save();renderPage();if(!keep)icRender();
+}
 let socPick=false,pendingSoc=null;
 if(!S.socials){S.socials=[];Object.keys(S.soc||{}).forEach(k=>{if(S.soc[k])S.socials.push({id:Date.now()+S.socials.length,key:k,name:(P[k]?P[k][0]:k),url:S.soc[k],icon:''})})}
 const sld=(label,attr,val,min,max,u)=>`<div class="fr" style="margin:14px 0 6px"><span>${label}</span><small style="margin:0">${val}${u}</small></div><input type="range" class="rng" ${attr} data-u="${u}" min="${min}" max="${max}" value="${val}" style="--p:${(val-min)/(max-min)*100}%" aria-label="${label}">`;
@@ -972,9 +991,9 @@ function renderPage(){
  const photoClass=wide?'hero ps-wide-portrait':S.layout==='hero'?'hero':'av';
 const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b.at||0,N)===i).map(b=>`<li class="stg wide" data-open="blocks" data-bid="${b.id}">${blk(b)}</li>`).join(''),items=bAt(0)+S.links.map((l,li)=>{const d=PL(l.type),st=l.hide?'Hidden':l.from&&now<new Date(l.from).getTime()?'Scheduled':(l.to&&now>new Date(l.to).getTime()?'Expired':'');
  if(preview&&(st||!l.url?.trim()))return bAt(li+1);const sty=(l.bg?`background:${l.bg};--cut:${l.bg};`:'')+(l.tx?`color:${l.tx};`:'')+(l.r?`border-radius:${l.r};`:'');
- return `<li class="stg"${liSty(l)}><a class="pl${l.feat?' feat':''} al-${l.al||S.btnAlign||'left'} ip-${l.ip||S.iconPos||'left'}${l.fx?' lfx-'+l.fx:''}${st?' dim':''}" style="${sty}" href="${esc(href(l))}" target="_blank" rel="noopener" data-open="links" data-lid="${l.id}">${l.thumb?`<img class="th" src="${l.thumb}" alt="">`:`<i class="pic">${iconOf(l)}</i>`}<span>${esc(l.label||d[0])}</span>${l.badge?`<em class="bdg" style="background:${l.bc||'#8a5bf6'}">${esc(l.badge)}</em>`:''}${st?`<em class="sch">${st}</em>`:''}</a></li>`+bAt(li+1)}).join('');
+ return `<li class="stg"${liSty(l)}><a class="pl${l.feat?' feat':''} al-${l.al||S.btnAlign||'left'} ip-${l.ip||S.iconPos||'left'}${l.fx?' lfx-'+l.fx:''}${st?' dim':''}" style="${sty}" href="${esc(href(l))}" target="_blank" rel="noopener" data-open="links" data-lid="${l.id}">${l.thumb?`<img class="th" src="${l.thumb}" alt="">`:(l.ip||S.iconPos)==='none'?'':`<i class="pic">${iconOf(l)}</i>`}<span>${esc(l.label||d[0])}</span>${l.badge?`<em class="bdg" style="background:${l.bc||'#8a5bf6'}">${esc(l.badge)}</em>`:''}${st?`<em class="sch">${st}</em>`:''}</a></li>`+bAt(li+1)}).join('');
  sc.innerHTML=`<div class="${photoClass} stg ps-header-photo" data-open="header"><img src="${esc(avatar)}" alt="" draggable="false"></div>
- ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" ${preview?'':`data-social-id="${x.id}"`} aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
+ ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${x.iconOff?"names":st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" ${preview?'':`data-social-id="${x.id}"`} aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'||x.iconOff?'':'<i class="ix-social">'+iconOf(x)+'</i>'}${(st!=='icons'||x.iconOff)&&(nm||x.iconOff)?`<span>${nm||"Link"}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
  ${preview?'':'<div class="addrow stg"><button class="addpill" data-open="links">+ Add link</button></div>'}
  ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:axItems().length?'':'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
  const blockMap=new Map((S.blocks||[]).map(b=>[String(b.id),b]));
@@ -1407,7 +1426,7 @@ const SHEETS={
   <div class="lbl">Thumbnail</div><div class="row"><button class="btnp" data-act="lthumb">${l.thumb?'Change image':'Upload image'}</button>${l.thumb?'<button class="btng" data-act="lthumbrm">Remove</button>':''}</div>
   ${sld('Button width',`data-ls="${l.id}:w"`,l.w||100,30,100,'%')}${(l.w&&l.w<100)?`<div class="lbl">Button position</div>${SEG([['left','Left'],['center','Center'],['right','Right']],l.ja||'center','lja')}`:''}
   <div class="lbl">Text align</div>${SEG([['','Default'],['left','Left'],['center','Center'],['right','Right']],l.al,'lal')}
-  <div class="lbl">Icon position</div>${SEG([['','Default'],['left','Left'],['right','Right'],['none','Hidden']],l.ip,'lip')}`;
+  <div class="lbl">Icon position</div>${SEG([['','Default'],['left','Left'],['top','Top'],['right','Right'],['none','Hidden']],l.ip,'lip')}`;
    else panel=`
   <div class="lbl">Show from</div><input class="field" type="datetime-local" data-f="from" value="${esc(l.from||'')}" aria-label="Show from">
   <div class="lbl">Hide after</div><input class="field" type="datetime-local" data-f="to" value="${esc(l.to||'')}" aria-label="Hide after">
@@ -1432,6 +1451,7 @@ const SHEETS={
  history:()=>['History',`<div class="row"><input class="field" type="text" id="vname" placeholder="Version name" maxlength="30" style="flex:1"><button class="btnp" data-act="vsave">Save version</button></div><p class="sub" style="margin-top:12px">Undo steps back through your last 100 changes. Saved versions stay on this device.</p>${versions.length?versions.map((v,k)=>`<div class="vr"><div><b>${esc(v.name)}</b><small>${new Date(v.t).toLocaleString()}</small></div><button class="btng" data-act="vrestore" data-v="${k}">Restore</button><button class="sm" data-act="vdel" data-v="${k}" aria-label="Delete version">✕</button></div>`).join(''):'<p class="sub">No saved versions yet. Every Save adds one.</p>'}`]
 };
 function openSheet(k,keep){
+ if(iconEditor.active())iconEditor.close();
  if(k!=='canvas'||tab!==k)resetTaps();
  if(!keep)panel=null;
  if(!keep||k!=='blocks')openB=null;
@@ -1458,6 +1478,7 @@ $('sb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)
 axBind();
 const DESK=()=>window.matchMedia('(min-width:820px)').matches;
 function closeSheet(keepSelection=false){
+ if(iconEditor.active())iconEditor.close();
  resetTaps();
  // Save and preview clear the selection. Dismissing the tools keeps the
  // current handle, including a selected row from Links or Blocks.
@@ -1474,6 +1495,16 @@ const refresh=()=>{save();renderPage();if(tab){
  }
 }};
 const light=()=>{save();renderPage()};
+const iconEditor=createIconEditor({
+ state:()=>S,escape:esc,draw:iconOf,library:openIcons,toast,
+ products:()=>profileShop?.products,stickers:()=>[...skMap.values()],
+ dismissLibrary(){icT=null;$('icpk').hidden=true},
+ node(x,soc){return $('scroll').querySelector(soc?'[data-social-id="'+x.id+'"] .ix-social':'[data-lid="'+x.id+'"] .pic')},
+ checkpoint(){clearTimeout(ht);pushHist()},
+ update(){clearTimeout(ht);pushHist();renderPage()},
+ back(){openSheet(tab,true)},
+ read:readOriginalImage,busy:n=>pendingMediaReads+=n
+});
 
 // Read the original bytes; no canvas re-encoding, resize, or quality reduction.
 let pendingMediaReads=0;
@@ -1555,7 +1586,10 @@ $('f7').onchange=e=>{
  });
 };
 $('sb').addEventListener('change',e=>{const t=e.target;if(t.dataset.bat){const b=(S.blocks||[]).find(x=>x.id==t.dataset.bat);if(b){b.at=+t.value;refresh()}}else if(t.dataset.ls){refresh()}else if(t.dataset.ef){const a=t.dataset.ef.split(':');S.el=S.el||{};S.el[a[0]]=S.el[a[0]]||{};if(t.value==='')delete S.el[a[0]][a[1]];else S.el[a[0]][a[1]]=+t.value;refresh()}});
-$('f6').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{const it=icItem();if(it){it.icon=d;it.ie='';save();renderPage();icRender()}e.target.value=''})};
+$('f6').onchange=e=>{
+ const f=e.target.files[0],destination=icItem();e.target.value='';
+ if(f&&destination)readOriginalImage(f,d=>{if(icItem()===destination)icSet(it=>{it.icon=d;it.ie=''})});
+};
 $('icpk').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.ict){icTab=t.dataset.ict;icRender();$('icbody').scrollTop=0;return}
  if(t.hasAttribute('data-ic-mode')){icMode=t.dataset.icMode;icPack='';icRender();$('icbody').scrollTop=0;return}
@@ -1639,8 +1673,8 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='copylink'){openV();return}
  else if(a==='sadd'){const id=Date.now();S.socials=S.socials||[];S.socials.push({id:id,key:'custom',name:'',url:'',icon:'',ik:'link'});openSocial=id;panel=null}
  else if(a==='ladd')return addLink();
- else if(a==='lico'){const i=fi(b);if(i<0)return;openIcons('link',S.links[i].id);return}
- else if(a==='sico'){const c=b.closest('[data-sid]');if(!c)return;openIcons('soc',+c.dataset.sid);return}
+ else if(a==='lico'){const i=fi(b);if(i<0)return;iconEditor.open('link',S.links[i].id);return}
+ else if(a==='sico'){const c=b.closest('[data-sid]');if(!c)return;iconEditor.open('soc',+c.dataset.sid);return}
  else if(a==='spick'||a==='scustom'){const key=a==='scustom'?'custom':v,nm=a==='scustom'?'Link':(CAT.find(c=>c[0]===key)||[0,key])[1];S.socials=S.socials||[];S.socials.push({id:Date.now(),key:key,name:nm,url:'',icon:''});socPick=false}
  else if(a==='sdel'||a==='sicon'||a==='siconrm'){const c=b.closest('[data-sid]'),it=c&&(S.socials||[]).find(x=>x.id==c.dataset.sid);if(!it)return;if(a==='sdel')S.socials=S.socials.filter(x=>x!==it);else if(a==='siconrm')it.icon='';else{pendingSoc=it.id;return $('f6').click()}}
  else if(a==='eopen')openE=openE===v?null:v;
@@ -1793,7 +1827,7 @@ $('cphex').addEventListener('input',e=>{let v=e.target.value.trim();if(v[0]!=='#
 $('cpc').onclick=()=>{applyColor(pk.k,pk.orig);closePick()};
 $('cps').onclick=closePick;
 $('cpk').addEventListener('click',e=>{if(e.target===$('cpk'))closePick()});
-function restore(j){resetTaps();S=JSON.parse(j);axSelected=null;selectedRow=null;selC=null;if(skSelected&&!skCurrent()){skSelected=null;skMode='all'}playIn=false;renderPage();if(tab)openSheet(tab,true);btns()}
+function restore(j){const art=iconEditor.resume();resetTaps();S=JSON.parse(j);axSelected=null;selectedRow=null;selC=null;if(skSelected&&!skCurrent()){skSelected=null;skMode='all'}playIn=false;renderPage();if(tab)openSheet(tab,true);if(art&&(art.type==='soc'?S.socials:S.links)?.some(r=>r.id===art.id))iconEditor.open(art.type,art.id,art.tab);btns()}
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
 $('cancel').onclick=()=>{if(pendingMediaReads){toast('Finish loading your selected files first.');return}clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
@@ -1841,7 +1875,7 @@ function publicationSnapshot(){
    el.removeAttribute('data-open');el.removeAttribute('tabindex');el.removeAttribute('contenteditable');
   });
   scroll.querySelectorAll('a[href]').forEach(el=>{
-   const label=el.closest('.ps-checkout')?.parentElement.querySelector('h3')?.textContent||el.querySelector('span')?.textContent||el.getAttribute('aria-label')||el.textContent;
+   const label=el.closest('.ps-checkout')?.parentElement.querySelector('h3')?.textContent||el.getAttribute('aria-label')||el.querySelector(':scope > span')?.textContent||el.textContent;
    if(label?.trim())el.setAttribute('data-analytics-label',label.trim().slice(0,160));
   });
   page.append(scroll);

@@ -100,7 +100,7 @@ function applyD(rec,old,force){
   d.links=normalizeIds(list(d.links),'_psId',list(e.links).map(x=>({_psId:x.id})));
   const prev=new Map(list(e.links).map(x=>[x.id,x]));
   e.links=d.links.map(x=>{const p=prev.get(x._psId)||{};const icon=x.icon||'link';const oldRow=list(old.links).find(y=>y._psId===x._psId);const changedIcon=!oldRow||oldRow.icon!==icon;const type=icon==='twitter'?'x':icon==='link'?'custom':icon;
-   return {...p,id:x._psId,label:x.title||'',url:x.url||'',hide:x.on===false,type:changedIcon?type:(p.type||type),...(changedIcon?{icon:'',ie:'',ik:icon==='link'?'link':''}:{})};
+   return {...p,id:x._psId,label:x.title||'',url:x.url||'',hide:x.on===false,type:changedIcon?type:(p.type||type),...(changedIcon?{icon:'',ie:'',iconSticker:'',iconAuto:false,psBrand:'',ik:icon==='link'?'link':''}:{})};
   });
  }
  if(changed('socials')){

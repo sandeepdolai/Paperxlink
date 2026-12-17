@@ -76,3 +76,17 @@ test('Alexandrite object artwork survives a fresh session without creating Media
  const reader=env.createPaperStishDraftAssets(async()=>new Response(Buffer.from('89504e470d0a1a0a','hex')));
  assert.deepEqual(await reader.unpack(packed),draft);
 });
+
+test('icon background and saved artwork reuse the original private upload across sessions',async()=>{
+ const input={editor:{links:[{icon:png,iconBackground:png,iconStyle:{rotation:90}}],socials:[{iconBackground:png}],savedIcons:[{icon:png,iconBackground:png}]}};
+ let uploads=0;
+ const store=env.createPaperStishDraftAssets(async (name,opts)=>{
+  if(opts)uploads++;
+  return new Response(opts?.body||Buffer.from('89504e470d0a1a0a','hex'));
+ });
+ const packed=await store.pack(input);
+ assert.equal(uploads,1);
+ assert.doesNotMatch(JSON.stringify(packed),/data:image/);
+ store.clearCache();
+ assert.deepEqual(await store.unpack(packed),input);
+});

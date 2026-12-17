@@ -103,7 +103,11 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
       await field(row, 'thumb');
       await field(row, 'icon');
     }
-    for (const row of editor?.socials || []) await field(row, 'icon');
+    for (const row of editor?.links || []) await field(row, 'iconBackground');
+    for (const row of [...(editor?.socials || []), ...(editor?.savedIcons || [])]) {
+      await field(row, 'icon');
+      await field(row, 'iconBackground');
+    }
     for (const row of editor?.blocks || []) {
       await field(row, 'img');
       if (row?.kind === 'music') await field(row, 'diskArt');

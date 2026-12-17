@@ -1,3 +1,4 @@
+import {websiteIcon} from './link-icon.js';
 import {beginVisit,signClick,clickResponse,analyticsRPC} from './public-analytics.js';
 import '../assets/js/project-store.js';
 // Public pages are separate from the signed-in application. The response is
@@ -155,6 +156,7 @@ export default {async scheduled(event,env,ctx){
  ctx.waitUntil(configFor(request,env).then(cfg=>analyticsRPC(cfg,env.PS_ANALYTICS_SECRET,'prune_analytics',{})).catch(()=>console.warn('Analytics retention cleanup failed')));
 },async fetch(request,env,ctx){
  const url=new URL(request.url),slug=profileSlug(url.pathname);
+ if(url.pathname==='/api/link-icon')return websiteIcon(request);
  if(url.pathname.startsWith('/api/public-click/')){
   if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});
   try{return await clickResponse(request,await configFor(request,env),env.PS_ANALYTICS_SECRET,url.pathname.slice('/api/public-click/'.length),ctx)}catch{return new Response('Link temporarily unavailable',{status:503})}

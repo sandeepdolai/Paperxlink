@@ -1230,6 +1230,96 @@ def check_objects(page, base, out):
     return True
 
 
+def check_icon_studio(page,base,out,width):
+    import base64
+    f=page.locator
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.links=[
+            {id:101,type:'custom',label:'My portfolio',url:'https://example.com',ik:'star'},
+            {id:102,type:'custom',label:'My shop',url:'https://example.org',ik:'gift'}
+        ];
+        p.state.socials=[{id:10,key:'custom',name:'News',url:'https://instagram.com/artist'}];
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1')
+    }""")
+    page.reload()
+    def action(name):
+        f('#ix [data-ix-action="'+name+'"]').click()
+    def tool(name):
+        f('#ix [data-tool="'+name+'"]').click()
+    def opt(name):
+        f('#ix [data-value="'+name+'"]').click()
+    def snap(name):
+        assert f('#ix-body').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        if width==390:
+            page.screenshot(path=str(out/f'icon-{name}.png'),animations='disabled',timeout=15000)
+    icon=f('#scroll [data-lid="101"] .ix-frame')
+    f('#scroll [data-lid="101"]').dblclick()
+    f('[data-act=lico]').click()
+    snap('sources')
+    action('stickers')
+    f('#ix [data-ix-action=pick]').first.click()
+    expect(icon.locator('.ix-art img')).to_have_attribute('src',re.compile('^data:image/svg'))
+    tool('Shape')
+    opt('circle')
+    expect(icon).to_have_css('border-radius','50%')
+    f('#undo').click()
+    expect(icon).to_have_css('border-radius','16%')
+    f('#redo').click()
+    expect(icon).to_have_css('border-radius','50%')
+    tool('Source')
+    png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+    with page.expect_file_chooser() as chooser:
+        action('upload')
+    chooser.value.set_files({'name':'photo.png','mimeType':'image/png','buffer':base64.b64decode(png)})
+    expect(f('#ix-zoom')).to_be_visible()
+    f('#ix-zoom').press('ArrowRight')
+    expect(icon.locator('.ix-art')).to_have_attribute('style',re.compile('scale.*1.01'))
+    f('[data-ix-reset=zoom]').click()
+    expect(f('#ix-zoom')).to_have_value('100')
+    tool('Background')
+    opt('image')
+    action('wall')
+    f('#ix [data-ix-action=pick]').first.click()
+    expect(icon.locator('img.ix-wall')).to_have_count(1)
+    tool('Color')
+    opt('gradient')
+    snap('color')
+    tool('Motion')
+    opt('pulse')
+    tool('Source')
+    action('save')
+    tool('Styles')
+    action('apply')
+    second=f('#scroll [data-lid="102"] .ix-frame')
+    expect(second.locator('.ix-art svg')).to_have_count(1)
+    expect(second).to_have_class(re.compile('ix-pulse'))
+    tool('Source')
+    action('remove')
+    expect(icon).to_have_count(0)
+    action('saved')
+    f('[data-ix-action=pick]').first.click()
+    expect(icon.locator('.ix-art img')).to_have_attribute('src','data:image/png;base64,'+png)
+    action('done')
+    f('#save').click()
+    expect(f('body')).not_to_have_class(re.compile('dirty'))
+    page.reload()
+    expect(icon).to_have_css('border-radius','50%')
+    expect(icon.locator('img.ix-wall')).to_have_count(1)
+    f('[data-social-id="10"]').dblclick()
+    f('[data-panel-section=Icon]').click()
+    f('[data-act=sico]').click()
+    action('saved')
+    f('[data-ix-action=pick]').first.click()
+    expect(f('[data-social-id="10"] .ix-frame')).to_have_count(1)
+    action('done')
+    f('.pvb:visible').click()
+    expect(icon).to_have_count(1)
+    expect(f('#ix')).to_be_hidden()
+    return True
+
 def check_canvas_taps(page,base,browser_name):
     f=page.locator
     page.goto(base+'/profile-editor.html')
@@ -1483,6 +1573,7 @@ def check_editor(page, label, check, results, base):
         page.locator('#tb [data-tab="links"]').click(timeout=5000)
         page.locator('[data-act="ladd"]').click(timeout=5000)
         page.locator('#sb [data-act=lico]').click()
+        page.locator('[data-ix-action=library]').click()
         picker=page.locator('#icpk > .cpbox')
         expect(picker).to_be_visible()
         expect(picker).to_have_css('background-color','rgb(255, 255, 255)')
@@ -1513,6 +1604,7 @@ def check_editor(page, label, check, results, base):
         picker.locator('[data-ict="upload"]').click()
         expect(picker.locator('[data-icu]')).to_be_visible()
         page.locator('#icx').click(timeout=5000)
+        page.locator('[data-ix-action=done]').click()
         page.locator('#sb [data-f="url"]').first.fill(base+'/auth.html')
         page.locator('#save').click(timeout=5000)
         page.locator('#tb [data-tab="links"]').click(timeout=5000)
@@ -1681,6 +1773,7 @@ def run(browser_name, base, out):
             focused=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             focused.set_default_timeout(6500)
             check(f'Focused panels {width}',lambda:check_panels(focused.new_page(),base,out,width))
+            check(f'Icon and photo editor {width}',lambda:check_icon_studio(focused.new_page(),base,out,width))
             focused.close()
         shared_page=ctx.new_page()
         check('Classic shared items, save, reload, preview and publish snapshot',lambda:check_shared_modes(shared_page,base,out))

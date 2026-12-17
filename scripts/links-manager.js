@@ -46,12 +46,14 @@ const byId=id=>rows.find(x=>x.id===id);
 const find=s=>app?.querySelector(s);
 const viewRows=()=>rows.map(x=>editing?.id===x.id?editing:x);
 /* editor library */
-const hasIcon=x=>!!(x.icon||x.ie||x.ik||x.psBrand);
-const glyph=x=>{
+const hasIcon=x=>!!(x.icon||x.ie||x.ik||x.psBrand||x.iconSticker||x.iconAuto||x.iconStyle);
+const glyph=x=>PaperStishIcon.draw(x,rawGlyph(x));
+const rawGlyph=x=>{
+ if(skMap.has(x.iconSticker))return '<img alt="" src="'+skMap.get(x.iconSticker).src+'">';
  if(cover(x.icon))return '<img alt="" src="'+x.icon+'">';
  if(x.ie)return '<span class="lm-emoji">'+esc(x.ie)+'</span>';
  if(Object.hasOwn(IC,x.ik))return svgI(IC[x.ik]);
- const brand=x.psBrand||x.type;
+ const brand=(x.iconAuto&&PaperStishIcon.brand(x.url))||x.psBrand||x.type;
  return Object.hasOwn(P,brand)?P[brand][1]:svgI(IC.link);
 };
 const art=x=>'<span class="lm-art" aria-hidden="true">'+(cover(x.thumb)?'<img alt="" src="'+x.thumb+'">':glyph(x))+'</span>';

@@ -57,17 +57,22 @@ async function info(source){
 
 // Shared across the small preview, visual editor and scriptless publication.
 export function styleLink(a,x){
+ if(x.iconStyle&&a.querySelector('.pic')){
+  a.classList.add('ix-styled');
+  if(x.ip==='right')a.classList.add('ip-right');
+  if(x.ip==='top')a.classList.add('ip-top');
+ }
  const photo=a.querySelector('img.th,img.ps-cover'),icon=a.querySelector('.pic');
  const title=a.querySelector(':scope > span:not(.end)');
  if(photo&&icon&&title){
   title.prepend(icon);
   Object.assign(title.style,{display:'flex',alignItems:'center',gap:'8px',justifyContent:'center'});
   const glyph=icon.querySelector('svg,img');
-  if(glyph)Object.assign(glyph.style,{width:'22px',height:'22px'});
+  if(glyph&&!x.iconStyle)Object.assign(glyph.style,{width:'22px',height:'22px'});
  }
  if(x.psLayout==='compact'){
   Object.assign(a.style,{display:'flex',flexDirection:'row',height:'auto',minHeight:'46px',gap:'10px',padding:'8px 16px',fontSize:'15px',justifyContent:'flex-start',aspectRatio:'auto'});
-  for(const el of a.querySelectorAll('.pic svg,img'))Object.assign(el.style,{width:'27px',height:'27px',borderRadius:'6px',objectFit:'cover'});
+  for(const el of a.querySelectorAll(x.iconStyle?'img.th,img.ps-cover':'.pic svg,img'))Object.assign(el.style,{width:'27px',height:'27px',borderRadius:'6px',objectFit:'cover'});
  }
  if(x.psLayout==='cover'){
   Object.assign(a.style,{display:'flex',flexDirection:'row',alignItems:'flex-end',justifyContent:'flex-start',height:'auto',minHeight:'175px',position:'relative',isolation:'isolate',overflow:'hidden',borderRadius:x.r||'20px',padding:'18px',color:'#fff',gap:'10px',background:'#3b4051',aspectRatio:'auto'});
@@ -230,7 +235,7 @@ export function integrateEditor(js){
  sc.querySelectorAll('a.pl[data-lid]').forEach(a=>{
   const x=psRows.get(a.dataset.lid);
   if(!x)return;
-  if(x.thumb&&(x.ie||x.icon||x.ik||x.psBrand)&&x.ip!=='none'){
+  if(x.thumb&&(x.ie||x.icon||x.ik||x.psBrand||x.iconAuto||x.iconSticker||x.iconStyle)&&(x.ip||S.iconPos)!=='none'){
    const icon=document.createElement('i');icon.className='pic';icon.innerHTML=iconOf(x);a.prepend(icon);
   }
   (${styleLink.toString()})(a,x);
