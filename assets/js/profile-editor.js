@@ -332,7 +332,7 @@ function axShelf(item){
  const selected=axBookIndex(item),books=axBooks(item);
  const face=(src,content)=>axImageSource(src)?`<img src="${src}" alt="" draggable="false">`:content;
  return `<div class="ax-shelf ax-shelf-3d">${item.title?`<div class="ax-shelf-name">${esc(item.title)}</div>`:''}
- <div class="ax-volumes" role="radiogroup" aria-label="${esc(item.title||'Bookshelf')}">${PaperStishProject.shelfMarkup(item.id.slice(3),books.map(b=>b.depth),books.map((book,i)=>{
+ <div class="ax-volumes" role="radiogroup" aria-label="${esc(item.title||'Bookshelf')}">${PaperStishProject.shelfMarkup(books.map(b=>b.depth),books.map((book,i)=>{
   const title=esc(book.title||'Book '+(i+1)),color=axColor(book.color,'#9b372d');
   const depth=Math.min(15,Math.max(6,Number(book.depth)||8));
   const ink=(parseInt(color.slice(1,3),16)*299+parseInt(color.slice(3,5),16)*587+parseInt(color.slice(5),16)*114)>142000?'#181816':'#f4f4f0';
@@ -352,16 +352,12 @@ function axSelectBook(item,index){
  if(index!==item.activeBook){item.activeBook=index;axTurnSound();save()}
  const el=axTargets().find(row=>row.dataset.axId===item.id);
  const input=el?.querySelectorAll('.ax-book-choice')[index];
- if(input){input.checked=true;axShowBook(input)}
+ if(input)input.checked=true;
  const scroll=$('sb').scrollTop;
  openSheet('layout',true);$('sb').scrollTop=scroll;
 }
 function axSlotIndex(slot){
  return Array.from(slot.closest('.ax-volumes').querySelectorAll('.ax-book')).indexOf(slot);
-}
-function axShowBook(pick){
- const page=pick.closest('.ax-shelf-page');
- if(page)page.parentElement.scrollTo({left:page.offsetLeft,behavior:'instant'});
 }
 function axBookAction(item,action){
  const books=item.books,i=axBookIndex(item),book=books[i];
@@ -441,10 +437,7 @@ function axRender(){
   else if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
   sc.append(el);axApply(el,item,true);
-  if(item.kind==='bookshelf'){
-   const pick=el.querySelector('.ax-book-choice:checked');
-   if(pick)axShowBook(pick);
-  }
+
  }
  const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');
  const a=S.alexandrite,b=axExtent(axItems(),a.height,'base'),w=axExtent(axItems(),a.wideHeight??a.height,'wide');sc.style.setProperty('--ax-base-height',b/100);sc.style.setProperty('--ax-wide-height',w/100);sc.append(extent);axMark();
@@ -656,7 +649,6 @@ function axBind(){
  sc.addEventListener('pointerdown',e=>{
   if(!axEdit()||e.button!==0||!e.isPrimary)return;
   const el=e.target.closest('[data-ax-id]');if(!el)return;
-  if(e.target.closest('.ax-shelf-step'))return;
   const slot=e.target.closest('.ax-shelf-3d .ax-book');
   const id=el.dataset.axId;if(!axValidId(id))return;const resizing=!!e.target.closest('[data-ax-resize]');
   e.preventDefault();e.stopImmediatePropagation();axSelected=id;axMark();syncDelete();
@@ -684,21 +676,11 @@ function axBind(){
  },true);
  sc.addEventListener('change',e=>{
   if(!e.target.matches('.ax-book-choice'))return;
-  if(preview){axTurnSound();axShowBook(e.target);return}
+  if(preview){axTurnSound();return}
   const item=axItem(e.target.closest('[data-ax-id]')?.dataset.axId);
   if(axEdit()&&item?.kind==='bookshelf')axSelectBook(item,axSlotIndex(e.target.parentElement));
  });
  sc.addEventListener('click',e=>{
-  const step=e.target.closest('.ax-shelf-step');
-  if(step){
-   e.preventDefault();e.stopImmediatePropagation();
-   const page=step.closest('.ax-shelf-page'),next=$(step.hash.slice(1));
-   if(next&&next.parentElement===page.parentElement){
-    page.parentElement.scrollTo({left:next.offsetLeft});
-    if(e.detail===0)next.querySelector('.ax-book-choice')?.focus({preventScroll:true});
-   }
-   return;
-  }
   const el=e.target.closest('.ps-ax-element');
   if(!preview&&el&&axItem(el.dataset.axId)&&!axEdit()){
    e.preventDefault();e.stopImmediatePropagation();axSelected=el.dataset.axId;openSheet('layout');
@@ -1369,7 +1351,7 @@ function publicationSnapshot(){
   scroll.querySelectorAll('[data-open], [tabindex], [contenteditable]').forEach(el=>{
    el.removeAttribute('data-open');el.removeAttribute('tabindex');el.removeAttribute('contenteditable');
   });
-  scroll.querySelectorAll('a[href]:not(.ax-shelf-step)').forEach(el=>{
+  scroll.querySelectorAll('a[href]').forEach(el=>{
    const label=el.closest('.ps-checkout')?.parentElement.querySelector('h3')?.textContent||el.querySelector('span')?.textContent||el.getAttribute('aria-label')||el.textContent;
    if(label?.trim())el.setAttribute('data-analytics-label',label.trim().slice(0,160));
   });

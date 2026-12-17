@@ -908,41 +908,13 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-shelf-3d .cov-howto .h-copy{font-size: 1.741cqw; line-height: 1.38; font-weight: 500; color: rgba(17, 17, 17, 0.86);}
 .ax-shelf-3d .cov-howto .h-author{font-size: 1.99cqw; font-weight: 700; margin-top: 0.498cqw;}
 
-/* Paged shelves keep a fixed viewport while a cover turns. */
-.ax-shelf .ax-volumes:has(>.ax-shelf-page){
- padding:0;gap:0;justify-content:flex-start;align-items:stretch;
- scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
- overflow-x:auto;overflow-y:hidden;scrollbar-width:none;direction:ltr;
+/* Size every face from one inner container. The heading stays full size. */
+.ax-shelf .ax-volumes:has(>.ax-fit){
+ justify-content:center;overflow:visible;padding:0;gap:0;
 }
-.ax-shelf-page{
- flex:0 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);
- scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-block-start:25vh;
- overflow:clip;align-content:start;
+.ax-fit{container-type:inline-size;flex:none;min-width:0}
+.ax-fit>.ax-book-row{
+ display:flex;align-items:flex-end;justify-content:center;padding:5cqw 0 8cqw;
 }
-.ax-shelf-page:has(.ax-book-choice:checked){scroll-initial-target:nearest}
-.ax-shelf-page .ax-book-row{
- display:flex;gap:2.3cqw;align-items:flex-end;justify-content:center;
- padding:5cqw 3cqw 4cqw;min-width:0;
-}
-.ax-book-row>.ax-book:is(:first-child,:last-child){margin-inline:0}
-.ax-shelf-nav{
- display:flex;align-items:center;justify-self:center;align-self:end;
- border-radius:999px;background:#19191de6;color:#fff;
- font:500 clamp(11px,3.6cqw,16px)/1 var(--ps-font-ui);
- font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px #ffffff26;
- white-space:nowrap;max-width:100%;min-width:0;user-select:none;
-}
-.ax-shelf-nav :is(.ax-shelf-step,.ax-shelf-end){
- display:grid;place-items:center;width:clamp(24px,14cqw,52px);
- height:clamp(30px,11cqw,44px);color:inherit;
- font:400 clamp(21px,7cqw,30px)/1 var(--ps-font-ui);
- text-decoration:none;border-radius:999px;touch-action:manipulation;
-}
-.ax-shelf-end{opacity:.28}
-.ax-shelf-step:is(:hover,:focus-visible){background:#ffffff20}
-.ax-shelf-step:focus-visible{outline:2px solid #92bcff;outline-offset:-3px}
-#scroll.ps-ax-editing .ax-shelf-nav .ax-shelf-step{pointer-events:auto;cursor:pointer}
-@media (prefers-reduced-motion:no-preference){
- .ax-shelf .ax-volumes:has(>.ax-shelf-page){scroll-behavior:smooth}
-}
-
+.ax-fit .ax-book:is(:first-child,:last-child){margin-inline:0}
+.ax-fit .ax-book input.ax-book-choice{left:-.6cqw;width:calc(100% + 1.2cqw)}

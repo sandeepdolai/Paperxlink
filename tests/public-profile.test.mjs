@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker,{pageSavedShelves,profileSlug,outboundUrl,renderDocument} from '../workers/public-profile.js';
+import worker,{fitSavedShelves,profileSlug,outboundUrl,renderDocument} from '../workers/public-profile.js';
 test('public usernames never shadow authenticated routes or assets',()=>{
  for(const route of ['/home','/home/settings','/assets','/assets/images/logo.png','/login','/api','/index.html','/a','/a%2fb'])assert.equal(profileSlug(route),null,route);
  assert.equal(profileSlug('/Creator-Example/'),'creator-example');
@@ -34,16 +34,22 @@ test('subscription page takes priority only for its reserved path',async()=>{
  assert.equal(profileSlug('/subscription-team'),'subscription-team');
 });
 
-test('published flat shelves gain pages once, without a new publication or scripts',()=>{
+test('existing flat and paged shelves fit into one row, without a new publication or scripts',()=>{
  const uuid='12345678-1234-1234-1234-123456789012';
  const row=n=>'<div class="ax-volumes" role="radiogroup">'+Array.from({length:n},(_,i)=>
   '<label class="ax-book" style="--book-color:#fff;--depth:8cqw"><input class="ax-book-choice" type="radio" name="ps-shelf-'+uuid+'" aria-label="Book '+(i+1)+'"><span>Book '+(i+1)+'</span></label>').join('')+'</div>';
- const old=row(17)+'<p>After</p>'+row(3),out=pageSavedShelves(old);
- assert.equal(out.match(/class="ax-shelf-page"/g).length,3);
- assert.equal(out.match(/class="ax-book"/g).length,20);
+ const labels=row(12).match(/<label[^]*?<\/label>/g);
+ const page=i=>`<div class="ax-shelf-page" id="ps-shelf-${uuid}-${i}">
+   <div class="ax-book-row">${labels.slice(i*6,i*6+6).join('')}</div>
+   <div class="ax-shelf-nav"><a class="ax-shelf-step" href="#ps-shelf-${uuid}-1">Next</a></div>
+ </div>`;
+ const paged='<div class="ax-volumes" role="radiogroup">'+page(0)+page(1)+'</div>';
+ const old=row(17)+paged+'<p>After</p>'+row(3),out=fitSavedShelves(old);
+ assert.equal(out.match(/class="ax-fit"/g).length,2);
+ assert.equal(out.match(/class="ax-book"/g).length,32);
  assert.ok(out.endsWith('<p>After</p>'+row(3)));
- assert.match(out,/href="#ps-shelf-12345678-1234-1234-1234-123456789012-2"/);
- assert.doesNotMatch(out,/<script|onclick/);
- assert.equal(pageSavedShelves(out),out);
- assert.equal(pageSavedShelves('<div class="ax-volumes">Other</div>'),'<div class="ax-volumes">Other</div>');
+ assert.equal(fitSavedShelves(paged),fitSavedShelves(row(12)));
+ assert.doesNotMatch(out,/<script|onclick|ax-shelf-nav|ax-shelf-page|href=/);
+ assert.equal(fitSavedShelves(out),out);
+ assert.equal(fitSavedShelves('<div class="ax-volumes">Other</div>'),'<div class="ax-volumes">Other</div>');
 });

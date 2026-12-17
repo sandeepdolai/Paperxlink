@@ -215,25 +215,19 @@ test('vinyl renderer escapes titles, validates styles and excludes unsafe image 
  assert.match(html,/hv-square hv-label hv-normal/);
 });
 
-test('shelves reserve space for any open cover and keep every book in order',()=>{
+test('one stable row fits every spine and any open cover',()=>{
  const {api}=make();
- eq(api.shelfPages([]),[]);
- eq(api.shelfPages(Array(6).fill(8)),[[0,6]]);
- eq(api.shelfPages(Array(17).fill(8)),[[0,6],[6,12],[12,17]]);
+ eq(api.shelfFit(Array(6).fill(8)),{width:100,gap:2.3});
  for(let n=1;n<=150;n++){
   for(const pattern of [[6],[8],[15],[15,6,8,14,7,13,6],[7.5,9.2,10,12]]){
    const widths=Array.from({length:n},(_,i)=>pattern[i%pattern.length]);
-   const pages=api.shelfPages(widths);
-   let cursor=0;
-   for(const [a,b] of pages){
-    assert.equal(cursor,a);assert.ok(b>a);
-    for(let active=a;active<b;active++){
-     const used=widths.slice(a,b).reduce((w,d,i)=>w+(a+i===active?37.72+.28*d:d),2.3*(b-a-1));
-     assert.ok(used<=94.001,'cover overflow on page starting at '+a);
-    }
-    cursor=b;
+   const {width,gap}=api.shelfFit(widths);
+   assert.ok(width>0&&width<=100);
+   const closed=widths.reduce((a,b)=>a+b,0)+gap*(n-1);
+   for(const d of widths){
+    const open=Math.max(37.72+.28*d,38+.34*d);
+    assert.ok((closed-d+open)*width/100<=94.001);
    }
-   assert.equal(cursor,n);
   }
  }
 });
