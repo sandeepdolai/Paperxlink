@@ -215,7 +215,12 @@ def check_link_focus(page,base,out,width):
     f('#save').click()
     expect(f('#save')).to_be_hidden()
     page.reload()
-    f('#scroll [data-lid="72"]').dblclick()
+    link=f('#scroll [data-lid="72"]')
+    link.click()
+    expect(field).to_have_count(0)
+    expect(f('#deleteSelected')).to_have_accessible_name('Delete selected link')
+    page.wait_for_timeout(450)
+    link.dblclick()
     expect(field).to_have_value('Music')
     assert page.evaluate("""()=>{
         const links=PaperStishProject.open('editor').state.links;
@@ -673,7 +678,7 @@ def check_content_library(page, base, out):
         if f('#coachx').is_visible():
             f('#coachx').click()
         expect(f('#scroll .hv-rounded.hv-picture .hv-art')).to_be_visible()
-        f('#scroll .hv-toggle').click()
+        f('#scroll .hv-toggle').dblclick()
         page.locator('[data-panel-section=Shape]').click()
         f('#sb [data-f=sleeveShape][data-v=circle]').click()
         expect(f('#scroll .hv-circle')).to_be_visible()
@@ -709,7 +714,7 @@ def check_photo_layouts(page, base, out):
         page.locator('#coachx').click()
     photo=page.locator('#scroll > .ps-header-photo')
     image=photo.locator('img')
-    photo.click()
+    photo.dblclick()
     page.locator('[data-act="portrait"]').last.click()
     def choose(key):
         page.locator('[data-panel-section=Layout]').click()
@@ -1240,6 +1245,14 @@ def check_canvas_taps(page,base,browser_name):
         localStorage.setItem('pe-coach','1')
     }""")
     page.reload()
+    page.evaluate("""()=>{
+        window.trace=[]
+        for(const type of ['pointerdown','pointerup','click']){
+          document.addEventListener(type,e=>window.trace.push([type,e.pointerType,e.detail,e.target.tagName,e.clientX,e.clientY,Math.round(e.timeStamp)]),true)
+        }
+    }""")
+    def closed():
+        assert not f('#sheet').evaluate("el=>el.classList.contains('show')"),page.evaluate("window.trace.slice(-12)")
     def tap(el):
         if browser_name=='chromium':
             el.tap()
@@ -1248,18 +1261,18 @@ def check_canvas_taps(page,base,browser_name):
     def opened(selector,field):
         el=f('#scroll '+selector)
         tap(el)
-        expect(f('#sheet')).to_be_hidden()
+        closed()
         tap(el)
-        expect(f(field)).to_be_visible()
+        expect(f(field),str(page.evaluate('window.trace.slice(-8)'))).to_be_visible()
         f('#sx').click()
-        expect(f('#sheet')).to_be_hidden()
+        closed()
     sticker=f('#scroll .ps-sticker-edit')
     tap(sticker)
     expect(f('#deleteSelected')).to_have_accessible_name('Delete selected sticker')
-    expect(f('#sheet')).to_be_hidden()
+    closed()
     tap(f('#scroll .nm'))
     expect(f('#deleteSelected')).to_be_hidden()
-    expect(f('#sheet')).to_be_hidden()
+    closed()
     opened('.ps-sticker-edit','[data-sk-op=duplicate]')
     opened('[data-social-id="11"]','[data-panel-section=Account]')
     opened('[data-lid="101"]','[data-link-nav=back]')
@@ -1267,9 +1280,16 @@ def check_canvas_taps(page,base,browser_name):
     tap(name)
     page.wait_for_timeout(480)
     tap(name)
-    expect(f('#sheet')).to_be_hidden()
+    closed()
     f('#scroll [data-lid="101"]').press('Enter')
-    expect(f('[data-link-nav=back]')).to_be_visible()
+    expect(f('[data-link-nav=back]'),'Enter opens link tools').to_be_visible()
+    f('#sx').click()
+    f('.pvb:visible').click()
+    page.context.route('https://example.org/**',lambda route:route.fulfill(body='Test destination'))
+    with page.context.expect_page(timeout=6000) as popup:
+        tap(f('#scroll [data-lid="101"]'))
+    expect(popup.value.locator('body')).to_have_text('Test destination')
+    popup.value.close()
     return True
 
 

@@ -1168,5 +1168,6 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 
 
 /* Keep scrolling and pinch zoom available without browser double-tap zoom. */
-body:not(.preview) #scroll{touch-action:manipulation}
-body:not(.preview) #scroll :is([data-cid],.ps-ax-element,.ps-showcase){-webkit-user-select:none;user-select:none}
+body:not(.preview) #stage #scroll{touch-action:manipulation}
+body:not(.preview) #stage #scroll :is([data-cid],.ps-ax-element,.ps-showcase){-webkit-user-select:none;user-select:none}
+body:not(.preview) #stage #scroll .bhtml iframe{pointer-events:none}

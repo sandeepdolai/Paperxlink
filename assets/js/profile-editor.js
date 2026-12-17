@@ -618,13 +618,14 @@ function editCanvas({el,id}){
 function bindCanvasTaps(sc){
  document.addEventListener('pointerdown',e=>{
   press=null;
-  if(preview||cvOn||!sc.contains(e.target)||!e.isPrimary||e.button!==0){
+  if(preview||!sc.contains(e.target)||!e.isPrimary||e.button!==0){
    lastTap=null;
    if(canvasPick&&$('sheet').contains(e.target))pickCanvas(null);
    return;
   }
   const target=canvasTarget(e.target);
-  if(!target){lastTap=null;return}
+  if(target?.id!==lastTap?.id)lastTap=null;
+  if(!target)return;
   press={target,x:e.clientX,y:e.clientY,pointer:e.pointerId,skip:!!e.target.closest('[data-ax-resize]')};
  },true);
  const rejectDrag=e=>{
@@ -637,8 +638,8 @@ function bindCanvasTaps(sc){
  sc.addEventListener('pointerup',rejectDrag,true);
  sc.addEventListener('pointercancel',rejectDrag,true);
  sc.addEventListener('click',e=>{
-  if(preview||cvOn||!$('cpk').hidden||!$('icpk').hidden)return;
-  const start=e.detail===0?null:press;
+  if(preview||!$('cpk').hidden||!$('icpk').hidden)return;
+  const start=press;
   press=null;
   const target=start?.target||canvasTarget(e.target);
   if(!target){
@@ -654,7 +655,7 @@ function bindCanvasTaps(sc){
   const twice=lastTap?.id===id&&now-lastTap.time<=400&&
    Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<=28;
   // Keyboard and assistive activation have no pointer click count.
-  if(twice||(e.detail===0&&e.isTrusted))return editCanvas(target);
+  if(twice||(!start&&e.detail===0&&e.isTrusted&&!e.pointerType))return editCanvas(target);
   lastTap={id,time:now,x:e.clientX,y:e.clientY};
   pickCanvas(target);
  },true);
@@ -927,7 +928,7 @@ function skRender(){
  const el=document.createElement('img');el.className='ps-sticker';el.src=src;el.alt=skName(x);el.draggable=false;el.dataset.stickerId=x.id;
  el.style.left=skClamp(x.x,0,100,50)+'%';el.style.top=(skClamp(x.y,0,4000,25)/100*sc.clientWidth)+'px';el.style.width=skClamp(x.size,8,85,22)+'%';el.style.opacity=skClamp(x.opacity,0,100,100)/100;
  el.style.transform='translate(-50%,-50%) rotate('+skClamp(x.rotation,-180,180,0)+'deg) scaleX('+(x.flip?-1:1)+')';el.style.zIndex=String(2+i);if(!preview&&tab==='stickers'&&skSelected===x.id)el.classList.add('ps-sticker-selected');
- if(!preview&&!cvOn){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Select '+skName(x));el.classList.add('ps-sticker-edit');}
+ if(!preview){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Select '+skName(x));el.classList.add('ps-sticker-edit');}
  sc.append(el);
  });
 }
@@ -954,6 +955,7 @@ let shopCardOpen=false,shopView=null;
 const hasShopCard=()=>profileShop?.enabled!==false&&(profileShop?.products||[]).some(p=>!p.hidden);
 const shopCardState=()=>S.shopCard||(S.shopCard={});
 function renderPage(){
+ if(canvasPick&&canvasPick.el.isConnected)canvasPick=null;
  const pg=$('page'),sc=$('scroll'),y=sc.scrollTop;
  pg.style.background=wallFull(S.wall);
  pg.style.setProperty('--pt',S.pt);pg.style.setProperty('--btn',S.btn);pg.style.setProperty('--bt',S.bt);
@@ -1430,7 +1432,7 @@ const SHEETS={
  history:()=>['History',`<div class="row"><input class="field" type="text" id="vname" placeholder="Version name" maxlength="30" style="flex:1"><button class="btnp" data-act="vsave">Save version</button></div><p class="sub" style="margin-top:12px">Undo steps back through your last 100 changes. Saved versions stay on this device.</p>${versions.length?versions.map((v,k)=>`<div class="vr"><div><b>${esc(v.name)}</b><small>${new Date(v.t).toLocaleString()}</small></div><button class="btng" data-act="vrestore" data-v="${k}">Restore</button><button class="sm" data-act="vdel" data-v="${k}" aria-label="Delete version">✕</button></div>`).join(''):'<p class="sub">No saved versions yet. Every Save adds one.</p>'}`]
 };
 function openSheet(k,keep){
- resetTaps();
+ if(k!=='canvas'||tab!==k)resetTaps();
  if(!keep)panel=null;
  if(!keep||k!=='blocks')openB=null;
  if(!keep||k!=='socials')openSocial=null;
@@ -1505,11 +1507,11 @@ $('sb').addEventListener('click',e=>{
 });
 $('sb').addEventListener('input',e=>{const t=e.target;if(t.id==='skQuery'){skQuery=t.value;$('skResults').innerHTML=skGrid();return}if(t.dataset.skRange){const x=skCurrent();if(!x)return;x[t.dataset.skRange]=Number(t.value);t.parentNode.querySelector('output').textContent=t.value+ (t.dataset.skRange==='rotation'?'°':'%');save();skRender()}});
 $('scroll').addEventListener('pointerdown',e=>{
- const el=e.target.closest('.ps-sticker-edit');if(!el||preview||cvOn||e.button!==0||!e.isPrimary)return;e.preventDefault();e.stopImmediatePropagation();
+ const el=e.target.closest('.ps-sticker-edit');if(!el||preview||e.button!==0||!e.isPrimary)return;e.preventDefault();e.stopImmediatePropagation();
  const x=skList().find(a=>a.id===el.dataset.stickerId);if(!x)return;pickCanvas(canvasTarget(el));
  const sc=$('scroll'),w=sc.getBoundingClientRect().width||1,ox=x.x,oy=x.y,sx=e.clientX,sy=e.clientY;let moved=false;
  try{el.setPointerCapture(e.pointerId)}catch{}
- const move=ev=>{if(ev.pointerId!==e.pointerId||x.locked||tab!=='stickers'&&!axEdit())return;if(!moved&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)<3)return;moved=true;x.x=skClamp(ox+(ev.clientX-sx)*100/w,0,100,50);x.y=skClamp(oy+(ev.clientY-sy)*100/w,0,4000,25);el.style.left=x.x+'%';el.style.top=x.y/100*sc.clientWidth+'px'};
+ const move=ev=>{if(ev.pointerId!==e.pointerId||x.locked||tab!=='stickers'&&!axEdit()&&!cvOn)return;if(!moved&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)<3)return;moved=true;x.x=skClamp(ox+(ev.clientX-sx)*100/w,0,100,50);x.y=skClamp(oy+(ev.clientY-sy)*100/w,0,4000,25);el.style.left=x.x+'%';el.style.top=x.y/100*sc.clientWidth+'px'};
  const up=ev=>{
   if(ev.pointerId!==e.pointerId)return;
   el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
@@ -1521,7 +1523,12 @@ $('scroll').addEventListener('pointerdown',e=>{
  };
  el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 },true);
-$('scroll').addEventListener('keydown',e=>{const el=e.target.closest('.ps-sticker-edit');if(!el||!['Enter',' '].includes(e.key))return;e.preventDefault();skSelected=el.dataset.stickerId;skMode='edit';openSheet('stickers',true)});
+$('scroll').addEventListener('keydown',e=>{
+ if(preview||e.repeat||!['Enter',' '].includes(e.key)||e.target.matches('.ax-book-choice'))return;
+ const target=canvasTarget(e.target);
+ if(!target)return;
+ e.preventDefault();editCanvas(target);
+});
 window.addEventListener('resize',()=>skRender());
 
 $('f1').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{S.image=d;refresh();e.target.value=''})};
@@ -1534,7 +1541,7 @@ $('scroll').addEventListener('pointerdown',e=>{if(!(cvOn))return;const el=e.targ
  const id=selC,k=$('page').getBoundingClientRect().width/$('page').offsetWidth||1,sx=e.clientX,sy=e.clientY,t0={x:((S.tr&&S.tr[id])||{}).x||0,y:((S.tr&&S.tr[id])||{}).y||0};let moved=false;
  try{el.setPointerCapture(e.pointerId)}catch(er){}
  const mv=ev=>{if(!moved&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)<4)return;moved=true;S.tr=S.tr||{};const t=S.tr[id]=S.tr[id]||{x:0,y:0,s:100,r:0};t.x=Math.round((t0.x||0)+(ev.clientX-sx)/k);t.y=Math.round((t0.y||0)+(ev.clientY-sy)/k);if(S.canvas&&S.canvas.snap){t.x=Math.round(t.x/8)*8;t.y=Math.round(t.y/8)*8}el.style.translate=t.x+'px '+t.y+'px'};
- const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);if(moved)save();if(tab==='canvas')openSheet('canvas')};
+ const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);if(moved){if(press)press.skip=true;lastTap=null;save()}if(tab==='canvas')openSheet('canvas')};
  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);if(tab==='canvas')openSheet('canvas')});
 $('f7').onchange=e=>{
  const file=e.target.files[0],dest=pendingBlk;
