@@ -1036,6 +1036,86 @@ def check_objects(page, base, out):
     return True
 
 
+def check_closed_alexandrite(page,base,browser_name):
+    f=page.locator
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.links=[{id:101,type:'custom',label:'My link',url:'https://example.org',hide:true}];
+        p.state.alexandrite={version:1,enabled:false,positions:{},height:100,items:[
+          {kind:'shape',label:'Shape',id:'ax:'+crypto.randomUUID(),x:12,y:22,w:24,h:15,z:12,fill:'#2762ee'}
+        ]};
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    cdp=page.context.new_cdp_session(page) if browser_name=='chromium' else None
+    def drag(el,dx,dy):
+        rect=el.bounding_box()
+        x,y=rect['x']+rect['width']/2,rect['y']+rect['height']/2
+        if cdp:
+            def touch(kind,points):
+                cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
+            touch('touchStart',[{'x':x,'y':y}])
+            for step in range(1,7):
+                touch('touchMove',[{'x':x+dx*step/6,'y':y+dy*step/6}])
+            touch('touchEnd',[])
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+            page.mouse.move(x+dx,y+dy,steps=6)
+            page.mouse.up()
+        expect(f('#sheet')).to_be_hidden()
+    def close_tools():
+        f('#sx').click()
+        expect(f('#sheet')).to_be_hidden()
+        page.wait_for_function("()=>Math.abs(document.querySelector('#scroll').getBoundingClientRect().width-document.querySelector('#scroll').clientWidth)<1")
+    gem=f('#axShortcut')
+    shape=f('#scroll .ps-ax-shape')
+    gem.click()
+    f('[data-ax-select^="ax:"]').first.click()
+    close_tools()
+    handle=shape.locator('.ps-ax-handle')
+    expect(handle).to_be_visible()
+    expect(gem).to_have_attribute('aria-expanded','false')
+    before=shape.bounding_box()
+    drag(shape,42,36)
+    after=shape.bounding_box()
+    assert after['x']>before['x']+30 and after['y']>before['y']+25,(before,after)
+    expect(handle).to_be_visible()
+    drag(handle,31,18)
+    assert shape.bounding_box()['width']>before['width']+20
+    f('#tb [data-tab="links"]').click()
+    expect(f('#scroll.ps-ax-editing')).to_have_count(0)
+    close_tools()
+    link=f('#scroll [data-ax-id="link:101"]')
+    top=link.bounding_box()['y']
+    drag(link,0,32)
+    assert link.bounding_box()['y']>top+22
+    expect(f('#deleteSelected')).to_have_accessible_name('Delete selected link')
+    f('#undo').click()
+    assert abs(link.bounding_box()['y']-top)<2
+    f('#redo').click()
+    assert link.bounding_box()['y']>top+22
+    f('.pvb:visible').click()
+    expect(f('#scroll.ps-ax-editing,#scroll .ps-ax-handle')).to_have_count(0)
+    f('#pvback').click()
+    expect(f('#scroll.ps-ax-editing')).to_have_count(1)
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    assert page.evaluate("""()=>{
+        const a=PaperStishProject.open('editor').state.alexandrite;
+        return a.enabled && a.items[0].x>12 && a.items[0].w>24 && a.positions['link:101'].y>0;
+    }""")
+    gem.click()
+    f('[data-ax-mode="classic"]').click()
+    close_tools()
+    expect(f('#scroll.ps-ax-editing,#scroll .ps-ax-handle')).to_have_count(0)
+    return True
+
+
+
 def check_alexandrite(page, base, out):
     page.goto(base+'/profile-editor.html',wait_until='domcontentloaded')
     coach=page.locator('#coachx')
@@ -1321,6 +1401,10 @@ def run(browser_name, base, out):
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='no-preference')
         ctx.set_default_timeout(8000)
+        mobile=browser.new_context(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+        mobile.set_default_timeout(7000)
+        check('Alexandrite drag and resize with Layout and Links dismissed',lambda:check_closed_alexandrite(mobile.new_page(),base,browser_name))
+        mobile.close()
         shared_page=ctx.new_page()
         check('Classic shared items, save, reload, preview and publish snapshot',lambda:check_shared_modes(shared_page,base,out))
         shared_page.close()
