@@ -690,6 +690,75 @@ def check_delete_selection(page,base,out):
     return True
 
 
+def check_shelf_pages(page,base,out):
+    page.goto(base+'/profile-editor.html')
+    f=page.locator
+    width=page.viewport_size['width']
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.alexandrite={version:1,enabled:true,positions:{},height:100,items:[{
+          kind:'bookshelf',id:'ax:'+crypto.randomUUID(),x:8,y:94,w:84,h:3,z:10,
+          title:'Favorite Books',label:'Bookshelf',activeBook:16,
+          books:Array.from({length:17},(_,i)=>({title:'Book '+(i+1),depth:8,color:'#953931'}))
+        }]};
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    row=f('#scroll .ax-volumes')
+    pages=row.locator('.ax-shelf-page')
+    books=row.locator('.ax-book-choice')
+    expect(pages).to_have_count(3)
+    expect(books).to_have_count(17)
+    def visible_group(i):
+        page.wait_for_function("""i=>{
+            const row=document.querySelector('#scroll .ax-volumes');
+            const target=row.querySelectorAll('.ax-shelf-page')[i];
+            return Math.abs(target.getBoundingClientRect().left-row.getBoundingClientRect().left)<1.2;
+        }""",arg=i,timeout=3500)
+        assert row.evaluate("""el=>{
+            const view=el.getBoundingClientRect();
+            return [...el.querySelectorAll('.ax-book')].every(book=>{
+                const r=book.getBoundingClientRect();
+                if(r.right<=view.left+1 || r.left>=view.right-1)return true;
+                const cover=book.querySelector('.ax-book-choice:checked + .ax-volume .ax-jacket')?.getBoundingClientRect();
+                return [r,cover].filter(Boolean).every(b=>b.left>=view.left-1&&b.right<=view.right+1);
+            })
+        }"""), 'A visible book or cover was cut off'
+    f('.pvb:visible').click()
+    visible_group(2)
+    pages.nth(2).get_by_label('Previous books').click()
+    visible_group(1)
+    books.nth(8).click()
+    expect(books.nth(8)).to_be_checked()
+    visible_group(1)
+    if width in (390,1440):
+        page.screenshot(path=str(out/f'shelf-pages-{width}.png'),animations='disabled')
+    # A fractional scroll must settle at a whole group with no clipped edges.
+    row.evaluate('el=>el.scrollTo({left:el.clientWidth*.21,behavior:"instant"})')
+    visible_group(0)
+    pages.first.get_by_label('Next books').click()
+    visible_group(1)
+    books.nth(11).click()
+    visible_group(1)
+    books.nth(11).press('ArrowRight')
+    expect(books.nth(12)).to_be_checked()
+    visible_group(2)
+    f('#pvback').click()
+    f('#axShortcut').click()
+    f('[data-ax-select^="ax:"]').first.click()
+    f('[data-ax-book="6"]').click()
+    expect(f('[data-ax-field=bookTitle]')).to_have_value('Book 7')
+    visible_group(1)
+    f('[data-ax-field=depth]').fill('15')
+    expect(books.nth(6)).to_be_checked()
+    expect(books).to_have_count(17)
+    active_page=row.evaluate("el=>[...el.children].findIndex(p=>p.querySelector(':checked'))")
+    visible_group(active_page)
+    return True
+
+
+
 def check_shelf(page,base,out):
     page.goto(base+'/profile-editor.html')
     f=page.locator
@@ -1140,6 +1209,11 @@ def run(browser_name, base, out):
             ctx.set_default_timeout(5000)
             delete_page=ctx.new_page()
             check(f'Selection delete {width}x{height} toolbar, undo and persistence',lambda:check_delete_selection(delete_page,base,out))
+            ctx.close()
+            ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
+            ctx.set_default_timeout(5000)
+            pages_check=ctx.new_page()
+            check(f'Shelf pages {width}x{height} whole covers and navigation',lambda:check_shelf_pages(pages_check,base,out))
             ctx.close()
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)

@@ -30,6 +30,29 @@ function errorPage(origin,status,message){
  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PaperStish</title><body style="font:16px system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#202020"><main style="padding:24px;text-align:center"><h1 style="font-size:24px">'+esc(message)+'</h1><p>PaperStish</p></main></body></html>',{status,headers:publicHeaders(origin)});
 }
 function cleanCss(s){return String(s||'').replace(/</g,'\\3c ')}
+// Older saved shelves have a flat list of labels containing spans and images.
+// Upgrade just that known shape, before sanitization, without changing stored user data.
+export function pageSavedShelves(markup){
+ const marker='<div class="ax-volumes"';
+ if(!markup.includes(marker))return markup;
+ const chunks=markup.split(marker);
+ for(let i=1;i<chunks.length;i++){
+  const chunk=chunks[i],start=chunk.indexOf('>')+1,end=chunk.indexOf('</div>',start);
+  if(!start||end<=start)continue;
+  const body=chunk.slice(start,end);
+  if(!body.trimStart().startsWith('<label class="ax-book"'))continue;
+  const uuid=body.match(/name="ps-shelf-([a-f0-9-]{36})"/)?.[1];
+  if(!uuid)continue;
+  const labels=body.split('</label>');
+  if(labels.pop().trim()||labels.length<4)continue;
+  const depths=labels.map(s=>Number(s.match(/--depth:\s*([0-9.]+)cqw/)?.[1]));
+  if(!depths.every(Number.isFinite))continue;
+  const pages=globalThis.PaperStishProject.shelfMarkup(uuid,depths,labels.map(s=>s+'</label>'));
+  chunks[i]=chunk.slice(0,start)+pages+chunk.slice(end);
+ }
+ return chunks.join(marker);
+}
+
 async function safeMarkup(markup,origin,visit,secret){
  let ordinal=0;
  const rewritten=new HTMLRewriter().on('*',{async element(e){
@@ -54,7 +77,11 @@ async function safeMarkup(markup,origin,visit,secret){
    if(!attrs.has(key)&&!/^aria-(?:label|hidden)$/.test(key)&&!(tag==='a'&&key==='href')&&!(tag==='img'&&key==='src'))e.removeAttribute(name);
   }
   if(tag==='a'){
-   const url=outboundUrl(e.getAttribute('href')||'');
+   const href=e.getAttribute('href')||'';
+   if(e.getAttribute('class')==='ax-shelf-step'&&/^#ps-shelf-[a-f0-9-]{36}-[0-9]+$/.test(href)){
+    e.removeAttribute('data-analytics-label');return;
+   }
+   const url=outboundUrl(href);
    if(url){
     let href=url;
     if(visit&&/^https?:/i.test(url)&&url.length<=2048){
@@ -72,7 +99,7 @@ async function safeMarkup(markup,origin,visit,secret){
    const url=imageUrl(e.getAttribute('src')||'',origin);
    if(url)e.setAttribute('src',url);else e.removeAttribute('src');
   }
- }}).transform(new Response(markup,{headers:{'Content-Type':'text/html'}}));
+ }}).transform(new Response(pageSavedShelves(markup),{headers:{'Content-Type':'text/html'}}));
  return rewritten.text();
 }
 async function configFor(request,env){

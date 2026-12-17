@@ -262,5 +262,42 @@ function heroPortrait(image){
  const preset=portraits.find(p=>p.path===(image||portraits[0].path));
  return preset?avatar(preset.hero):'';
 }
-root.PaperStishProject=Object.freeze({key:KEY,open,save,connect,vinyl,vinylOptions,musicFields,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
+
+// Use the shelf's own width as 100 units, just like the renderer's cqw values.
+// Leave 3 units per edge. A page must fit even if its thinnest book opens.
+function shelfPages(depths){
+ const n=depths.length,plans=Array(n+1);
+ plans[n]={count:0,cost:0};
+ for(let i=n-1;i>=0;i--){
+  let closed=0,extra=0;
+  for(let j=i;j<n;j++){
+   const depth=Math.min(15,Math.max(6,Number(depths[j])||8));
+   closed+=depth+(j===i?0:2.3);
+   extra=Math.max(extra,37.72-.72*depth,38-.66*depth);
+   if(closed+extra>94)break;
+   // Minimize page count, then balance unused space to avoid a lonely last book.
+   const rest=plans[j+1],count=rest.count+1,cost=rest.cost+(94-closed-extra)**2;
+   if(!plans[i]||count<plans[i].count||(count===plans[i].count&&cost<=plans[i].cost)){
+    plans[i]={count,cost,end:j+1};
+   }
+  }
+ }
+ const pages=[];
+ for(let i=0;i<n;i=plans[i].end)pages.push([i,plans[i].end]);
+ return pages;
+}
+function shelfMarkup(uuid,depths,slots){
+ const pages=shelfPages(depths);
+ if(pages.length<2||!/^[a-f0-9-]{36}$/.test(uuid))return slots.join('');
+ const id=i=>'ps-shelf-'+uuid+'-'+i;
+ const step=(target,label,glyph)=>target<0||target>=pages.length
+  ?'<span class="ax-shelf-end" aria-hidden="true">'+glyph+'</span>'
+  :`<a class="ax-shelf-step" href="#${id(target)}" aria-label="${label} books">${glyph}</a>`;
+ return pages.map(([from,to],i)=>`<div class="ax-shelf-page" id="${id(i)}">
+  <div class="ax-book-row">${slots.slice(from,to).join('')}</div>
+  <div class="ax-shelf-nav">${step(i-1,'Previous','‹')}<span aria-label="Page ${i+1} of ${pages.length}">${i+1} / ${pages.length}</span>${step(i+1,'Next','›')}</div>
+ </div>`).join('');
+}
+
+root.PaperStishProject=Object.freeze({shelfPages,shelfMarkup,key:KEY,open,save,connect,vinyl,vinylOptions,musicFields,avatar,heroPortrait,portraits,isPortrait,defaults:view=>copy(view==='dashboard'?D:E)});
 })(globalThis);

@@ -214,3 +214,26 @@ test('vinyl renderer escapes titles, validates styles and excludes unsafe image 
  assert.doesNotMatch(html,/<script>|<b>|href=|color:red|external|onclick=|evil/);
  assert.match(html,/hv-square hv-label hv-normal/);
 });
+
+test('shelves reserve space for any open cover and keep every book in order',()=>{
+ const {api}=make();
+ eq(api.shelfPages([]),[]);
+ eq(api.shelfPages(Array(6).fill(8)),[[0,6]]);
+ eq(api.shelfPages(Array(17).fill(8)),[[0,6],[6,12],[12,17]]);
+ for(let n=1;n<=150;n++){
+  for(const pattern of [[6],[8],[15],[15,6,8,14,7,13,6],[7.5,9.2,10,12]]){
+   const widths=Array.from({length:n},(_,i)=>pattern[i%pattern.length]);
+   const pages=api.shelfPages(widths);
+   let cursor=0;
+   for(const [a,b] of pages){
+    assert.equal(cursor,a);assert.ok(b>a);
+    for(let active=a;active<b;active++){
+     const used=widths.slice(a,b).reduce((w,d,i)=>w+(a+i===active?37.72+.28*d:d),2.3*(b-a-1));
+     assert.ok(used<=94.001,'cover overflow on page starting at '+a);
+    }
+    cursor=b;
+   }
+   assert.equal(cursor,n);
+  }
+ }
+});
