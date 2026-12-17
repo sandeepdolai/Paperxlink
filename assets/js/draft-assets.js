@@ -85,7 +85,16 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
     const {dashboard, editor} = output;
     await field(dashboard, 'avatar');
     await field(dashboard?.editorWall, 'img');
-    for (const item of dashboard?.content || []) if (item?.type === 'Image') await field(item, 'value');
+    for (const item of dashboard?.content || []) {
+      if (item?.type === 'Image') await field(item, 'value');
+      if (item?.type === 'Music') {
+        await field(item, 'thumb');
+        await field(item, 'diskArt');
+      }
+    }
+    for (const product of dashboard?.shop?.products || []) {
+      for (const photo of product.photos || []) await field(photo, 'src');
+    }
     await field(editor, 'image');
     await field(editor, 'logo');
     await field(editor, 'cfont', true);
@@ -94,10 +103,29 @@ globalThis.createPaperStishDraftAssets = function (objectRequest, uploadName = n
       await field(row, 'thumb');
       await field(row, 'icon');
     }
-    for (const row of editor?.socials || []) await field(row, 'icon');
+    for (const row of editor?.links || []) await field(row, 'iconBackground');
+    for (const row of [...(editor?.socials || []), ...(editor?.savedIcons || [])]) {
+      await field(row, 'icon');
+      await field(row, 'iconBackground');
+    }
     for (const row of editor?.blocks || []) {
       await field(row, 'img');
+      if (row?.kind === 'music') await field(row, 'diskArt');
       await field(row, 'thumb');
+    }
+    for (const row of editor?.stickers || []) await field(row, 'src');
+    for (const row of editor?.alexandrite?.items || []) {
+      if (row?.kind === 'image') await field(row, 'src');
+      if (row?.kind === 'vinyl') {
+        await field(row, 'thumb');
+        await field(row, 'diskArt');
+      }
+      if (row?.kind === 'bookshelf' && Array.isArray(row.books)) {
+        for (const book of row.books) {
+          await field(book, 'cover');
+          await field(book, 'spine');
+        }
+      }
     }
     known = next;
     return output;

@@ -6,6 +6,8 @@ globalThis.PaperStishConflicts = (() => {
     {label: 'Profile photo', dashboard: ['avatar'], editor: ['image']},
     {label: 'Page settings', dashboard: ['username','domain','domainMethod'], editor: ['set']},
     {label: 'Links and content', dashboard: ['links','content','socials'], editor: ['links','socials','blocks','tr','canvas','el']},
+    {label: 'Shop', dashboard: ['shop']},
+    {label: 'Stickers', editor: ['stickers','starredStickers']},
     {label: 'Design'}
   ];
   const views = ['dashboard', 'editor'];
@@ -53,6 +55,7 @@ globalThis.PaperStishConflicts = (() => {
 
   function summary(item, version) {
     const {dashboard, editor} = item[version];
+    if (item.label === 'Shop') return (dashboard.shop?.products || []).map(p=>p.title).join(' · ') || 'Empty shop';
     if (item.label === 'Name') return dashboard.name || '(empty)';
     if (item.label === 'Bio') return dashboard.bio || '(empty)';
     if (item.label === 'Page settings') return [dashboard.username, dashboard.domain, editor.set?.title].filter(Boolean).join(' · ') || 'Default settings';
@@ -100,7 +103,7 @@ globalThis.PaperStishConflicts = (() => {
           img.alt = title + ' profile photo';
           span.append(img);
         } else add(span, 'small', item.label === 'Profile photo' ? (photo || 'No photo') : summary(item, version));
-        if (['Page settings', 'Links and content', 'Design'].includes(item.label)) {
+        if (['Page settings', 'Links and content', 'Stickers', 'Design'].includes(item.label)) {
           const details = add(field, 'details', '');
           add(details, 'summary', 'View ' + title.toLowerCase() + ' details');
           const values = {};
