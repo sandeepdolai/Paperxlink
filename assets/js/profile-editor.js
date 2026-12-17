@@ -356,12 +356,32 @@ function axSelectBook(item,index){
  const scroll=$('sb').scrollTop;
  openSheet('layout',true);$('sb').scrollTop=scroll;
 }
-function axRevealBook(input){
+// Follow only the edge that needs room. Keep the other books still in
+// the viewport while their widths change, and hand scrolling back to CSS.
+const axBookFrames=new WeakMap();
+function axRevealBook(input,initial=false){
  const rail=input?.closest('.ax-rail');
  if(!rail)return;
  const book=input.parentElement;
- // Center the chosen cover without scrolling the page or editor panel.
- rail.scrollTo({left:book.offsetLeft+(book.offsetWidth-rail.clientWidth)/2,behavior:'instant'});
+ cancelAnimationFrame(axBookFrames.get(rail));
+ const motion=!initial&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const start=performance.now();
+ rail.classList.add('ax-turning');
+ function follow(){
+  if(!rail.isConnected)return;
+  const style=getComputedStyle(book);
+  const left=book.offsetLeft-parseFloat(style.marginLeft);
+  const right=book.offsetLeft+book.offsetWidth+parseFloat(style.marginRight);
+  if(left<rail.scrollLeft-1)rail.scrollLeft=left;
+  else if(right>rail.scrollLeft+rail.clientWidth+1)rail.scrollLeft=right-rail.clientWidth;
+  if(motion&&performance.now()-start<650&&input.checked){
+   axBookFrames.set(rail,requestAnimationFrame(follow));
+  }else{
+   axBookFrames.delete(rail);
+   rail.classList.remove('ax-turning');
+  }
+ }
+ follow();
 }
 function axSlotIndex(slot){
  return Array.from(slot.closest('.ax-volumes').querySelectorAll('.ax-book')).indexOf(slot);
@@ -444,7 +464,7 @@ function axRender(){
   else if(item.kind!=='shape')el.textContent=String(item.text||'').slice(0,2000);
   if(item.kind==='button'){const url=axSafeLink(item.url);if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer'}}
   sc.append(el);axApply(el,item,true);
-  if(item.kind==='bookshelf')axRevealBook(el.querySelector('.ax-book-choice:checked'));
+  if(item.kind==='bookshelf')axRevealBook(el.querySelector('.ax-book-choice:checked'),true);
 
  }
  const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');

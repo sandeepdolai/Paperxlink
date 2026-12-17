@@ -690,6 +690,55 @@ def check_delete_selection(page,base,out):
     return True
 
 
+def check_shelf_turn(page,base,out):
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        p.state.alexandrite={version:1,enabled:true,positions:{},height:100,items:[{
+          kind:'bookshelf',id:'ax:'+crypto.randomUUID(),x:8,y:94,w:84,h:3,z:10,
+          title:'Favorite Books',label:'Bookshelf',activeBook:1,
+          books:Array.from({length:17},(_,i)=>({title:'Book '+(i+1),depth:8,color:'#953931'}))
+        }]};
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    page.locator('.pvb:visible').click()
+    rail=page.locator('#scroll .ax-rail')
+    expect(rail).to_be_visible()
+    page.wait_for_timeout(400)
+    motion=rail.evaluate("""r=>{
+        const items=r.querySelectorAll('.ax-book'),chosen=items[4],middle=items[2];
+        const start=middle.offsetLeft,scroll=r.scrollLeft;
+        const input=chosen.querySelector('input');
+        input.click();
+        const cover=chosen.querySelector('.ax-jacket');
+        const style=getComputedStyle(cover);
+        const before=middle.offsetLeft;
+        const animations=[...chosen.getAnimations(),...cover.getAnimations()];
+        return {start,scroll,before,turn:style.transitionDuration,curve:style.transitionTimingFunction,
+            shadow:getComputedStyle(chosen,'::after').transitionDuration,
+            props:animations.map(a=>a.transitionProperty),
+            faces:[...chosen.querySelectorAll('.ax-volume>span')].filter(f=>getComputedStyle(f).display!=='none').length};
+    }""")
+    assert motion['faces']==5 and motion['turn']=='0.62s' and motion['shadow']=='0.5s',motion
+    assert set(['transform','width']).issubset(motion['props']),motion
+    assert abs(motion['start']-motion['before'])<2,motion
+    page.wait_for_timeout(800)
+    end=rail.evaluate("r=>[r.querySelectorAll('.ax-book')[2].offsetLeft,r.scrollLeft]")
+    assert motion['start']-end[0]>50 and abs(motion['scroll']-end[1])<=1,(motion,end)
+    rail.evaluate("r=>r.querySelectorAll('input')[1].click()")
+    page.wait_for_timeout(90)
+    rail.evaluate("r=>r.querySelectorAll('input')[5].click()")
+    page.wait_for_timeout(850)
+    assert rail.evaluate("""r=>{
+        const v=r.getBoundingClientRect(),c=r.querySelector(':checked+.ax-volume .ax-jacket').getBoundingClientRect();
+        return !r.classList.contains('ax-turning') && c.width>v.width*.32 && c.left>=v.left-1 && c.right<=v.right+1;
+    }""")
+    page.screenshot(path=str(out/'shelf-turn-390.png'),timeout=15000)
+    return True
+
+
 def check_shelf_swipe(page,base,out):
     page.goto(base+'/profile-editor.html')
     f=page.locator
@@ -1200,6 +1249,11 @@ def run(browser_name, base, out):
         browser = getattr(playwright, browser_name).launch()
         for width,height in [(390,844),(1440,900)]:
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
+        ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='no-preference')
+        ctx.set_default_timeout(8000)
+        turn_page=ctx.new_page()
+        check('Bookshelf 620ms cover, synchronized slide and rapid retarget',lambda:check_shelf_turn(turn_page,base,out))
+        ctx.close()
         for width,height in [(320,720),(360,800),(390,844),(1440,900)]:
             ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
             ctx.set_default_timeout(5000)

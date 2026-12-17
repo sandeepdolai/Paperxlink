@@ -834,41 +834,63 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-import-book:focus-within{outline:2px solid var(--ps-focus)}
 .ax-art-picker:has([data-ax-art=cover]) label img{width:30px;border-radius:3px}
 .ax-art-picker:has([data-ax-art=spine]) label img{width:12px;border-radius:2px}
-.ax-shelf-3d{--cover:36.72cqw;--turn:.62s cubic-bezier(.22,1,.36,1);gap:1cqw;font-family:var(--ps-font-ui)}
+.ax-shelf-3d{--cover:36.72cqw;--turn:.62s cubic-bezier(.22,1,.36,1);--book-h:51cqw;--opening:min(2cqw,clamp(4px,.9vw,10px));gap:1cqw;font-family:var(--ps-font-ui)}
 .ax-shelf-3d .ax-shelf-name{font:400 4.45cqw/1.25 Didot,'Bodoni MT',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;gap:4cqw;padding:0 3cqw}
 .ax-shelf-3d .ax-shelf-name:before,.ax-shelf-3d .ax-shelf-name:after{background:linear-gradient(to right,transparent,currentColor);opacity:.42}
 .ax-shelf-3d .ax-shelf-name:after{transform:scaleX(-1)}
-.ax-shelf-3d .ax-volumes{justify-content:flex-start;border:0;gap:2.3cqw;padding:5cqw 2cqw 8cqw;scrollbar-width:none;overscroll-behavior-inline:contain}
+/* The slot, its side margins and the prism all follow the reference turn. */
+.ax-shelf-3d .ax-volumes{justify-content:safe center;border:0;gap:2.3cqw;padding:5cqw 1cqw 8cqw;scrollbar-width:none;overscroll-behavior-inline:contain}
 .ax-shelf-3d .ax-volumes::-webkit-scrollbar{display:none}
-.ax-shelf-3d .ax-book:first-child{margin-inline-start:auto}
-.ax-shelf-3d .ax-book:last-child{margin-inline-end:auto}
-.ax-shelf-3d .ax-book{height:51cqw;perspective:275cqw;perspective-origin:center;transition:flex-basis var(--turn)}
-.ax-shelf-3d .ax-book:has(:checked){flex-basis:calc(var(--cover) + var(--depth)*.28 + 1cqw)}
-.ax-shelf-3d .ax-book::after{content:"";position:absolute;left:3%;right:3%;bottom:-4cqw;height:5cqw;background:radial-gradient(ellipse,#9993,transparent 70%);pointer-events:none}
-/* Apply the complete turn to each visible face. Some renderers flatten
-   nested rotations, leaving an edge-on jacket and the back of the spine. */
+.ax-shelf-3d .ax-book{
+ height:var(--book-h);perspective:1100px;perspective-origin:center;
+ flex:0 0 auto;width:var(--depth);margin:0;
+ transition:width var(--turn),margin var(--turn);
+}
+.ax-shelf-3d .ax-book:has(.ax-book-choice:checked){
+ flex-basis:auto;width:calc(var(--cover) + var(--depth)*.28);margin-inline:var(--opening);
+}
+.ax-shelf-3d .ax-book::after{content: ""; position: absolute; left: 4%; right: 4%; bottom: -16px; height: 18px; background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%); opacity: 0.22; pointer-events: none; transition: opacity 0.5s ease;}
+.ax-shelf-3d .ax-book:has(:checked)::after{opacity:.45}
+/* Compose the same hinge rotation with each face in one transform list.
+   Nested rotations can flatten to an invisible cover in software WebKit. */
 .ax-shelf-3d .ax-volume,.ax-shelf-3d .ax-book-choice:checked+.ax-volume{
- left:0;width:var(--depth);transform:none;transition:none;
+ left:0;width:var(--depth);transform:none;transition:left var(--turn);
  --pose:translate3d(0,0,0) rotateY(0deg);
 }
-.ax-shelf-3d .ax-book-choice:checked+.ax-volume{--pose:translate3d(.5cqw,0,3cqw) rotateY(-80deg)}
-.ax-shelf-3d .ax-volume :is(.ax-binding,.ax-jacket){
- transform-origin:left center;transition:transform var(--turn);
+.ax-shelf-3d .ax-book-choice:checked+.ax-volume{--pose:translate3d(2px,0,12px) rotateY(-80deg)}
+.ax-shelf-3d .ax-volume>span{
+ position:absolute;top:0;left:0;transform-origin:0 calc(var(--book-h) / 2);
+ transition:transform var(--turn);pointer-events:none;
 }
 .ax-shelf-3d .ax-book-choice:focus-visible+.ax-volume :is(.ax-binding,.ax-jacket){outline:none}
 .ax-shelf-3d .ax-book:has(:focus-visible){outline:2px solid currentColor;outline-offset:3px}
-.ax-shelf-3d .ax-binding{inset:0;transform:var(--pose);border-radius:.5cqw .25cqw .25cqw .5cqw;box-shadow:inset .5cqw 0 .8cqw #fff2,inset -.75cqw 0 1.5cqw #0005,inset 0 .25cqw .5cqw #fff2,inset 0 -.5cqw 1cqw #0004}
-.ax-shelf-3d .ax-binding b{align-self:start;margin-top:3.8cqw;max-height:43.4cqw;font:500 min(3.05cqw,calc(var(--depth)*.5))/1 var(--ps-font-ui);letter-spacing:.03em}
-.ax-shelf-3d .ax-binding:after{background:linear-gradient(90deg,#fff2,#fff0 18%,#0000 68%,#0003 92%,#0005)}
-.ax-shelf-3d .ax-jacket{left:0;right:auto;width:var(--cover);transform:var(--pose) translateX(var(--depth)) rotateY(90deg);box-shadow:inset 0 1px 1px #fff3,0 2cqw 4cqw #0005;display:grid}
-.ax-shelf-3d .ax-jacket:after{z-index:5;background:linear-gradient(90deg,#0005,#fff3 2.2%,#0003 4.4%,#fff2 6.5%,transparent 14%,#fff1 55%,#0001),linear-gradient(#fff1,transparent 12%,transparent 88%,#0002)}
+.ax-shelf-3d .ax-binding{inset:0;transform:var(--pose);border-radius:2px 1px 1px 2px;box-shadow:inset 2px 0 3px rgba(255, 255, 255, 0.14), inset -3px 0 6px rgba(0, 0, 0, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.25)}
+.ax-shelf-3d .ax-binding b{align-self:start;margin-top:3.8cqw;max-height:43.4cqw;font:500 min(3.05cqw,calc(var(--depth)*.5))/1 var(--ps-font-ui);letter-spacing:.03em;opacity:.92}
+.ax-shelf-3d .ax-binding:after{content: ""; position: absolute; inset: 0; background: linear-gradient( 90deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 18%, rgba(0, 0, 0, 0.0) 68%, rgba(0, 0, 0, 0.16) 92%, rgba(0, 0, 0, 0.28) 100% ); pointer-events: none;}
+.ax-shelf-3d .ax-jacket{right:auto;width:var(--cover);transform:var(--pose) translateX(var(--depth)) rotateY(90deg);border-radius:0 3px 3px 0;box-shadow:inset 0 1px 1px rgba(255, 255, 255, 0.16), inset -1px 0 2px rgba(0, 0, 0, 0.22), 0 14px 32px rgba(0, 0, 0, 0.72);display:grid}
+.ax-shelf-3d .ax-jacket:after{position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient( 90deg, rgba(0, 0, 0, 0.28) 0%, rgba(255, 255, 255, 0.18) 2.2%, rgba(0, 0, 0, 0.18) 4.4%, rgba(255, 255, 255, 0.10) 6.5%, rgba(255, 255, 255, 0.0) 14%, rgba(255, 255, 255, 0.04) 55%, rgba(0, 0, 0, 0.08) 100% ), linear-gradient( 180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.0) 12%, rgba(0, 0, 0, 0.0) 88%, rgba(0, 0, 0, 0.14) 100% );}
 .ax-shelf-3d .ax-jacket>b{font-size:4.3cqw;max-height:45cqw;overflow:hidden}
-/* Older snapshots include three reverse faces outside the 0–80 degree turn. */
-.ax-shelf-3d :is(.ax-page-edge,.ax-page-top,.ax-back-cover){display:none}
+.ax-shelf-3d .ax-page-edge{
+ width:calc(var(--depth) - 3px);height:calc(100% - 6px);backface-visibility:hidden;
+ transform:var(--pose) translate3d(1px,3px,calc(2px - var(--cover))) rotateY(180deg) translateX(-100%);
+ background:repeating-linear-gradient( 90deg, #ece9e1 0px, #ece9e1 2px, #d7d3c8 2px, #d7d3c8 3.5px );box-shadow:inset 0 0 8px rgba(0,0,0,.28);
+}
+.ax-shelf-3d .ax-page-top{
+ width:calc(var(--depth) - 3px);height:calc(var(--cover) - 4px);
+ transform:var(--pose) translate(1px,calc(2px - var(--book-h)/2)) rotateX(-90deg) translateY(calc(var(--book-h)/2));
+ background:linear-gradient(90deg, #d8d4ca 0%, #efece4 50%, #d2cec4 100%);
+}
+.ax-shelf-3d .ax-back-cover{
+ width:var(--cover);height:100%;transform:var(--pose) rotateY(90deg) translateZ(-1px);
+ background:var(--book-color);filter:brightness(.75);z-index:-1;
+}
 #scroll.ps-ax-editing .ax-shelf-3d .ax-book-choice{pointer-events:auto;cursor:grab}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.ax-shelf-3d .ax-book:hover .ax-book-choice:not(:checked)+.ax-volume{--pose:translate3d(0,-1.5cqw,2.5cqw) rotateY(-8deg)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .ax-shelf-3d .ax-book:hover .ax-book-choice:not(:checked)+.ax-volume{--pose:translate3d(0,-6px,10px) rotateY(-8deg)}
+}
 @media(prefers-reduced-motion:reduce){
- .ax-shelf-3d .ax-book,.ax-shelf-3d .ax-volume :is(.ax-binding,.ax-jacket){transition:none}
+ .ax-shelf-3d .ax-book,.ax-shelf-3d .ax-book::after,.ax-shelf-3d .ax-volume,
+ .ax-shelf-3d .ax-volume>span,.ax-shelf-3d .ax-book-choice:checked+.ax-volume{transition:none}
 }
 .ax-shelf-3d .built-cover{font:500 2.6cqw/1.15 var(--ps-font-ui);text-align:left;letter-spacing:normal;overflow-wrap:normal}
 .ax-shelf-3d .built-cover :is(.ax-h2,.ax-h3,.k-the,.k-title,.k-sub,.i-the,.i-title,.i-author){display:block}
@@ -914,7 +936,7 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-rail{
  display:flex;position:relative;align-items:flex-end;width:100%;direction:ltr;
  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
- scroll-snap-type:x mandatory;overflow-anchor:none;scrollbar-width:none;
+ scroll-snap-type:var(--snap-mode,x mandatory);overflow-anchor:none;scrollbar-width:none;
  padding:5cqw 0 8cqw;--slot:calc(100% / var(--cells));--open:4;
 }
 .ax-rail::-webkit-scrollbar{display:none}
@@ -922,16 +944,20 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-cells-8{--cells:8}
 .ax-cells-7{--cells:7}
 .ax-cells-6{--cells:6;--open:3}
+/* Include the animated margins in the fixed snap interval. */
 .ax-shelf .ax-rail>.ax-book{
- flex:0 0 var(--slot);margin-inline:0;scroll-snap-align:var(--book-stop,start);
- transition:none;min-width:0;
+ width:var(--slot);scroll-snap-align:var(--book-stop,start);min-width:0;
 }
-.ax-shelf .ax-rail>.ax-book:has(:checked){
- flex-basis:calc(var(--slot) * var(--open));scroll-initial-target:nearest;scroll-snap-align:start;
+.ax-shelf .ax-rail>.ax-book:has(.ax-book-choice:checked){
+ width:calc(var(--slot)*var(--open) - 2*var(--opening));
+ scroll-margin-inline:var(--opening);scroll-initial-target:nearest;scroll-snap-align:start;
 }
-.ax-shelf-3d .ax-rail .ax-book .ax-volume{left:calc((100% - var(--depth)) / 2)}
-.ax-shelf-3d .ax-rail .ax-book-choice:checked+.ax-volume{left:calc((100% - 40cqw) / 2)}
-.ax-rail .ax-book::after{left:10%;width:80%}
+.ax-shelf-3d .ax-rail .ax-book .ax-volume{left:calc((100% - var(--depth))/2)}
+.ax-shelf-3d .ax-rail .ax-book-choice:checked+.ax-volume{left:calc((100% - var(--cover) - var(--depth)*.28)/2)}
+.ax-rail.ax-turning{scroll-snap-type:none}
+@media(prefers-reduced-motion:no-preference){
+ .ax-rail::before,.ax-rail::after{transition:width var(--turn)}
+}
 #scroll.ps-ax-editing .ps-ax-bookshelf:has(.ax-rail){touch-action:pan-x pan-y}
 #scroll.ps-ax-editing .ax-shelf .ax-rail{pointer-events:auto}
 #scroll.ps-ax-editing .ax-rail .ax-book-choice{cursor:pointer}
@@ -986,25 +1012,33 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-cells-6:has(>.ax-book:nth-child(5) :checked){--lead:2}
 .ax-cells-6:has(>.ax-book:nth-last-child(5) :checked){--tail:2}
 
-/* Scriptless profiles: when a cover opens, briefly make it the sole snap
-   target. Re-enable the neighboring stops once native layout has settled.
+/* Scriptless profiles: let the turn finish before snapping to a stop
+   that includes the selected cover.
    Nine is the maximum number of distinct spines visible simultaneously. */
-.public-profile .ax-rail{animation-duration:80ms}
-@keyframes ax-reveal-1{from,to{--book-stop:none}}
+.public-profile .ax-rail{animation-duration:700ms}
+@media(prefers-reduced-motion:reduce){.public-profile .ax-rail{animation-duration:80ms}}
+/* Earlier starts that also fit the open cover can stay put. */
+.public-profile .ax-rail>.ax-book:has(~ .ax-book :checked){--book-stop:start}
+.public-profile .ax-cells-9>.ax-book:has(+ .ax-book + .ax-book + .ax-book + .ax-book + .ax-book ~ .ax-book :checked){--book-stop:inherit}
+.public-profile .ax-cells-8>.ax-book:has(+ .ax-book + .ax-book + .ax-book + .ax-book ~ .ax-book :checked){--book-stop:inherit}
+.public-profile .ax-cells-7>.ax-book:has(+ .ax-book + .ax-book + .ax-book ~ .ax-book :checked){--book-stop:inherit}
+.public-profile .ax-cells-6>.ax-book:has(+ .ax-book + .ax-book + .ax-book ~ .ax-book :checked){--book-stop:inherit}
+
+@keyframes ax-reveal-1{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+1) :checked){animation-name:ax-reveal-1}
-@keyframes ax-reveal-2{from,to{--book-stop:none}}
+@keyframes ax-reveal-2{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+2) :checked){animation-name:ax-reveal-2}
-@keyframes ax-reveal-3{from,to{--book-stop:none}}
+@keyframes ax-reveal-3{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+3) :checked){animation-name:ax-reveal-3}
-@keyframes ax-reveal-4{from,to{--book-stop:none}}
+@keyframes ax-reveal-4{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+4) :checked){animation-name:ax-reveal-4}
-@keyframes ax-reveal-5{from,to{--book-stop:none}}
+@keyframes ax-reveal-5{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+5) :checked){animation-name:ax-reveal-5}
-@keyframes ax-reveal-6{from,to{--book-stop:none}}
+@keyframes ax-reveal-6{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+6) :checked){animation-name:ax-reveal-6}
-@keyframes ax-reveal-7{from,to{--book-stop:none}}
+@keyframes ax-reveal-7{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+7) :checked){animation-name:ax-reveal-7}
-@keyframes ax-reveal-8{from,to{--book-stop:none}}
+@keyframes ax-reveal-8{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+8) :checked){animation-name:ax-reveal-8}
-@keyframes ax-reveal-9{from,to{--book-stop:none}}
+@keyframes ax-reveal-9{0%,89%{--book-stop:none;--snap-mode:none}90%,100%{--book-stop:none;--snap-mode:x mandatory}}
 .public-profile .ax-rail:has(>.ax-book:nth-child(9n+9) :checked){animation-name:ax-reveal-9}
