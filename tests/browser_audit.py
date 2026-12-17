@@ -879,6 +879,59 @@ def check_shelf(page,base,out):
 
 
 
+def check_shared_modes(page,base,out):
+    # Inspect the real publication payload without publishing a test profile.
+    def expose_snapshot(route):
+        response=route.fetch()
+        body=response.text().replace('function publicationSnapshot(){',
+            'window.testSnapshot=publicationSnapshot;function publicationSnapshot(){')
+        route.fulfill(response=response,body=body)
+    page.route('**/assets/js/profile-editor.js*',expose_snapshot)
+    f=page.locator
+    page.goto(base+'/profile-editor.html')
+    page.evaluate("""()=>{
+        const p=PaperStishProject.open('editor');
+        const items=['text','image','button','shape','bookshelf','vinyl','text'].map((kind,i)=>({
+          kind,id:'ax:'+crypto.randomUUID(),label:kind,x:8,y:90+i*80,w:84,h:12,z:10,
+          hidden:i===6,title:kind==='vinyl'?'Soundtrack':'My books',text:i===6?'Hidden':'My collection',
+          fill:'#253867',color:'#ffffff',radius:10,url:'https://example.org/collection',
+          src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9WQAAAAASUVORK5CYII=',
+          books:[{title:'Book one',depth:8,color:'#953931'}]
+        }));
+        p.state.alexandrite={version:1,enabled:true,positions:{},height:100,items};
+        PaperStishProject.save('editor',p.state,p.revision);
+        localStorage.setItem('pe-coach','1');
+    }""")
+    page.reload()
+    f('#axShortcut').click()
+    f('[data-ax-mode=classic]').click()
+    def check_stack():
+        expect(f('#scroll.ps-ax-classic .ps-ax-element')).to_have_count(7)
+        expect(f('#scroll .ps-ax-text').last).to_be_hidden()
+        assert f('#scroll .ps-ax-element').evaluate_all("""els=>els.slice(0,6).every((el,i)=>{
+            const r=el.getBoundingClientRect();
+            return r.width>0 && r.height>0 && (!i || els[i-1].getBoundingClientRect().bottom<=r.top+1);
+        })""")
+    check_stack()
+    f('#save').click()
+    expect(f('#save')).to_be_hidden()
+    page.reload()
+    assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.enabled") is False
+    check_stack()
+    assert page.evaluate("""()=>{
+        const doc=new DOMParser().parseFromString(window.testSnapshot().markup,'text/html');
+        return doc.querySelectorAll('#scroll.ps-ax-classic .ps-ax-element').length===7 &&
+          !doc.querySelector('.ps-ax-selected,.ps-ax-handle,.ps-ax-extent') &&
+          doc.querySelector('.ps-ax-button').href==='https://example.org/collection' &&
+          doc.querySelector('.ps-ax-bookshelf .ax-book-choice') && !!doc.querySelector('.ps-ax-vinyl .hv-toggle');
+    }""")
+    f('.pvb:visible').click()
+    check_stack()
+    f('#scroll .ps-ax-bookshelf').evaluate("el=>el.scrollIntoView({block:'center'})")
+    page.screenshot(path=str(out/'shared-modes-390.png'),animations='disabled')
+    return True
+
+
 def check_objects(page, base, out):
     f=page.locator
     width=page.viewport_size['width']
@@ -946,13 +999,24 @@ def check_objects(page, base, out):
     art('spine','avatar-portrait-male.webp')
     set_range('y',163)
     f('[data-ax-mode=classic]').click()
-    expect(f('.ps-ax-element')).to_have_count(0)
+    shelf=f('#scroll .ps-ax-bookshelf')
+    expect(f('.ps-ax-element')).to_have_count(2)
+    expect(vinyl).to_be_visible()
+    expect(shelf).to_be_visible()
+    expect(f('.ps-ax-handle,.ps-ax-extent,[data-ax-range]')).to_have_count(0)
+    disk=vinyl.bounding_box()
+    assert shelf.bounding_box()['y']>=disk['y']+disk['height']-1
+    expect(f('[data-ax-field=bookTitle]')).to_have_value('Second volume')
+    f('[data-ax-field=bookTitle]').fill('Edited in Classic')
     f('[data-ax-mode=alexandrite]').click()
+    expect(f('[data-ax-field=bookTitle]')).to_have_value('Edited in Classic')
+    assert f('[data-ax-range=y]').input_value()=='163'
     f('#save').click()
     expect(f('#save')).to_be_hidden()
     page.reload()
     assert page.evaluate("PaperStishProject.open('dashboard').state.content.length")==0
     assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.items[0].wide.r")==10
+    assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.items[1].books[1].title")=='Edited in Classic'
     f('.pvb:visible').click()
     expect(vinyl.locator('.hv-track')).to_have_attribute('href','https://example.org/record')
     assert vinyl.locator('.hv-sleeve').evaluate("el=>getComputedStyle(el).backgroundImage.includes('data:image/webp')")
@@ -1015,7 +1079,11 @@ def check_alexandrite(page, base, out):
     page.locator('[data-ax-variant="wide"]').click()
     assert page.locator('[data-ax-range="x"]').input_value() == '30'
     page.locator('[data-ax-mode="classic"]').click()
-    expect(page.locator('#scroll .ps-ax-element')).to_have_count(0)
+    expect(page.locator('#scroll .ps-ax-element')).to_have_count(1)
+    text=page.locator('#scroll .ps-ax-text')
+    expect(text).to_be_visible()
+    expect(text).to_have_text('Alexandrite browser test')
+    assert text.evaluate("el=>el.style.getPropertyValue('--ax-wide-x')")=='30cqw'
     assert page.locator('#scroll .nm').inner_text()==original
     page.locator('[data-ax-mode="alexandrite"]').click()
     expect(page.locator('#scroll .ps-ax-text')).to_have_text('Alexandrite browser test')
@@ -1251,6 +1319,9 @@ def run(browser_name, base, out):
             check(f'subscription loader {width}x{height} initial paint, fonts and fallback',lambda:check_subscription_loader(browser,base,out,width,height))
         ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='no-preference')
         ctx.set_default_timeout(8000)
+        shared_page=ctx.new_page()
+        check('Classic shared items, save, reload, preview and publish snapshot',lambda:check_shared_modes(shared_page,base,out))
+        shared_page.close()
         turn_page=ctx.new_page()
         check('Bookshelf 620ms cover, synchronized slide and rapid retarget',lambda:check_shelf_turn(turn_page,base,out))
         ctx.close()

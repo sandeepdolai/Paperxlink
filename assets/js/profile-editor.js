@@ -207,7 +207,10 @@ function axColor(value,fallback){return typeof value==='string'&&/^#[0-9a-f]{6}$
 let axSelected=null,axVariant='base';
 const axActive=()=>S.alexandrite?.version===1&&S.alexandrite.enabled===true;
 const axEdit=()=>axActive()&&!preview&&tab==='layout';
-const axItems=()=>Array.isArray(S.alexandrite?.items)?S.alexandrite.items:[];
+const axItems=()=>S.alexandrite?.version===1&&Array.isArray(S.alexandrite.items)?S.alexandrite.items:[];
+// The content inspector belongs to both modes. Only Alexandrite can drag
+// and resize layers or edit their responsive coordinates.
+const axContentEdit=()=>!preview&&tab==='layout'&&!!axItem(axSelected);
 const axPositions=()=>S.alexandrite?.positions||{};
 const axItem=id=>axItems().find(a=>a?.id===id);
 const axValidId=id=>typeof id==='string'&&/^(?:av|hero|nm|bio|socs|banner|link:[0-9]+|blk:[0-9]+|ax:[a-f0-9-]{36})$/.test(id);
@@ -226,8 +229,8 @@ function axTargets(){return [...$('scroll').querySelectorAll('[data-ax-id]')].fi
 function axMark(){
  const sc=$('scroll');sc.classList.toggle('ps-ax-editing',axEdit());sc.classList.toggle('ps-ax-edit-wide',axEdit()&&axVariant==='wide');sc.classList.toggle('ps-ax-edit-base',axEdit()&&axVariant==='base');
  sc.querySelectorAll('.ps-ax-handle').forEach(el=>el.remove());
- axTargets().forEach(el=>{const selected=axEdit()&&el.dataset.axId===axSelected;el.classList.toggle('ps-ax-selected',selected);
- if(selected&&getComputedStyle(el).display!=='none'){if(getComputedStyle(el).position==='static')el.style.position='relative';const handle=document.createElement('span');handle.className='ps-ax-handle';handle.dataset.axResize='';handle.setAttribute('aria-hidden','true');el.append(handle)}});
+ axTargets().forEach(el=>{const selected=(axEdit()||axContentEdit())&&el.dataset.axId===axSelected;el.classList.toggle('ps-ax-selected',selected);
+ if(selected&&axEdit()&&getComputedStyle(el).display!=='none'){if(getComputedStyle(el).position==='static')el.style.position='relative';const handle=document.createElement('span');handle.className='ps-ax-handle';handle.dataset.axResize='';handle.setAttribute('aria-hidden','true');el.append(handle)}});
 }
 function axApply(el,t,standalone=false){
  if(!t)return;el.classList.add('ps-ax-positioned');
@@ -239,11 +242,24 @@ function axApply(el,t,standalone=false){
   const values={x:standalone?p.x+'cqw':'calc('+lx+'px + '+p.x+'cqw)',y:standalone?p.y+'cqw':'calc('+ly+'px + '+p.y+'cqw)',w:p.w+'cqw',h:p.h+'cqw',scale:String((standalone?1:ls)*p.s/100),rotate:((standalone?0:lr)+p.r)+'deg',opacity:standalone||Object.hasOwn(v,'opacity')?String(p.opacity/100):naturalOpacity,z:Object.hasOwn(v,'z')?String(p.z):'auto',display:v.hidden===true?'none':naturalDisplay};
   for(const [k,value] of Object.entries(values))el.style.setProperty(prefix+k,value);
  }
+ if(!axActive()){
+  // Retain intentional visibility, appearance and dimensions. Never copy
+  // free placement into the structured layout or write back to the draft.
+  el.style.display='var(--ax-live-display)';
+  el.style.opacity='var(--ax-live-opacity)';
+  if(standalone){
+   el.style.position='relative';
+   el.style.width='var(--ax-live-w)';
+   el.style.minHeight='var(--ax-live-h)';
+   if(el.matches('.ps-ax-image,.ps-ax-shape'))el.style.height='var(--ax-live-h)';
+  }
+  return;
+ }
  if(standalone){el.style.left='var(--ax-live-x)';el.style.top='var(--ax-live-y)';el.style.width='var(--ax-live-w)';el.style.minHeight='var(--ax-live-h)';if(el.classList.contains('ps-ax-image')||el.classList.contains('ps-ax-shape'))el.style.height='var(--ax-live-h)';el.style.translate='none'}
  else el.style.translate='var(--ax-live-x) var(--ax-live-y)';
  el.style.scale='var(--ax-live-scale)';el.style.rotate='var(--ax-live-rotate)';el.style.opacity='var(--ax-live-opacity)';el.style.display='var(--ax-live-display)';if(getComputedStyle(el).position==='static')el.style.position='relative';el.style.zIndex='var(--ax-live-z)';
 }
-// Objects live only in the Alexandrite document. Classic content and links stay untouched.
+// One set of items feeds both layouts, separate from the link list.
 const axObjects={vinyl:'Music disk',bookshelf:'Bookshelf'};
 const axIsObject=item=>!!item&&Object.hasOwn(axObjects,item.kind);
 const axBook=()=>({title:'',cover:'',spine:'',color:'#9b372d',depth:8});
@@ -414,7 +430,7 @@ function axObjectPanel(item,range){
  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${title}" data-ax-art="${key}"></label>
  ${src?`<button type="button" data-ax-clear="${key}" aria-label="Remove ${title.toLowerCase()}">×</button>`:''}</div>`;
  const options=(key,title)=>`<div class="lbl">${title}</div><div class="ax-object-options" role="group" aria-label="${title}">${PaperStishProject.vinylOptions[key].map(([value,label])=>`<button type="button" data-ax-choice="${key}" data-value="${value}" aria-pressed="${item[key]===value}">${label}</button>`).join('')}</div>`;
- const tip='<p class="sub">Drag to move. Resize with the blue corner. '+(item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine to turn a book. The sound plays in the editor and Preview only.')+'</p>';
+ const tip='<p class="sub">'+(axActive()?'Drag to move. Resize with the blue corner. ':'')+(item.kind==='vinyl'?'Tap the disk in Preview to spin it.':'Tap a spine to turn a book. The sound plays in the editor and Preview only.')+'</p>';
  let body='';
  if(item.kind==='vinyl'){
   body=`<div class="ax-art-grid">${upload('thumb','Cover',item.thumb)}${upload('diskArt','Disk image',item.diskArt)}</div>
@@ -436,7 +452,7 @@ function axObjectPanel(item,range){
    ${field('title','Shelf title',item.title,'Optional')}${tip}`;
  }
  return `<div class="ax-inspector">
-  <div class="fr"><strong>${axObjects[item.kind]}</strong><button type="button" class="btng" data-ax-op="library">Objects</button></div>
+  <div class="fr"><strong>${axObjects[item.kind]}</strong><button type="button" class="btng" data-ax-op="library">${axActive()?'Objects':'Done'}</button></div>
   ${body}<div class="fr"><span>Text color</span><input type="color" aria-label="Text color" data-ax-field="color" value="${axColor(item.color,'#ffffff')}"></div>
   ${range('w','Width','%')}</div>`;
 }
@@ -446,11 +462,14 @@ function axArtwork(item,key){
 }
 
 function axRender(){
- const sc=$('scroll');sc.classList.remove('ps-ax-editing','ps-ax-edit-wide','ps-ax-edit-base','ps-ax-page','ps-ax-full');sc.style.removeProperty('container-type');for(const k of ['--ax-base-height','--ax-wide-height'])sc.style.removeProperty(k);
- if(!axActive())return;
- sc.style.containerType='inline-size';sc.classList.add('ps-ax-page');sc.classList.toggle('ps-ax-full',S.alexandrite.fullWidth===true);
+ const sc=$('scroll');sc.classList.remove('ps-ax-editing','ps-ax-edit-wide','ps-ax-edit-base','ps-ax-page','ps-ax-full','ps-ax-classic');sc.style.removeProperty('container-type');for(const k of ['--ax-base-height','--ax-wide-height'])sc.style.removeProperty(k);
+ const free=axActive();
+ if(!free&&!axItems().length&&!Object.keys(axPositions()).length)return;
+ sc.style.containerType='inline-size';
+ sc.classList.add(free?'ps-ax-page':'ps-ax-classic');
+ sc.classList.toggle('ps-ax-full',free&&S.alexandrite.fullWidth===true);
  for(const el of sc.querySelectorAll('[data-cid]')){
-  const id=el.dataset.cid;if(!axValidId(id)||getComputedStyle(el).display==='none')continue;el.dataset.axId=id;const t=axRecord(id);if(t)axApply(el,t);
+  const id=el.dataset.cid;if(!axValidId(id)||getComputedStyle(el).display==='none')continue;if(free)el.dataset.axId=id;const t=axRecord(id);if(t)axApply(el,t);
  }
  for(const item of axItems().slice(0,150)){
   if(!axValidId(item?.id)||!item.id.startsWith('ax:')||(!axIsObject(item)&&!['text','shape','button','image'].includes(item.kind)))continue;
@@ -468,21 +487,24 @@ function axRender(){
   if(item.kind==='bookshelf')axRevealBook(el.querySelector('.ax-book-choice:checked'),true);
 
  }
+ if(!free){axMark();return}
  const extent=document.createElement('div');extent.className='ps-ax-extent';extent.setAttribute('aria-hidden','true');
  const a=S.alexandrite,b=axExtent(axItems(),a.height,'base'),w=axExtent(axItems(),a.wideHeight??a.height,'wide');sc.style.setProperty('--ax-base-height',b/100);sc.style.setProperty('--ax-wide-height',w/100);sc.append(extent);axMark();
 }
 function axModeControls(){
- return '<div class="lbl">Layout mode</div><div class="ps-ax-mode"><button type="button" data-ax-mode="classic" aria-pressed="'+!axActive()+'"><b>Classic</b><small>Structured layout</small></button><button type="button" data-ax-mode="alexandrite" aria-pressed="'+axActive()+'"><b>Alexandrite</b><small>Free placement &amp; layers</small></button></div>'+(axActive()?axControls():'<p class="sub">Switch without losing your current design.</p>');
+ return '<div class="lbl">Layout mode</div><div class="ps-ax-mode"><button type="button" data-ax-mode="classic" aria-pressed="'+!axActive()+'"><b>Classic</b><small>Structured layout</small></button><button type="button" data-ax-mode="alexandrite" aria-pressed="'+axActive()+'"><b>Alexandrite</b><small>Free placement &amp; layers</small></button></div>'+(axActive()||axContentEdit()?axControls():'<p class="sub">'+(axItems().length?'Tap an item to edit it. Your Alexandrite positions are saved.':'Both layouts share the same content.')+'</p>');
 }
 function axControls(){
  const rows=axTargets(),id=axSelected,root=id?axRecord(id):null,t=axResolved(root||{},axVariant),item=id?axItem(id):null,p=axClean(t);
- const range=(k,label,unit)=>{const [min,max]=AX_LIMITS[k];return sld(label,'data-ax-range="'+k+'"',p[k],min,max,unit)};
+ const range=(k,label,unit)=>{if(!axActive())return '';const [min,max]=AX_LIMITS[k];return sld(label,'data-ax-range="'+k+'"',p[k],min,max,unit)};
  const layerList=rows.length?rows.map(el=>{const k=el.dataset.axId,rec=axRecord(k);return '<button type="button" data-ax-select="'+esc(k)+'" aria-pressed="'+(id===k)+'"><span>'+esc(axLabel(k))+'</span><small>'+ (axResolved(rec||{},axVariant).hidden?'Hidden':axItem(k)?'Element':'Classic')+'</small></button>'}).join(''):'<p class="sub">Add your first element.</p>';
  const object=axIsObject(item);
- const edit=id&&rows.some(el=>el.dataset.axId===id)?(object?'':'<div class="lbl">Selected · '+esc(axLabel(id))+'</div>')+
+ const content=(!id||object?'':'<div class="lbl">Selected · '+esc(axLabel(id))+'</div>')+
   (object?axObjectPanel(item,range):item?'<div class="lbl">Content</div>'+(!['shape','image'].includes(item.kind)?'<textarea class="field" data-ax-field="text" aria-label="Element text">'+esc(item.text||'')+'</textarea>':'')+(item.kind==='button'?'<input type="url" data-ax-field="url" value="'+esc(item.url||'')+'" placeholder="https://example.com" aria-label="Button destination">':'')+(item.kind==='image'?'<input type="text" data-ax-field="alt" maxlength="160" value="'+esc(item.alt||'')+'" placeholder="Image description" aria-label="Image description"><button type="button" class="btng" data-ax-op="replace-image">Replace original image</button>':'')+
   '<div class="fr"><span>Fill</span><input type="color" data-ax-field="fill" value="'+axColor(item.fill,'#000000')+'"></div><div class="fr"><span>Text color</span><input type="color" data-ax-field="color" value="'+axColor(item.color,'#ffffff')+'"></div>'+
-  '<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div><div class="fr"><span>Corner radius</span><input type="number" min="0" max="100" data-ax-field="radius" value="'+(Number(item.radius)||0)+'" aria-label="Corner radius"></div>'+range('w','Width','%')+range('h','Minimum height','%'):'')+
+  '<div class="fr"><span>Font size</span><input type="number" min="10" max="100" data-ax-field="fontSize" value="'+(Number(item.fontSize)||24)+'" aria-label="Font size"></div><div class="fr"><span>Corner radius</span><input type="number" min="0" max="100" data-ax-field="radius" value="'+(Number(item.radius)||0)+'" aria-label="Corner radius"></div>'+range('w','Width','%')+range('h','Minimum height','%'):'');
+ if(!axActive())return content+(object?'':'<button type="button" class="btng" data-ax-op="library">Done</button>');
+ const edit=id&&rows.some(el=>el.dataset.axId===id)?content+
   range('x',item?'Horizontal position':'Horizontal offset','%')+range('y',item?'Vertical position':'Vertical offset','%')+range('s','Scale','%')+range('r','Rotation','°')+range('opacity','Opacity','%')+range('z','Layer','')+
   '<div class="ps-ax-actions"><button type="button" class="btng" data-ax-op="hide">'+(t?.hidden?'Show':'Hide')+'</button><button type="button" class="btng" data-ax-op="front">Bring forward</button><button type="button" class="btng" data-ax-op="back">Send backward</button>'+(item?'<button type="button" class="btng" data-ax-op="duplicate">Duplicate</button><button type="button" class="btng" data-ax-op="delete">Delete</button>':'<button type="button" class="btng" data-ax-op="reset">Reset position</button>')+'</div>':
   '<p class="sub">Tap an element on the page or select it from Layers.</p>';
@@ -510,11 +532,11 @@ function axObjectStart(sc,w,kind){
 }
 function axRevealObject(sc,id){
  const el=axTargets().find(row=>row.dataset.axId===id);
- if(!el)return;
+ if(!el||!el.getClientRects().length)return;
  const frame=sc.getBoundingClientRect(),rect=el.getBoundingClientRect(),sheet=$('sheet').getBoundingClientRect();
  const bottom=sheet.right>frame.left&&sheet.left<frame.right?Math.min(frame.bottom,sheet.top):frame.bottom;
  const delta=Math.min(rect.top-frame.top-28,rect.bottom-bottom+28);
- if(delta>0)sc.scrollTop+=delta*sc.clientWidth/Math.max(1,frame.width);
+ if(delta>0||rect.top<frame.top)sc.scrollTop+=(delta>0?delta:rect.top-frame.top-28)*sc.clientWidth/Math.max(1,frame.width);
 }
 function axAdd(kind,src=''){
  if((!Object.hasOwn(axObjects,kind)&&!['text','shape','button','image'].includes(kind))||axItems().length>=150){toast('Element limit reached.');return}
@@ -531,8 +553,10 @@ function axAdd(kind,src=''){
 function axSetMode(enabled){
  if(axActive()===enabled)return;
  clearTimeout(ht);pushHist();
- S=axMode(S,enabled);cvOn=false;selC=null;axSelected=null;playIn=false;
+ const selected=axItem(axSelected)?.id||null;
+ S=axMode(S,enabled);cvOn=false;selC=null;axSelected=selected;playIn=false;
  refresh();pushHist();
+ if(selected)axRevealObject($('scroll'),selected);
 }
 // A selection belongs to one active editing surface. Never fall back to another panel.
 let selectedRow=null;
@@ -542,9 +566,9 @@ function deleteTarget(){
   const item=skCurrent();
   return item&&!item.locked?{list:skList(),item,label:'sticker',sticker:true}:null;
  }
- const id=axEdit()?axSelected:tab==='canvas'&&cvOn?selC:selectedRow;
+ const id=axEdit()||axContentEdit()?axSelected:tab==='canvas'&&cvOn?selC:selectedRow;
  if(!id)return null;
- if(axEdit()&&axItem(id)){
+ if(axContentEdit()&&axItem(id)){
   const item=axItem(id);
   return {list:axItems(),item,id,label:(axObjects[item.kind]||item.kind).toLowerCase()};
  }
@@ -609,7 +633,7 @@ function axBind(){
  const panel=$('sb'),sc=$('scroll'),input=document.createElement('input');input.type='file';input.id='psAxImageInput';input.hidden=true;input.accept='image/png,image/jpeg,image/gif,image/webp';document.body.append(input);let replacing=null;
  input.addEventListener('change',()=>{const file=input.files[0],id=replacing;input.value='';replacing=null;if(!file)return;readOriginalImage(file,src=>{if(id){const item=axItem(id);if(item&&item.kind==='image'){item.src=src;refresh()}}else if(axActive())axAdd('image',src)})});
  panel.addEventListener('change',e=>{
-  const key=e.target.dataset.axArt;if(!key||!axEdit())return;
+  const key=e.target.dataset.axArt;if(!key||!axContentEdit())return;
   const file=e.target.files[0],item=axItem(axSelected),target=axArtwork(item,key);
   e.target.value='';
   if(file&&item?.kind==='bookshelf'&&['newBook','cover','spine'].includes(key))return axBookUpload(item,key,file);
@@ -623,7 +647,7 @@ function axBind(){
  });
  panel.addEventListener('click',e=>{
   const obj=e.target.closest('[data-ax-choice],[data-ax-clear],[data-ax-book]');
-  if(obj&&axEdit()){
+  if(obj&&axContentEdit()){
    const item=axItem(axSelected),{axChoice:key,value,axClear,axBook}=obj.dataset;
    if(!axIsObject(item))return;
    if(axBook&&item.kind==='bookshelf')return axBookAction(item,axBook);
@@ -637,18 +661,18 @@ function axBind(){
   }
   const b=e.target.closest('[data-ax-mode],[data-ax-select],[data-ax-add],[data-ax-op],[data-ax-variant]');if(!b)return;
   if(b.dataset.axMode)return axSetMode(b.dataset.axMode==='alexandrite');
+  if(b.dataset.axOp==='library'){axSelected=null;axMark();return openSheet('layout',true)}
+  if(b.dataset.axOp==='replace-image'&&axContentEdit()&&axItem(axSelected)?.kind==='image'){replacing=axSelected;return input.click()}
   if(!axActive())return;
   if(b.dataset.axVariant){axVariant=b.dataset.axVariant==='wide'?'wide':'base';axMark();return openSheet('layout',true)}
   if(b.dataset.axSelect)return axSelect(b.dataset.axSelect);
   if(b.dataset.axAdd==='image'){replacing=null;return input.click()}
   if(b.dataset.axAdd)return axAdd(b.dataset.axAdd);
   const op=b.dataset.axOp;
-  if(op==='library'){axSelected=null;axMark();return openSheet('layout',true)}
   if(op==='snap'){S.alexandrite.snap=S.alexandrite.snap===false;return refresh()}
   if(op==='full-width'){S.alexandrite.fullWidth=!S.alexandrite.fullWidth;return refresh()}
   if(op==='delete')return deleteSelection();
   const root=axRecord(axSelected,true);if(!root)return;const current=axResolved(root,axVariant),t=axEditRecord(axSelected);
-  if(op==='replace-image'&&axItem(axSelected)?.kind==='image'){replacing=axSelected;return input.click()}
   if(op==='hide')t.hidden=!current.hidden;
   else if(op==='front')t.z=axNumber('z',(current.z||0)+1);
   else if(op==='back')t.z=axNumber('z',(current.z||0)-1);
@@ -657,7 +681,7 @@ function axBind(){
   refresh();
  });
  panel.addEventListener('input',e=>{
-  const f=e.target,k=f.dataset.axRange,field=f.dataset.axField;if(!axEdit())return;if(f.hasAttribute('data-ax-page-height')){S.alexandrite[axVariant==='wide'?'wideHeight':'height']=Math.min(2000,Math.max(100,Number(f.value)||100));rngUpd(f);return light()}if(!k&&!field)return;
+  const f=e.target,k=f.dataset.axRange,field=f.dataset.axField;if(!axEdit()&&!(field&&axContentEdit()))return;if(f.hasAttribute('data-ax-page-height')){S.alexandrite[axVariant==='wide'?'wideHeight':'height']=Math.min(2000,Math.max(100,Number(f.value)||100));rngUpd(f);return light()}if(!k&&!field)return;
   const t=axRecord(axSelected,true);if(!t)return;
   if(k&&Object.hasOwn(AX_LIMITS,k)){axEditRecord(axSelected)[k]=axNumber(k,Number(f.value));rngUpd(f)}
   if(field&&axItem(axSelected)){
@@ -719,7 +743,7 @@ function axBind(){
    return;
   }
   if(e.target===sc&&!preview){
-   if(axEdit()&&axSelected)axSelect(null);
+   if((axEdit()||axContentEdit())&&axSelected)axSelect(null);
    else if(tab==='stickers'&&skSelected){skSelected=null;skMode='layers';openSheet(tab,true)}
    else if(cvOn&&selC){selC=null;renderPage();openSheet(tab,true)}
    else if(selectedRow){selectedRow=null;syncDelete()}
@@ -842,8 +866,8 @@ const now=Date.now(),N=S.links.length,bAt=i=>(S.blocks||[]).filter(b=>Math.min(b
  sc.innerHTML=`<div class="${photoClass} stg ps-header-photo" data-open="header"><img src="${esc(avatar)}" alt="" draggable="false"></div>
  ${S.titleStyle==='logo'&&S.logo?`<div class="nm stg logo" data-open="header"><img src="${S.logo}" alt="${esc(S.name)}"></div>`:`<h1 class="nm stg" data-open="header">${esc(S.name||(preview?'':'Your name'))}</h1>`}<p class="bio stg" data-open="header">${esc(S.bio)}</p>${(()=>{const ic=S.socOn!==false?(S.socials||[]).filter(x=>x.url||!preview).map(x=>{const st=S.socStyle||'both',nm=esc(x.name||'');return `<a class="soc ${st}${x.url?'':' nourl'}" target="_blank" rel="noopener" href="${esc(hrefS(x))}" data-open="socials" aria-label="${nm||'Link'}" style="--cut:${S.wall.a}">${st==='names'?'':iconOf(x)}${st!=='icons'&&nm?`<span>${nm}</span>`:''}</a>`}).join(''):'';const bn=S.banner;return (ic?`<div class="socs stg">${ic}</div>`:'')+(bn&&bn.on&&bn.text?`<div class="banner stg" data-open="banner" style="background:${bn.bg};color:${bn.fg}">${esc(bn.text)}</div>`:'')})()}
  ${preview?'':'<div class="addrow stg"><button class="addpill" data-open="links">+ Add link</button></div>'}
- ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:axActive()&&axItems().some(axIsObject)?'':'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
- sc.scrollTop=y;skRender();tickCd();tagCanvas();axRender();applyCss();if(axActive())sc.scrollTop=y;syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
+ ${PaperStishShop.profile(profileShop,items?`<ul class="pls ${S.listLayout||'list'}">${items}</ul>`:axItems().length?'':'<p class="empty">No links yet</p>','ps-store',!!items,S.btn,{preview:S.shopCard||{},active:shopView},S.bt)}${S.hideFooter?'':FOOT}`;
+ sc.scrollTop=y;skRender();tickCd();tagCanvas();axRender();applyCss();if(axActive()||axItems().length)sc.scrollTop=y;syncBar();let n=0;sc.querySelectorAll('.stg').forEach(el=>{if(el.offsetParent!==null)el.style.setProperty('--d',(n++*80)+'ms')});playIn=false;renderTb();
 }
 function renderTb(){
  syncDelete();

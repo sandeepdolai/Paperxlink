@@ -711,6 +711,8 @@ body.preview .scroll{padding-bottom:110px}
 /* Alexandrite responsive placement, shared by editor and scriptless published page. */
 #scroll .ps-ax-positioned{--ax-live-x:var(--ax-base-x);--ax-live-y:var(--ax-base-y);--ax-live-w:var(--ax-base-w);--ax-live-h:var(--ax-base-h);--ax-live-scale:var(--ax-base-scale);--ax-live-rotate:var(--ax-base-rotate);--ax-live-opacity:var(--ax-base-opacity);--ax-live-z:var(--ax-base-z);--ax-live-display:var(--ax-base-display)}
 #scroll>.ps-ax-element{max-width:none;margin:0}
+#scroll.ps-ax-classic>.ps-ax-element{margin:var(--gap,16px) auto 0;max-width:100%}
+#scroll.ps-ax-classic>.ps-ax-selected{outline:2px solid #007aff;outline-offset:3px}
 #scroll>.ps-ax-extent{position:absolute;left:0;top:calc(100cqw * var(--ax-base-height,1));height:1px;width:1px;pointer-events:none;visibility:hidden;margin:0}
 @container(min-width:600px){#scroll .ps-ax-positioned{--ax-live-x:var(--ax-wide-x);--ax-live-y:var(--ax-wide-y);--ax-live-w:var(--ax-wide-w);--ax-live-h:var(--ax-wide-h);--ax-live-scale:var(--ax-wide-scale);--ax-live-rotate:var(--ax-wide-rotate);--ax-live-opacity:var(--ax-wide-opacity);--ax-live-z:var(--ax-wide-z);--ax-live-display:var(--ax-wide-display)}#scroll>.ps-ax-extent{top:calc(100cqw * var(--ax-wide-height,1))}}
 #scroll.ps-ax-edit-base .ps-ax-positioned{--ax-live-x:var(--ax-base-x);--ax-live-y:var(--ax-base-y);--ax-live-w:var(--ax-base-w);--ax-live-h:var(--ax-base-h);--ax-live-scale:var(--ax-base-scale);--ax-live-rotate:var(--ax-base-rotate);--ax-live-opacity:var(--ax-base-opacity);--ax-live-z:var(--ax-base-z);--ax-live-display:var(--ax-base-display)}
