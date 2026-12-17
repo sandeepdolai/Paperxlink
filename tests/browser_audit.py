@@ -1100,8 +1100,9 @@ def check_shared_modes(page,base,out):
     page.reload()
     assert page.evaluate("PaperStishProject.open('editor').state.alexandrite.enabled") is False
     check_stack()
-    assert page.evaluate("""()=>{
-        const doc=new DOMParser().parseFromString(window.testSnapshot().markup,'text/html');
+    assert page.evaluate("""async()=>{
+        const snapshot=await window.testSnapshot();
+        const doc=new DOMParser().parseFromString(snapshot.markup,'text/html');
         return doc.querySelectorAll('#scroll.ps-ax-classic .ps-ax-element').length===7 &&
           !doc.querySelector('.ps-ax-selected,.ps-ax-handle,.ps-ax-extent') &&
           doc.querySelector('.ps-ax-button').href==='https://example.org/collection' &&
