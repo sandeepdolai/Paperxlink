@@ -18,6 +18,7 @@ globalThis.PaperStishIcon = (() => {
  const raster = src => typeof src==='string' && /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i.test(src);
  function normalize(input={},size=32){
   const s=input||{}, out={};
+  size=Number.isFinite(size)?Math.min(112,Math.max(12,size)):32;
   for(const [k,[lo,hi,d]] of Object.entries(ranges)){
    const n=s[k];out[k]=Number.isFinite(n)?Math.min(hi,Math.max(lo,Math.round(n))):(['width','height'].includes(k)?size:d);
   }

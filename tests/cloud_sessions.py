@@ -655,6 +655,40 @@ def main():
             page.locator('.ps-entry-dialog [type=submit]').click()
             expect(page.locator('.ps-entry-dialog')).to_have_count(0)
         assert public_snapshot() is None
+        # Exercise the signed-in icon upload path before adding other canvas media.
+        page.goto(base+'/home/editor')
+        expect(page.locator('#scroll .nm')).to_be_visible()
+        if page.locator('#coachx').is_visible():
+            page.locator('#coachx').click()
+        page.locator('#tb [data-tab=links]').click()
+        page.locator('[data-act=ladd]').click()
+        page.locator('#sb [data-f=label]').fill('My icon test')
+        page.locator('#sb [data-f=url]').fill('https://example.org/portfolio')
+        page.locator('#sb [data-act=lico]').click()
+        def artwork(control,filename):
+            with page.expect_file_chooser() as chooser:
+                page.locator('#ix [data-ix-action='+control+']').click()
+            chooser.value.set_files(ROOT/'assets/images'/filename)
+        artwork('logo','avatar-portrait-male.webp')
+        expect(page.locator('#ix-zoom')).to_be_visible()
+        page.locator('#ix [data-tool=Background]').click()
+        page.locator('#ix [data-value=image]').click()
+        artwork('background','avatar-portrait-female.webp')
+        expect(page.locator('#scroll .ix-wall')).to_have_count(1)
+        page.locator('#ix [data-tool=Source]').click()
+        page.locator('#ix [data-ix-action=save]').click()
+        page.locator('#ix [data-ix-action=done]').click()
+        page.locator('#save').click()
+        expect(page.locator('#toast')).to_have_text('Saved')
+        page.reload()
+        expect(page.locator('#scroll .ix-art img')).to_have_attribute('src',re.compile('^data:image/webp;base64,'))
+        expect(page.locator('#scroll .ix-wall')).to_have_attribute('src',re.compile('^data:image/webp;base64,'))
+        assert page.evaluate('''()=>{
+            const s=PaperStishProject.open('editor').state;
+            const row=s.links.find(r=>r.label==='My icon test');
+            return s.savedIcons[0].icon===row.icon&&s.savedIcons[0].iconBackground===row.iconBackground;
+        }''')
+        assert public_snapshot() is None
         # Save and reload actual Alexandrite media and placements through the signed-in cloud writer.
         page.goto(base+'/home/editor')
         coach=page.locator('#coachx')
@@ -721,6 +755,8 @@ def main():
         expect(page.locator('#publication-controls a')).to_have_attribute('href',base+'/'+slug)
         snapshot=public_snapshot()
         assert snapshot and 'Separate account' in snapshot['markup']
+        assert 'ix-wall' in snapshot['markup'] and 'ix-frame' in snapshot['markup'] and 'My icon test' in snapshot['markup']
+        assert 'savedIcons' not in snapshot['markup'] and 'ix-upload' not in snapshot['markup']
         assert 'Alexandrite authenticated publication' in snapshot['markup']
         assert 'ps-ax-vinyl' in snapshot['markup'] and 'Independent disk' in snapshot['markup']
         assert 'ps-ax-bookshelf' in snapshot['markup'] and 'Independent book' in snapshot['markup']

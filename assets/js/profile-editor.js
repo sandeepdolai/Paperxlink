@@ -45,7 +45,21 @@ let projectRevision=0;try{const p=PaperStishProject.open('editor');S=p.state;pro
 S=Object.assign({tc:'',altFont:false,tfont:1,titleStyle:'text',logo:'',hideFooter:false,fine:{},listLayout:'list',cfont:'',soc:{},socOn:true,socStyle:'both',el:{},blocks:[],css:'',cssOn:true,tr:{},canvas:{on:false},banner:{on:false,text:'',bg:'#ffd9b0',fg:'#2d1106'},set:{slug:'',title:'',desc:'',domain:'',noindex:false}},S);
 S.anim=S.anim||'fade';S.fx=S.fx||'none';let playIn=true;
 const save=()=>queue();
-const snap=()=>JSON.stringify(S);
+// Keep one copy of each original for all undo steps, even when its style
+// or image is shared between many links. These tokens never leave this tab.
+const iconHistory=new Map(),iconOriginals=new Map();
+function historyField(key,value){
+ if((key!=='icon'&&key!=='iconBackground')||typeof value!=='string'||!value.startsWith('data:image/'))return value;
+ if(!iconHistory.has(value)){
+  const id='local-icon:'+crypto.randomUUID();
+  iconHistory.set(value,id);iconOriginals.set(id,value);
+ }
+ return iconHistory.get(value);
+}
+function historyValue(key,value){
+ return key==='icon'||key==='iconBackground'?iconOriginals.get(value)??value:value;
+}
+const snap=()=>JSON.stringify(S,historyField);
 let hist=[snap()],hi=0,savedSnap=hist[0],ht;
 function btns(){$('undo').disabled=hi===0&&snap()===hist[0];$('redo').disabled=hi>=hist.length-1;document.body.classList.toggle('dirty',snap()!==savedSnap||hi<hist.length-1)}
 function pushHist(){const j=snap();if(j===hist[hi]){btns();return}hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>100)hist.shift();hi=hist.length-1;btns()}
@@ -75,10 +89,20 @@ let clicks={},versions=[],countMode=false,openL=null,pendingThumb=null;
 try{clicks=JSON.parse(localStorage.getItem(accountKey('pe-clicks'))||'{}')}catch(e){}
 try{versions=JSON.parse(localStorage.getItem(accountKey('pe-versions'))||'[]')}catch(e){}
 const saveClicks=()=>{try{localStorage.setItem(accountKey('pe-clicks'),JSON.stringify(clicks))}catch(e){}};
-function addVersion(name){const c=JSON.parse(snap());c.stickers=[];c.image='';c.logo='';c.cfont='';if(c.wall)c.wall.img='';c.links.forEach(l=>l.thumb='');(c.blocks||[]).forEach(b=>{b.img='';b.thumb=''});
+function addVersion(name){const c=JSON.parse(snap());delete c.savedIcons;
+ for(const item of [...c.links,...(c.socials||[])]){
+  if(item.icon?.startsWith('local-icon:'))item.icon='';
+  delete item.iconBackground;
+ }
+ c.stickers=[];c.image='';c.logo='';c.cfont='';if(c.wall)c.wall.img='';c.links.forEach(l=>l.thumb='');(c.blocks||[]).forEach(b=>{b.img='';b.thumb=''});
  versions.unshift({name:name||'Version',t:Date.now(),s:c});versions=versions.slice(0,20);
  for(let n=0;n<8;n++){try{localStorage.setItem(accountKey('pe-versions'),JSON.stringify(versions));return}catch(e){versions.pop()}}}
-function restoreVersion(i){const v=versions[i];if(!v)return;const cur=S,n=JSON.parse(JSON.stringify(v.s));n.image=cur.image;n.logo=cur.logo;n.cfont=cur.cfont;n.stickers=cur.stickers||[];
+function restoreVersion(i){const v=versions[i];if(!v)return;const cur=S,n=JSON.parse(JSON.stringify(v.s));n.image=cur.image;n.logo=cur.logo;n.cfont=cur.cfont;n.stickers=cur.stickers||[];n.savedIcons=cur.savedIcons||[];
+ for(const kind of ['links','socials'])for(const row of n[kind]||[]){
+  const old=cur[kind]?.find(o=>o.id===row.id);
+  if(old?.iconBackground)row.iconBackground=old.iconBackground;
+  if(old?.icon&&!row.ik&&!row.ie&&!row.psBrand&&!row.iconSticker&&!row.iconAuto)row.icon=old.icon;
+ }
  if(n.wall&&n.wall.type==='image')n.wall.img=(cur.wall&&cur.wall.img)||'';n.links.forEach(l=>{const o=cur.links.find(x=>x.id===l.id);l.thumb=o?o.thumb||'':''});(n.blocks||[]).forEach(b=>{const o=(cur.blocks||[]).find(x=>x.id===b.id);if(o){b.img=o.img;b.thumb=o.thumb}});S=n}
 async function regFont(){if(!S.cfont)return;try{const ff=new FontFace('UserFont','url('+S.cfont+')');await ff.load();document.fonts.add(ff);renderPage()}catch(e){toast('Could not load that font')}}
 const NAMES=['Instagram','TikTok','YouTube','X (Twitter)','Facebook','LinkedIn','Snapchat','Pinterest','Reddit','Twitch','Discord','Telegram','WhatsApp','Threads','Bluesky','Mastodon','Spotify','Apple Music','SoundCloud','Bandcamp','Deezer','Tidal','Amazon Music','YouTube Music','GitHub','GitLab','Dribbble','Behance','Figma','Medium','Substack','Patreon','Ko-fi','Buy Me a Coffee','PayPal','Cash App','Venmo','Shopify','Etsy','Amazon','eBay','Gumroad','Notion','Signal','LINE','WeChat','KakaoTalk','VK','Weibo','Tumblr','Flickr','Vimeo','Kick','Rumble','Goodreads','Letterboxd','Steam','Xbox','PlayStation','Roblox','Strava','Calendly','Zoom','Slack','Product Hunt','Stack Overflow','Quora','Yelp','Airbnb','Website','Email','Phone','Location'];
@@ -1827,14 +1851,14 @@ $('cphex').addEventListener('input',e=>{let v=e.target.value.trim();if(v[0]!=='#
 $('cpc').onclick=()=>{applyColor(pk.k,pk.orig);closePick()};
 $('cps').onclick=closePick;
 $('cpk').addEventListener('click',e=>{if(e.target===$('cpk'))closePick()});
-function restore(j){const art=iconEditor.resume();resetTaps();S=JSON.parse(j);axSelected=null;selectedRow=null;selC=null;if(skSelected&&!skCurrent()){skSelected=null;skMode='all'}playIn=false;renderPage();if(tab)openSheet(tab,true);if(art&&(art.type==='soc'?S.socials:S.links)?.some(r=>r.id===art.id))iconEditor.open(art.type,art.id,art.tab);btns()}
+function restore(j){const art=iconEditor.resume();resetTaps();S=JSON.parse(j,historyValue);axSelected=null;selectedRow=null;selC=null;if(skSelected&&!skCurrent()){skSelected=null;skMode='all'}playIn=false;renderPage();if(tab)openSheet(tab,true);if(art&&(art.type==='soc'?S.socials:S.links)?.some(r=>r.id===art.id))iconEditor.open(art.type,art.id,art.tab);btns()}
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
 $('cancel').onclick=()=>{if(pendingMediaReads){toast('Finish loading your selected files first.');return}clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
 async function persistEditor(){
  if(editorSaving||pendingMediaReads){if(pendingMediaReads)toast('Finish loading your selected files before saving.');return false}
  editorSaving=true;$('save').disabled=true;clearTimeout(ht);pushHist();
- try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return false}pushHist();savedSnap=snap();hist=[savedSnap];hi=0;btns();closeSheet();renderPage();toast('Saved');return true}
+ try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return false}iconHistory.clear();iconOriginals.clear();savedSnap=snap();hist=[savedSnap];hi=0;btns();closeSheet();renderPage();toast('Saved');return true}
  catch(error){toast(error.message||'Could not save profile.');btns();return false}
  finally{editorSaving=false;$('save').disabled=false}
 }

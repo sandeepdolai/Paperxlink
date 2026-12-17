@@ -242,7 +242,7 @@ export function integrateEditor(js){
  });
 `+apply)
  .replaceAll('P[it.key||it.type]', 'P[it.psBrand||it.key||it.type]')
- .replace('const snap=()=>JSON.stringify(S);',()=> 'const psClock=('+createLinkClock.toString()+')();\nconst snap=()=>JSON.stringify(S);')
+ .replace('const snap=()=>',()=> 'const psClock=('+createLinkClock.toString()+')();\nconst snap=()=>')
  .replace("l.from&&now<new Date(l.from).getTime()?'Scheduled':(l.to&&now>new Date(l.to).getTime()?'Expired':'')","psClock.status(l,now)")
  .replace('<div class="lbl">Show from</div>',()=>'<p class="sub" data-ps-zone>${esc(psClock.note(l))}</p><div class="lbl">Show from</div>')
  .replaceAll('value="${l.from||\'\'}"',()=> 'value="${esc(l.from||\'\')}"')

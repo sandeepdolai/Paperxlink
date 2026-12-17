@@ -1252,6 +1252,9 @@ def check_icon_studio(page,base,out,width):
     def opt(name):
         f('#ix [data-value="'+name+'"]').click()
     def snap(name):
+        if width<820:
+            bounds=f('#scroll [data-lid="101"]').bounding_box()
+            assert bounds['y']+bounds['height']<=f('#sheet').bounding_box()['y']+1, bounds
         assert f('#ix-body').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         if width==390:
             page.screenshot(path=str(out/f'icon-{name}.png'),animations='disabled',timeout=15000)

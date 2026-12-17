@@ -38,6 +38,7 @@ globalThis.createIconEditor = function(api){
   return [...out];
  }
  function thumb(x,limit){
+  if(x.iconOff||x.ip==='none')return glyph('upload');
   const d=settings(x),scale=limit/Math.max(d.width,d.height);
   return '<i class="ix-mini" style="transform:scale('+scale+')">'+api.draw({...x,ip:'left',iconStyle:{...d,offsetX:0,offsetY:0,motion:'none'}})+'</i>';
  }
@@ -68,7 +69,7 @@ globalThis.createIconEditor = function(api){
   const ink=(a,b,c,mode)=>mode==='gradient'?color(a,'Start color')+color(b,'End color')+range(c,'Angle','°'):color(a,'Color');
   switch(tab){
    case 'Source':return '<div class="ix-sources">'+Object.keys(names).map(k=>button(k,glyph(k)+names[k])).join('')+'</div>'+
-    group([button('save',glyph('saved')+' Save for reuse'),button('automatic','Automatic')])+
+    group([button('save',glyph('saved')+' Save for reuse',x.iconOff||x.ip==='none'?'disabled':''),button('automatic','Automatic')])+
     empty('Uploads keep the original JPEG, PNG, GIF or WebP. Saved icons stay with this profile.');
    case 'Crop':return '<div class="ix-crop" aria-label="Drag to position artwork"><div id="ix-canvas">'+thumb(x,102)+'</div></div>'+
     choose('fit',[['cover','Fill'],['contain','Fit']])+range('zoom','Zoom')+
@@ -97,7 +98,7 @@ globalThis.createIconEditor = function(api){
    '<div id="ix-body">'+controls(x)+'</div>';
   const rail=root.querySelector('.ix-tabs'),active=rail.querySelector('[aria-pressed=true]');
   rail.scrollLeft=prior;
-  if(active.offsetLeft<rail.scrollLeft||active.offsetLeft+active.offsetWidth>rail.scrollLeft+rail.clientWidth)
+  if(active.offsetLeft<rail.scrollLeft+10||active.offsetLeft+active.offsetWidth>rail.scrollLeft+rail.clientWidth-10)
    rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
   $('ix-body').scrollTop=y||0;
  }
@@ -106,17 +107,34 @@ globalThis.createIconEditor = function(api){
   root.hidden=true;root.replaceChildren();$('sheet').classList.remove('ix-open');
   api.dismissLibrary();
  }
+ // Scroll only the preview, accounting for the mobile card's scale and the sheet.
+ function reveal(){
+  const row=current();if(!row)return;
+  const sc=$('scroll'),el=sc.querySelector(social()?'[data-social-id="'+row.id+'"]':'[data-lid="'+row.id+'"]');
+  if(!el||!el.getClientRects().length)return;
+  const frame=sc.getBoundingClientRect(),sheet=$('sheet').getBoundingClientRect(),rect=el.getBoundingClientRect();
+  const bottom=sheet.right>frame.left&&sheet.left<frame.right?Math.min(frame.bottom,sheet.top):frame.bottom;
+  if(rect.top>=frame.top+16&&rect.bottom<=bottom-20)return;
+  const dy=rect.top+rect.height/2-(frame.top+bottom)/2;
+  sc.scrollTop+=dy*sc.clientWidth/Math.max(1,frame.width);
+ }
+ $('sheet').addEventListener('transitionend',e=>{if(e.target===$('sheet')&&target)reveal()});
+ window.addEventListener('resize',()=>{if(target)requestAnimationFrame(reveal)});
  function open(type,id,tool='Source'){
   close();target={type,id};tab=tool;api.checkpoint();
   root.hidden=false;$('sheet').classList.add('ix-open');paint();
-  root.querySelector('[data-ix-action="done"]')?.focus({preventScroll:true});
+  root.querySelector('[data-ix-action="done"]')?.focus({preventScroll:true});reveal();
  }
  function replaceSource(x,data){
+  if(data.ip==='none')delete data.ip;
   Object.assign(x,{icon:'',ie:'',ik:'',psBrand:'',iconSticker:'',iconAuto:false,iconOff:false},data);
   if(!social()&&(x.ip||state().iconPos)==='none')x.ip='left';
-  if(!x.iconStyle)x.iconStyle=settings(x);
+  if(!x.iconStyle){
+   x.iconStyle=settings(x);
+   if(!data.icon&&!data.iconSticker)x.iconStyle.radius=0;
+  }
  }
- function commit(keep=false){api.update();paint(keep)}
+ function commit(keep=false){api.update();paint(keep);reveal()}
  function applyArtwork(data,tool){
   const x=current();if(!x)return;
   replaceSource(x,data);
@@ -155,7 +173,7 @@ globalThis.createIconEditor = function(api){
  }
  function finish(){
   if(!target)return;
-  api.update();
+  api.update();reveal();
  }
  root.addEventListener('input',e=>{
   const el=e.target,x=current(),k=el.dataset.ixField||el.dataset.ixHex;
@@ -191,7 +209,12 @@ globalThis.createIconEditor = function(api){
   api.read(f,src=>{
    if(key!==serial||current()!==x)return;
    if(kind==='background'){x.iconBackground=src;field(x,'background','image');commit()}
-   else{replaceSource(x,{icon:src});field(x,'fit',kind==='logo'?'contain':'cover');tab='Crop';commit()}
+   else{
+    const replacing=!!x.iconStyle;
+    replaceSource(x,{icon:src});
+    if(!replacing)field(x,'fit',kind==='logo'?'contain':'cover');
+    tab='Crop';commit();
+   }
   });
  };
  async function website(x){
@@ -239,7 +262,10 @@ globalThis.createIconEditor = function(api){
    if(social()){x.iconOff=true}else x.ip='none';
   }else if(a==='save'){
    const entry=record(x);
-   if(!x.icon&&!x.ik&&!x.ie&&!x.psBrand&&!x.iconSticker)entry.psBrand=model.brand(x.url)||x.key||x.type;
+   if(!x.icon&&!x.ik&&!x.ie&&!x.psBrand&&!x.iconSticker){
+    entry.psBrand=model.brand(x.url)||x.key||x.type;
+    entry.iconAuto=false;
+   }
    state().savedIcons=[entry,...saved().filter(v=>JSON.stringify(v)!==JSON.stringify(entry))];
    api.toast('Added to saved icons');
   }else if(a==='copy'){clipboard=style(x);api.toast('Style copied');return paint(true)}
