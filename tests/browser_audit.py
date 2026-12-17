@@ -745,6 +745,8 @@ def check_shelf_swipe(page,base,out):
     width=page.viewport_size['width']
     page.evaluate("""()=>{
         const p=PaperStishProject.open('editor');
+        // A light background exposes clipped shadows on the last book.
+        p.state.wall={type:'gradient',a:'#b2d6ff',b:'#e2c3ff'};
         p.state.alexandrite={version:1,enabled:true,positions:{},height:100,items:[{
           kind:'bookshelf',id:'ax:'+crypto.randomUUID(),x:8,y:94,w:84,h:3,z:10,
           title:'Favorite Books',label:'Bookshelf',activeBook:16,

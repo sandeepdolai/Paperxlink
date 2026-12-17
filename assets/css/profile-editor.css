@@ -851,7 +851,13 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 .ax-shelf-3d .ax-book:has(.ax-book-choice:checked){
  flex-basis:auto;width:calc(var(--cover) + var(--depth)*.28);margin-inline:var(--opening);
 }
-.ax-shelf-3d .ax-book::after{content: ""; position: absolute; left: 4%; right: 4%; bottom: -16px; height: 18px; background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%); opacity: 0.22; pointer-events: none; transition: opacity 0.5s ease;}
+/* Fade the cast shadow out inside the rail's bottom padding.
+   The tighter contact shadows follow the actual faces as they turn. */
+.ax-shelf-3d .ax-book::after{
+ content:"";position:absolute;left:0;right:0;bottom:-6cqw;height:8cqw;z-index:-1;
+ background:radial-gradient(ellipse 50% 42% at 50% 42%,rgba(21,16,25,.44),rgba(21,16,25,.18) 48%,transparent 100%);
+ opacity:0.22;pointer-events:none;transition:opacity 0.5s ease;
+}
 .ax-shelf-3d .ax-book:has(:checked)::after{opacity:.45}
 /* Compose the same hinge rotation with each face in one transform list.
    Nested rotations can flatten to an invisible cover in software WebKit. */
@@ -866,10 +872,10 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
 }
 .ax-shelf-3d .ax-book-choice:focus-visible+.ax-volume :is(.ax-binding,.ax-jacket){outline:none}
 .ax-shelf-3d .ax-book:has(:focus-visible){outline:2px solid currentColor;outline-offset:3px}
-.ax-shelf-3d .ax-binding{inset:0;transform:var(--pose);border-radius:2px 1px 1px 2px;box-shadow:inset 2px 0 3px rgba(255, 255, 255, 0.14), inset -3px 0 6px rgba(0, 0, 0, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.25)}
+.ax-shelf-3d .ax-binding{inset:0;transform:var(--pose);border-radius:2px 1px 1px 2px;box-shadow:inset 2px 0 3px rgba(255, 255, 255, 0.14), inset -3px 0 6px rgba(0, 0, 0, 0.28), inset 0 1px 2px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.25), 0 .45cqw .65cqw -.26cqw rgba(20,15,22,.25), .16cqw 1cqw 1.4cqw -.62cqw rgba(20,15,22,.14)}
 .ax-shelf-3d .ax-binding b{align-self:start;margin-top:3.8cqw;max-height:43.4cqw;font:500 min(3.05cqw,calc(var(--depth)*.5))/1 var(--ps-font-ui);letter-spacing:.03em;opacity:.92}
 .ax-shelf-3d .ax-binding:after{content: ""; position: absolute; inset: 0; background: linear-gradient( 90deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 18%, rgba(0, 0, 0, 0.0) 68%, rgba(0, 0, 0, 0.16) 92%, rgba(0, 0, 0, 0.28) 100% ); pointer-events: none;}
-.ax-shelf-3d .ax-jacket{right:auto;width:var(--cover);transform:var(--pose) translateX(var(--depth)) rotateY(90deg);border-radius:0 3px 3px 0;box-shadow:inset 0 1px 1px rgba(255, 255, 255, 0.16), inset -1px 0 2px rgba(0, 0, 0, 0.22), 0 14px 32px rgba(0, 0, 0, 0.72);display:grid}
+.ax-shelf-3d .ax-jacket{right:auto;width:var(--cover);transform:var(--pose) translateX(var(--depth)) rotateY(90deg);border-radius:0 3px 3px 0;box-shadow:inset 0 1px 1px rgba(255, 255, 255, 0.16), inset -1px 0 2px rgba(0, 0, 0, 0.22), 0 .48cqw .72cqw -.26cqw rgba(20,15,22,.28), .22cqw 1.25cqw 1.9cqw -.8cqw rgba(20,15,22,.17);display:grid}
 .ax-shelf-3d .ax-jacket:after{position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient( 90deg, rgba(0, 0, 0, 0.28) 0%, rgba(255, 255, 255, 0.18) 2.2%, rgba(0, 0, 0, 0.18) 4.4%, rgba(255, 255, 255, 0.10) 6.5%, rgba(255, 255, 255, 0.0) 14%, rgba(255, 255, 255, 0.04) 55%, rgba(0, 0, 0, 0.08) 100% ), linear-gradient( 180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.0) 12%, rgba(0, 0, 0, 0.0) 88%, rgba(0, 0, 0, 0.14) 100% );}
 .ax-shelf-3d .ax-jacket>b{font-size:4.3cqw;max-height:45cqw;overflow:hidden}
 /* Keep the page block behind the artwork even when a compositor paints
