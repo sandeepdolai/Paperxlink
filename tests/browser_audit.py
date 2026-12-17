@@ -59,6 +59,12 @@ def open_dashboard_link(page):
     page.locator('[data-ref-link="0"]').first.click()
 
 
+def expect_charcoal(panel):
+    expect(panel).to_have_css('background-color','rgb(28, 29, 28)')
+    expect(panel).to_have_css('color','rgb(255, 255, 255)')
+    expect(panel).to_have_css('color-scheme','dark')
+
+
 def check_panels(page,base,out,width):
     f=page.locator
     page.goto(base+'/profile-editor.html')
@@ -75,6 +81,7 @@ def check_panels(page,base,out,width):
     def choose(name):
         f('[data-panel-section='+name+']').click()
     def snapshot(name):
+        expect_charcoal(f('#sheet'))
         if width==390:
             page.screenshot(path=str(out/f'panel-{name}.png'),animations='disabled',timeout=20000)
         sizes=page.evaluate("""()=>['#sheet .sh','#qs','#sb'].map(q=>{
@@ -132,8 +139,19 @@ def check_panels(page,base,out,width):
     if width<820:
         f('#sx').click()
     f('#tb [data-tab=stickers]').click()
-    f('[data-sk-add]').first.click()
+    expect_charcoal(f('#sheet'))
+    expect_charcoal(f('#sheet .ps-sk-search'))
+    expect(f('#skQuery')).to_have_css('color','rgb(255, 255, 255)')
+    if width==390:
+        page.screenshot(path=str(out/'panel-sticker-library.png'),animations='disabled')
+    f('#skQuery').fill('Gothic corner')
+    f('[data-sk-add=lace]').click()
     f('[data-sk-op=duplicate]').click()
+    expect(f('.ps-sk-selected')).to_have_css('background-color','rgb(43, 43, 46)')
+    expect(f('#qs [data-panel-section=Sticker]')).to_have_css('background-color','rgb(255, 255, 255)')
+    expect(f('#qs [data-panel-section=Size]')).to_have_css('background-color','rgb(43, 43, 46)')
+    expect(f('[data-sk-op=delete]')).to_have_css('color','rgb(255, 146, 153)')
+    snapshot('sticker-detail')
     choose('Size')
     f('[data-sk-range=size]').fill('40')
     f('[data-panel-nav=previous]').click()
@@ -1262,7 +1280,13 @@ def check_icon_studio(page,base,out,width):
     icon=f('#scroll [data-lid="101"] .ix-frame')
     f('#scroll [data-lid="101"]').dblclick()
     f('[data-act=lico]').click()
+    expect_charcoal(f('#sheet'))
     snap('sources')
+    if width==390:
+        action('library')
+        expect_charcoal(f('#icpk > .cpbox'))
+        page.screenshot(path=str(out/'panel-icon-library.png'),animations='disabled')
+        f('#icx').click()
     action('stickers')
     f('#ix [data-ix-action=pick]').first.click()
     expect(icon.locator('.ix-art img')).to_have_attribute('src',re.compile('^data:image/svg'))
@@ -1700,6 +1724,7 @@ def check_editor(page, label, check, results, base):
 
     def share_status():
         page.locator('.chip.r').click(timeout=5000)
+        expect_charcoal(page.locator('#vsh .vbox'))
         valid='no public link' in page.locator('#vsh').inner_text() and page.locator('#vsh a').get_attribute('href')=='auth.html'
         page.locator('#vx').click(timeout=5000)
         return valid
@@ -1715,16 +1740,17 @@ def check_editor(page, label, check, results, base):
         page.locator('[data-ix-action=library]').click()
         picker=page.locator('#icpk > .cpbox')
         expect(picker).to_be_visible()
-        expect(picker).to_have_css('background-color','rgb(255, 255, 255)')
-        expect(picker.locator('.ps-sk-tabs [data-ic-mode="all"]')).to_have_css('color','rgb(22, 22, 22)')
+        expect_charcoal(picker)
+        expect_charcoal(picker.locator('.ps-sk-search'))
+        expect(picker.locator('.ps-sk-tabs [data-ic-mode="all"]')).to_have_css('color','rgb(255, 255, 255)')
         first=picker.locator('.ps-sk-pack').first
         expect(first.locator('[data-ik]')).to_have_count(5)
         assert first.locator('.ps-sk-grid').evaluate("""el => {
           const tiles=[...el.children].map(x=>x.getBoundingClientRect());
           return tiles.length===5 && tiles.every(r=>Math.abs(r.top-tiles[0].top)<1)
         }""")
-        expect(first.locator('[data-ik]').first).to_have_css('color','rgb(22, 22, 22)')
-        expect(first.locator('[data-ik] svg').first).to_have_css('stroke','rgb(22, 22, 22)')
+        expect(first.locator('[data-ik]').first).to_have_css('color','rgb(255, 255, 255)')
+        expect(first.locator('[data-ik] svg').first).to_have_css('stroke','rgb(255, 255, 255)')
         expect(first.locator('[data-ik] svg').first).to_have_css('width','26px')
         picker.locator('[data-ic-pack="Communication"]').click()
         expect(picker.locator('[data-ik]')).to_have_count(11)
@@ -1784,7 +1810,7 @@ def check_editor(page, label, check, results, base):
             page.locator('#back').click()
             dialog=page.locator('#psLeaveNotice')
             expect(dialog).to_be_visible()
-            expect(dialog).to_have_css('background-color','rgb(255, 255, 255)')
+            expect_charcoal(dialog)
             expect(dialog.locator('[data-leave="discard"]')).to_have_css('background-color','rgb(220, 38, 38)')
             expect(dialog.locator('[data-leave="save"]')).to_have_css('background-color','rgb(39, 98, 238)')
             expect(dialog.locator('.ps-leave-warning')).to_have_css('color','rgb(220, 38, 38)')
