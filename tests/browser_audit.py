@@ -140,6 +140,8 @@ def check_panels(page,base,out,width):
         f('#sx').click()
     f('#tb [data-tab=stickers]').click()
     expect_charcoal(f('#sheet'))
+    expect(f('#scroll')).to_have_css('position','relative')
+    expect(f('#scroll')).to_have_css('isolation','isolate')
     expect_charcoal(f('#sheet .ps-sk-search'))
     expect(f('#skQuery')).to_have_css('color','rgb(255, 255, 255)')
     if width==390:
@@ -1285,6 +1287,7 @@ def check_icon_studio(page,base,out,width):
     if width==390:
         action('library')
         expect_charcoal(f('#icpk > .cpbox'))
+        expect(f('#icpk [data-link-icon=spotify] svg g')).to_have_css('stroke','rgb(43, 43, 46)')
         page.screenshot(path=str(out/'panel-icon-library.png'),animations='disabled')
         f('#icx').click()
     action('stickers')

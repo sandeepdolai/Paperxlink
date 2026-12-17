@@ -570,8 +570,8 @@ body.preview .scroll{padding-bottom:110px}
 @media (prefers-reduced-motion:reduce){.pl[class*="lfx-"]{animation:none}}
 
 
-/* Sticker tools keep the live profile visible. Only this sheet has the light library treatment. */
 /* Sticker and icon libraries share the editor panel palette. */
+#scroll{position:relative;isolation:isolate}
 #scroll .ps-sticker{position:absolute;display:block;max-width:none;margin:0;height:auto;max-height:none;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #scroll .ps-sticker-edit{pointer-events:auto;touch-action:none;cursor:grab}
 #scroll .ps-sticker-selected{outline:1px dashed #5b73ff;outline-offset:3px}
@@ -646,10 +646,11 @@ body.preview .scroll{padding-bottom:110px}
 #icpk .ps-sk-actions{align-items:center}
 #icpk .ps-sk-actions button{color:var(--ink)}
 #icpk .ps-sk-grid,#icpk .eg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0}
-#icpk .ps-ic-tile{border-radius:12px;min-width:0;aspect-ratio:1}
+#icpk .ps-ic-tile{--cut:var(--panel-control);border-radius:12px;min-width:0;aspect-ratio:1}
 #icpk .ps-ic-tile>button:first-child{color:var(--ink);display:grid;place-items:center;padding:0;width:100%;height:100%}
 #icpk .ps-ic-tile>button:first-child[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2762EE;border-radius:12px}
-#icpk .ps-ic-tile svg{display:block;width:26px;height:26px;max-width:55%;max-height:55%;stroke:currentColor;flex:none}
+#icpk .ps-ic-tile svg{display:block;width:26px;height:26px;max-width:55%;max-height:55%;flex:none}
+#icpk .ps-ic-tile [data-ik] svg{stroke:currentColor}
 #icpk .ps-ic-tile .ps-sk-star{min-width:22px;min-height:22px;background:transparent;color:var(--panel-muted);font-size:15px;padding:0;border-radius:0 0 0 8px}
 #icpk .ps-ic-tile .ps-sk-star[aria-pressed=true]{color:#a9c7ff}
 #icpk .eg button{aspect-ratio:1;background:var(--panel-control);color:var(--ink);font-size:26px;border-radius:12px}
