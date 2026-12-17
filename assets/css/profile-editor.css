@@ -866,7 +866,7 @@ body.public-profile #scroll.ps-ax-page.ps-ax-full{max-width:none!important;min-h
  .ax-shelf-3d .ax-book:hover .ax-book-choice:not(:checked)+.ax-volume{transform:none}
 }
 .ax-shelf-3d .built-cover{font:500 2.6cqw/1.15 var(--ps-font-ui);text-align:left;letter-spacing:normal;overflow-wrap:normal}
-.ax-shelf-3d .built-cover :is(.ax-h2,.ax-h3){display:block}
+.ax-shelf-3d .built-cover :is(.ax-h2,.ax-h3,.k-the,.k-title,.k-sub,.i-the,.i-title,.i-author){display:block}
 
 .ax-shelf-3d .built-cover{position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: flex; flex-direction: column; overflow: hidden;}
 .ax-shelf-3d .cov-grid{background: #c84b31; color: #151412; padding: 20% 10% 10%; justify-content: space-between;}
