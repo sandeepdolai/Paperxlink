@@ -757,6 +757,16 @@ def main():
         assert snapshot and 'Separate account' in snapshot['markup']
         assert 'ix-wall' in snapshot['markup'] and 'ix-frame' in snapshot['markup'] and 'My icon test' in snapshot['markup']
         assert 'savedIcons' not in snapshot['markup'] and 'ix-upload' not in snapshot['markup']
+        assert 'data-ix-crop' not in snapshot['markup']
+        assert page.evaluate('''async markup=>{
+            const template=document.createElement('template');template.innerHTML=markup;
+            const photos=template.content.querySelectorAll('.ix-frame img');
+            for (const photo of photos){
+                const image=new Image();image.src=photo.getAttribute('src');await image.decode();
+                if(image.naturalWidth!==128||image.naturalHeight!==128)return false;
+            }
+            return photos.length===2;
+        }''',snapshot['markup'])
         assert 'Alexandrite authenticated publication' in snapshot['markup']
         assert 'ps-ax-vinyl' in snapshot['markup'] and 'Independent disk' in snapshot['markup']
         assert 'ps-ax-bookshelf' in snapshot['markup'] and 'Independent book' in snapshot['markup']

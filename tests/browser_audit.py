@@ -1290,6 +1290,20 @@ def check_icon_studio(page,base,out,width):
     tool('Color')
     opt('gradient')
     snap('color')
+    # A public derivative must lose the private original in both image and mask URLs.
+    assert page.evaluate('''async () => {
+        const test=document.createElement('canvas');test.width=180;test.height=90;
+        const ctx=test.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,90,90);
+        ctx.fillStyle='blue';ctx.fillRect(90,0,90,90);
+        const src=test.toDataURL(),wrapper=document.createElement('div');
+        wrapper.innerHTML=PaperStishIcon.draw({icon:src,iconStyle:{color:'gradient',tint:35,panX:100}},'<img src="'+src+'">');
+        const {markup}=await PaperStishIcon.publish(wrapper,{});
+        if(markup.includes(src)||markup.includes('data-ix-crop'))return false;
+        const img=wrapper.querySelector('.ix-art img');await img.decode();
+        ctx.drawImage(img,0,0);
+        const [r,g,b]=ctx.getImageData(64,64,1,1).data;
+        return img.naturalWidth===128&&r>200&&b<40;
+    }''')
     tool('Motion')
     opt('pulse')
     tool('Source')

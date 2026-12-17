@@ -1903,7 +1903,7 @@ function publicationSnapshot(){
    if(label?.trim())el.setAttribute('data-analytics-label',label.trim().slice(0,160));
   });
   page.append(scroll);
-  return {markup:page.outerHTML,title:String(S.set?.title||S.name||'PaperStish profile').slice(0,200),css:ucss.textContent||'',font:S.cfont||'',noindex:!!S.set?.noindex};
+  return PaperStishIcon.publish(page,{title:String(S.set?.title||S.name||'PaperStish profile').slice(0,200),css:ucss.textContent||'',font:S.cfont||'',noindex:!!S.set?.noindex});
  }finally{
   ({preview,cvOn,selC,playIn,shopView}=previous);renderPage();
  }
@@ -1943,7 +1943,7 @@ function showPublicationControls(){
    if(pendingMediaReads||snap()!==savedSnap||projectRevision<1)throw Error('Save your profile before publishing.');
    if(!slug)throw Error('Choose and save a username first.');
    if(!confirm('Make the saved profile at '+location.origin+'/'+slug+' public? Anyone with the link can see its visible content. Check that you are not sharing private information.'))return;
-   const result=await api.publish(projectRevision,publicationSnapshot());
+   const result=await api.publish(projectRevision,await publicationSnapshot());
    if(result!==slug)throw Error('Unexpected publication response. Refresh the status.');
    toast('Profile published');
   }));

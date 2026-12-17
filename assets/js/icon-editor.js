@@ -70,7 +70,7 @@ globalThis.createIconEditor = function(api){
   switch(tab){
    case 'Source':return '<div class="ix-sources">'+Object.keys(names).map(k=>button(k,glyph(k)+names[k])).join('')+'</div>'+
     group([button('save',glyph('saved')+' Save for reuse',x.iconOff||x.ip==='none'?'disabled':''),button('automatic','Automatic')])+
-    empty('Uploads keep the original JPEG, PNG, GIF or WebP. Saved icons stay with this profile.');
+    empty('JPEG, PNG, GIF or WebP. Originals stay in your draft. Edited photos publish as still images.');
    case 'Crop':return '<div class="ix-crop" aria-label="Drag to position artwork"><div id="ix-canvas">'+thumb(x,102)+'</div></div>'+
     choose('fit',[['cover','Fill'],['contain','Fit']])+range('zoom','Zoom')+
     group([toggle('flipX','Flip horizontal'),toggle('flipY','Flip vertical')])+range('rotation','Rotation','°')+range('panX','Pan X')+range('panY','Pan Y');
