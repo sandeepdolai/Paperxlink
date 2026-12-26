@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const script = ['signup', 'auth'].map(name =>
+const script = ['signup', 'login', 'auth'].map(name =>
   readFileSync(new URL('../assets/js/' + name + '.js', import.meta.url), 'utf8')
 ).join('\n');
 
 // Only the tests replace the network boundary. Exercise both production scripts.
-function setup({ auth = {}, google = true, pathname = '/signup' } = {}) {
+function setup({ auth = {}, google = true, pathname = '/signup', signInNotice = '' } = {}) {
   const nodes = {};
   const redirects = [];
   function element() {
@@ -25,6 +25,11 @@ function setup({ auth = {}, google = true, pathname = '/signup' } = {}) {
       for (const [,tag,id] of markup.matchAll(/(<[^>]*\bid="([^"]+)"[^>]*>)/g)) {
         nodes[id] = { ...element(), hidden: /\bhidden\b/.test(tag) };
       }
+      if (nodes.loginForm) {
+        nodes.loginForm.querySelector = s => s === '[type=email]' ? nodes.loginEmail : null;
+        nodes.loginForm.elements = { code: nodes.loginCode, password: nodes.loginPassword };
+        nodes.loginEmail.reportValidity = () => !!nodes.loginEmail.value;
+      }
       if (nodes.signupForm) {
         nodes.signupForm.querySelector = s => s === '[type=email]' ? nodes.signupEmail : null;
         nodes.signupForm.elements = { code: nodes.signupCode };
@@ -33,10 +38,10 @@ function setup({ auth = {}, google = true, pathname = '/signup' } = {}) {
     },
     querySelector: s => s === '.showcase' ? element() : nodes[s.slice(1)]
   };
-  const cloud = { auth, authUrl: 'https://paperstish.online/auth.html', afterLogin: () => '/home/editor' };
+  const cloud = { auth, signInNotice, authUrl: 'https://paperstish.online/auth.html', afterLogin: () => '/home/editor' };
   const document = {
     body: element(), createElement: element,
-    querySelector: s => s === '#app' ? app : s === 'form' ? nodes.signupForm : app.querySelector(s)
+    querySelector: s => s === '#app' ? app : s === 'form' ? nodes.signupForm || nodes.loginForm : app.querySelector(s)
   };
   runInNewContext(script, {
     window: { paperStishConfig: { cleanRoutes: true }, PaperStishCloud: cloud, scrollTo() {} },
@@ -44,11 +49,11 @@ function setup({ auth = {}, google = true, pathname = '/signup' } = {}) {
     fetch: async () => ({ ok: true, json: async () => ({ external: { google } }) }),
     matchMedia: () => ({ matches: false }), document, queueMicrotask
   });
-  const submit = () => nodes.signupForm.onsubmit({ preventDefault() {} });
+  const submit = () => (nodes.signupForm || nodes.loginForm).onsubmit({ preventDefault() {} });
   return { app, nodes, redirects, submit, cloud };
 }
 
-test('hosted signup has no local verification path and login keeps its existing form', () => {
+test('hosted signup and login use their own forms with real account routes', () => {
   const { app, nodes } = setup();
   assert.equal(app.className, 'ps-join');
   assert.match(app.markup, /href="\/login"/);
@@ -58,7 +63,10 @@ test('hosted signup has no local verification path and login keeps its existing 
   nodes.backToChoice.onclick();
   assert.equal(nodes.entry.hidden, false);
   const login = setup({ pathname: '/login' }).app;
-  assert.equal(login.className, 'login');
+  assert.equal(login.className, 'ps-join ps-signin');
+  assert.match(login.markup, /href="\/signup"/);
+  assert.match(login.markup, /autocomplete="current-password"/);
+  assert.doesNotMatch(login.markup, /preview onboarding|sample code|demo code|with Apple/i);
   assert.match(login.markup, /Forgot password/);
 });
 
@@ -134,4 +142,155 @@ test('resend and change-email respect the recipient and only successful verifica
   await submit();
   assert.equal(checks[1].token, 'latest');
   assert.deepEqual(redirects, ['/home/editor']);
+});
+
+function login(auth, options = {}) {
+  return setup({ pathname: '/login', auth, ...options });
+}
+
+test('email login never creates an account and changing the address invalidates the old entry', async () => {
+  const sent = [], checked = [];
+  const { nodes, redirects, submit } = login({
+    signInWithOtp: async request => { sent.push(request); return {}; },
+    verifyOtp: async request => {
+      checked.push(request);
+      return checked.length === 1 ? { error: new Error('Expired code') } : {};
+    }
+  });
+  await submit();
+  assert.equal(sent.length, 0);
+  nodes.loginEmail.value = 'first@example.invalid';
+  await submit();
+  assert.equal(nodes.loginCodeRow.hidden, false);
+  nodes.loginCode.value = 'old';
+  await nodes.resendLogin.onclick();
+  assert.equal(nodes.loginCode.value, '');
+  nodes.loginBack.onclick();
+  assert.equal(nodes.loginEmail.readOnly, false);
+  nodes.loginEmail.value = 'second@example.invalid';
+  await submit();
+  assert.deepEqual(sent.map(x => x.options.shouldCreateUser), [false, false, false]);
+  assert.deepEqual(sent.map(x => x.email), ['first@example.invalid', 'first@example.invalid', 'second@example.invalid']);
+  nodes.loginCode.value = 'expired';
+  await submit();
+  assert.equal(nodes.message.textContent, 'Expired code');
+  assert.deepEqual(redirects, []);
+  nodes.loginCode.value = ' latest ';
+  await submit();
+  assert.equal(checked[1].token, 'latest');
+  assert.equal(checked[1].email, 'second@example.invalid');
+  assert.equal(checked[1].type, 'email');
+  assert.deepEqual(redirects, ['/home/editor']);
+});
+
+test('password login preserves the exact value when visible and clears it on method change', async () => {
+  const calls = [];
+  const { nodes, submit, redirects } = login({
+    signInWithPassword: async options => {
+      calls.push(options);
+      return calls.length === 1 ? { error: new Error('Invalid credentials') } : {};
+    }
+  });
+  nodes.loginEmail.value = 'person@example.invalid';
+  nodes.switchMethod.onclick();
+  assert.equal(nodes.loginPassword.disabled, false);
+  nodes.loginPassword.value = ' whitespace ';
+  nodes.seePassword.onclick();
+  assert.equal(nodes.loginPassword.type, 'text');
+  await submit();
+  assert.equal(calls[0].password, ' whitespace ');
+  assert.equal(calls[0].email, nodes.loginEmail.value);
+  assert.equal(nodes.message.textContent, 'Invalid credentials');
+  assert.deepEqual(redirects, []);
+  nodes.switchMethod.onclick();
+  assert.equal(nodes.loginPassword.disabled, true);
+  assert.equal(nodes.loginPassword.value, '');
+  assert.equal(nodes.loginEmail.value, 'person@example.invalid');
+  nodes.switchMethod.onclick();
+  assert.equal(nodes.loginPassword.type, 'password');
+  nodes.loginPassword.value = 'replacement';
+  await submit();
+  assert.deepEqual(redirects, ['/home/editor']);
+});
+
+test('forgot password requires confirmation and a successful recovery code before updating', async () => {
+  const sent = [], codes = [], updates = [];
+  const { nodes, submit, redirects, cloud } = login({
+    resetPasswordForEmail: async (email, options) => { sent.push({email, options}); return {}; },
+    verifyOtp: async request => {
+      codes.push(request);
+      return codes.length === 1 ? { error: new Error('Invalid recovery code') } : {};
+    },
+    updateUser: async request => {
+      updates.push(request);
+      return updates.length === 1 ? { error: new Error('Choose another password') } : {};
+    }
+  });
+  nodes.loginEmail.value = 'person@example.invalid';
+  nodes.switchMethod.onclick();
+  nodes.forgotPassword.onclick();
+  assert.equal(sent.length, 0);
+  assert.equal(nodes.passwordRow.hidden, true);
+  nodes.loginBack.onclick();
+  assert.equal(nodes.passwordRow.hidden, false);
+  nodes.forgotPassword.onclick();
+  await submit();
+  await nodes.resendLogin.onclick();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].email, nodes.loginEmail.value);
+  assert.equal(sent[1].options.redirectTo, cloud.authUrl);
+  nodes.loginCode.value = 'old';
+  await submit();
+  assert.equal(nodes.passwordRow.hidden, true);
+  assert.equal(updates.length, 0);
+  nodes.loginCode.value = 'new';
+  await submit();
+  assert.deepEqual(codes.map(x => x.type), ['recovery', 'recovery']);
+  assert.equal(nodes.loginPassword.autocomplete, 'new-password');
+  assert.equal(nodes.loginPassword.minLength, 8);
+  assert.equal(nodes.loginPassword.disabled, false);
+  assert.equal(nodes.loginCode.disabled, true);
+  assert.equal(nodes.loginBack.hidden, true);
+  nodes.loginPassword.value = 'first choice';
+  await submit();
+  assert.equal(nodes.message.textContent, 'Choose another password');
+  assert.deepEqual(redirects, []);
+  nodes.loginPassword.value = 'second choice';
+  await submit();
+  assert.equal(updates[1].password, 'second choice');
+  assert.deepEqual(redirects, ['/home/editor']);
+});
+
+test('login prevents double sends, allows retry and keeps the address when sending fails', async () => {
+  const task = Promise.withResolvers();
+  let calls = 0;
+  const { nodes, submit } = login({
+    signInWithOtp: () => ++calls === 1 ? task.promise : {}
+  });
+  nodes.loginEmail.value = 'person@example.invalid';
+  const first = submit();
+  await submit();
+  assert.equal(calls, 1);
+  task.resolve({error: new Error('Try again later')});
+  await first;
+  assert.equal(nodes.message.textContent, 'Try again later');
+  assert.equal(nodes.loginCodeRow.hidden, true);
+  assert.equal(nodes.loginForm.inert, false);
+  assert.equal(nodes.loginEmail.value, 'person@example.invalid');
+  await submit();
+  assert.equal(nodes.loginCodeRow.hidden, false);
+});
+
+test('Google login checks availability, displays callback errors and keeps the OAuth redirect', async () => {
+  const calls = [];
+  const auth = { signInWithOAuth: async request => { calls.push(request); return {}; } };
+  const { nodes, cloud } = login(auth, { signInNotice: 'Sign-in was canceled.' });
+  assert.equal(nodes.message.textContent, 'Sign-in was canceled.');
+  const disabled = login(auth, { google: false });
+  await disabled.nodes.loginGoogle.onclick();
+  assert.match(disabled.nodes.message.textContent, /unavailable/);
+  assert.equal(calls.length, 0);
+  await nodes.loginGoogle.onclick();
+  assert.equal(calls[0].provider, 'google');
+  assert.equal(calls[0].options.redirectTo, cloud.authUrl);
 });

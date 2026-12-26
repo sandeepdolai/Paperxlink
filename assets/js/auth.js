@@ -37,7 +37,7 @@ async function authenticate(action){
    }
    result=await cloud.auth.signInWithOAuth({provider:action,options:{redirectTo:cloud.authUrl}});
   }else if(action==='login'){
-   result=await cloud.auth.signInWithPassword({email:email.value.trim(),password:form.querySelector('[type=password]').value});
+   result=await cloud.auth.signInWithPassword({email:email.value.trim(),password:(form.elements.password || form.querySelector('[type=password]')).value});
   }else if(action==='verify'){
    result=await cloud.auth.verifyOtp({email:pendingEmail,token:form.elements.code.value.trim(),type:resetPassword?'recovery':'email'});
   }else if(action==='set-password'){
@@ -58,13 +58,26 @@ async function authenticate(action){
 }
 // Re-enable after the Apple OAuth provider is configured in Supabase.
 const showAppleSignIn = false;
-let showSignupCode;
+let showSignupCode, loginView;
 function render(){
+ if (screen === 'code' && loginView) {
+  loginView.showCode(pendingEmail, resetPassword);
+  return;
+ }
+ if (screen === 'password' && loginView && resetPassword) {
+  loginView.showNewPassword();
+  return;
+ }
+ loginView = null;
  if (screen === 'code' && showSignupCode && !resetPassword) {
   showSignupCode(pendingEmail);
   return;
  }
  showSignupCode = null;
+ if (screen === 'login' && window.paperStishConfig?.cleanRoutes && window.PaperStishCloud) {
+  loginView = renderPaperStishLogin(app, authenticate, google);
+  return;
+ }
  if (screen === 'signup' && window.paperStishConfig?.cleanRoutes && window.PaperStishCloud) {
   showSignupCode = renderPaperStishSignup(app, authenticate);
   return;
