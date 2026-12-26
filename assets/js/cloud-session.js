@@ -286,6 +286,7 @@
           }
         }
         let writeGeneration = 0, writing = false, refreshPending = false, lastRefresh = 0;
+        let onboarding = false;
         const writer = async (revision, draft, base) => {
           writeGeneration++; writing = true;
           document.body.inert = true;
@@ -298,7 +299,8 @@
               return next;
             }
             catch (error) {
-              if (error.status !== 409) throw error;
+              // First setup can only insert. Never merge it into work saved in another tab.
+              if (error.status !== 409 || onboarding) throw error;
               const latest = await readLatest();
               if (!latest || latest.revision <= revision) throw error;
               const merged = await PaperStishConflicts.reconcile(base, draft, latest.document, async conflicts => {
@@ -318,10 +320,35 @@
           } finally { writing = false; document.body.inert = false; }
         };
         const cached = dashboardPage ? readDashboardCache(owner, profileId) : undefined;
-        const initial = cached !== undefined ? cached : await readLatest();
+        // A cached absence is not proof there is no draft on another device.
+        const initial = cached ?? await readLatest();
         PaperStishProject.connect(initial, writer);
+        if (dashboardPage && config.cleanRoutes && !profileId && !initial &&
+            incoming.pathname.replace(/\/$/, '') === '/home') {
+          const skipKey = 'paperstish-setup-skip:' + config.url + ':' + owner;
+          if (!sessionStorage.getItem(skipKey)) {
+            // A creator may have additional profiles without ever saving the primary one.
+            const other = await request('additional_profile_drafts?select=profile_id&limit=1');
+            if (Array.isArray(other) && other.length === 0) {
+              await loadScript('assets/js/onboarding.js');
+              if (departing) return;
+              onboarding = true;
+              await PaperStishOnboarding.mount({
+                project: PaperStishProject,
+                departing: () => departing,
+                available: PaperStishCloud.profiles.usernameAvailable,
+                skip() {
+                  sessionStorage.setItem(skipKey, '1');
+                  location.replace(homeUrl);
+                }
+              });
+              ready = true;
+              return;
+            }
+          }
+        }
         if (dashboardPage) {
-          if (cached === undefined) saveDashboardCache(owner, profileId, initial);
+          if (cached == null) saveDashboardCache(owner, profileId, initial);
           const refreshDashboard = async (force = false) => {
             if (departing || refreshPending || writing || (!force && Date.now() - lastRefresh < 30000)) return;
             refreshPending = true; lastRefresh = Date.now();
@@ -347,7 +374,7 @@
             } finally { refreshPending = false; }
           };
           PaperStishCloud.refreshDashboard = refreshDashboard;
-          PaperStishCloud.cachedDashboard = cached !== undefined;
+          PaperStishCloud.cachedDashboard = cached != null;
         }
         void cleanUnusedFiles();
       }
