@@ -21,7 +21,7 @@ export function loadingShell(page, clean) {
  const rows=n=>Array.from({length:n},()=>'<div class="ps-sk-row">'+bar()+'<div>'+bar()+bar()+'</div></div>').join('');
  const grid=(n,cls='')=>'<div class="ps-boot-grid '+cls+'">'+Array.from({length:n},()=>bar()).join('')+'</div>';
  const content = page==='auth.html' ? '<section class="ps-boot-group ps-boot-auth"><div class="ps-boot-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-line')+bar('ps-boot-link')+bar('ps-boot-link')+'</section>' :
- '<section class="ps-boot-group ps-boot-home ps-approved-home"><div class="ps-boot-brand ps-approved-brand">PaperStish</div>'+bar('ps-boot-line')+bar('ps-boot-hero')+grid(3)+'</section>'+
+ '<section class="ps-boot-group ps-boot-home"><div class="hd-top"><h1><span class="hd-brand"><img src="assets/landing/media/feather.svg" width="30" height="30" alt="">PaperStish</span><span class="hd-title">Your <em>page.</em></span></h1>'+bar('hd-boot-profile')+'</div>'+bar('hd-page')+'<div class="hd-shortcuts">'+bar()+bar()+'</div>'+bar('hd-analytics')+'</section>'+
  '<section class="ps-boot-group ps-boot-my-page"><h1>My Page</h1>'+bar('ps-boot-identity')+'<div class="ps-boot-actions">'+Array.from({length:5},()=>bar()).join('')+'</div>'+grid(2)+'</section>'+
  '<section class="ps-boot-group ps-boot-analytics"><h1>Analytics</h1>'+grid(4,'ps-boot-metrics')+bar('ps-boot-chart')+rows(3)+'</section>'+
  '<section class="ps-boot-group ps-boot-settings"><h1>Settings</h1>'+bar('ps-boot-identity')+rows(6)+'</section>';

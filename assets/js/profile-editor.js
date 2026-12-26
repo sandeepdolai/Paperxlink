@@ -2074,7 +2074,8 @@ $('devbar').addEventListener('click',e=>{const b=e.target.closest('[data-dev]');
 window.matchMedia('(min-width:820px)').addEventListener('change',e=>{if(e.matches&&!tab&&!preview)openSheet('design')});
 if(DESK())openSheet('design');
 if(window.PaperStishCloud?.publication&&new URLSearchParams(location.search).get('publish')==='1'){setPreview(true);openV();}
-try{if(!localStorage.getItem(accountKey('pe-coach')))setTimeout(()=>{if(!tab)$('coach').hidden=false},700)}catch(e){}
+else if(new URLSearchParams(location.search).get('preview')==='1')setPreview(true);
+try{if(!localStorage.getItem(accountKey('pe-coach')))setTimeout(()=>{if(!tab&&!preview)$('coach').hidden=false},700)}catch(e){}
 $('coachx').onclick=()=>{$('coach').hidden=true;try{localStorage.setItem(accountKey('pe-coach'),'1')}catch(e){}};if(S.cfont)regFont();
 const tbh=()=>document.documentElement.style.setProperty('--tbh',($('tb').offsetHeight+12)+'px');tbh();addEventListener('resize',tbh);
 window.addEventListener('beforeunload',event=>{if(!leavingEditor&&(pendingMediaReads||snap()!==savedSnap)){event.preventDefault();event.returnValue=''}});window.addEventListener('pageshow',event=>{if(event.persisted&&snap()===savedSnap)location.reload()});window.addEventListener('storage',event=>{if(event.key===PaperStishProject.key){if(snap()===savedSnap)location.reload();else toast('Profile changed in another tab. Reload before saving.')}});

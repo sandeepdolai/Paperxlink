@@ -1,0 +1,189 @@
+/* Home and its loading shell use the same type and geometry as setup. */
+@font-face{font-family:HomeDM;src:url(../landing/media/DMSans_400Regular.woff2);font-display:swap}
+@font-face{font-family:HomeDM;src:url(../landing/media/DMSans_700Bold.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:HomeFraunces;src:url(../landing/media/Fraunces_400Regular_Italic.woff2);font-style:italic;font-display:swap}
+#homeDashboard, #ps-boot .ps-boot-home {
+  --hd-ink:#171716; --hd-accent:#d93024; --hd-soft:#f6f6f4;
+  --hd-gap:clamp(14px,2vw,22px);
+  max-width:940px; margin:0 auto; color:var(--hd-ink); font:1rem/1.35 HomeDM,Arial,sans-serif;
+  letter-spacing:-.025em; -webkit-font-smoothing:antialiased; container-type:inline-size;
+}
+#homeDashboard [hidden] { display:none!important }
+#homeDashboard :is(h1,h2,p), #ps-boot .ps-boot-home h1 { margin:0; padding:0 }
+#homeDashboard button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0;
+  font:700 .94rem/1.2 HomeDM,Arial,sans-serif; letter-spacing:-.025em;
+  border-radius:999px; min-height:44px; padding:10px 18px; touch-action:manipulation;
+}
+#homeDashboard :is(button,a):focus-visible { outline:3px solid #3478ea; outline-offset:3px }
+#homeDashboard [data-icon] { display:inline-flex; align-items:center; flex:none }
+#homeDashboard svg { width:19px; height:19px; flex:none }
+:is(#homeDashboard,.ps-boot-home) .hd-top {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin:0 0 var(--hd-gap); min-height:56px;
+}
+#homeDashboard .hd-top h1,#ps-boot .ps-boot-home h1 {
+  font:700 clamp(2.375rem,4vw,3.25rem)/1.06 HomeDM,Arial,sans-serif; letter-spacing:-.066em;
+}
+.hd-top .hd-title em { font:italic 400 1.03em/1 HomeFraunces,Georgia,serif; color:var(--hd-accent); letter-spacing:-.075em }
+.hd-top .hd-brand { display:none }
+#homeDashboard .hd-profiles, .hd-boot-profile { background:var(--hd-soft); font-size:.89rem }
+.hd-boot-profile { width:134px; height:44px; border-radius:24px }
+
+.hd-page {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:30px;
+  background-color:var(--hd-color,#372438);
+  background-image:radial-gradient(ellipse at 87% 12%,#ffa79f80,transparent 68%),
+    radial-gradient(ellipse at 6% 25%,#bccdfd61,transparent 72%);
+  min-height:clamp(276px,35cqw,334px); padding:22px 24px 28px; color:white;
+  display:flex; flex-direction:column; justify-content:space-between; gap:44px;
+}
+#homeCover, #homeDashboard .hd-page::before {
+  position:absolute; inset:0; height:100%; width:100%; object-fit:cover; object-position:50% 42%; z-index:-2;
+}
+#homeDashboard .hd-page::before {
+  content:""; z-index:-1; background:linear-gradient(180deg,#0001 0%,transparent 19%,#09080a45 46%,#07070ad9 100%);
+}
+.hd-tools, .hd-bottom, .hd-address, .hd-actions, .hd-badge { display:flex; align-items:center; gap:9px; min-width:0 }
+.hd-badge, #homeDashboard .hd-glass {
+  background:#11111199; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  box-shadow:inset 0 0 0 1px #ffffff38; color:white;
+}
+.hd-badge { border-radius:30px; padding:9px 14px; gap:8px; font-size:.83rem; font-weight:700; margin-right:auto; line-height:1.25 }
+.hd-badge::before { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:#fafafac2 }
+[data-status="live"] .hd-badge::before { background:#6ef1ac; box-shadow:0 0 0 3px #55df911e }
+[data-status="unknown"] .hd-badge::before { background:#ffd487 }
+#homeDashboard #homeRetry { padding:0 4px; margin:-5px 0; min-height:35px; font-size:inherit; text-decoration:underline }
+#homeDashboard .hd-preview { font-size:.875rem; padding:10px 16px }
+#homeDashboard .hd-more { width:44px; padding:0; flex:none; justify-content:center }
+#homeDashboard .hd-more svg { width:23px; height:23px }
+.hd-bottom { align-items:flex-end; justify-content:space-between; gap:20px; padding:0 4px }
+.hd-identity { min-width:0; flex:1 }
+#homeDashboard #homeName {
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:700 clamp(2rem,5.4cqw,3.38rem)/1.14 HomeDM,Arial,sans-serif; letter-spacing:-.06em;
+  text-shadow:0 2px 16px #0002;
+}
+.hd-address { gap:3px; min-height:28px; font-size:1rem; color:#ffffffe8; margin-top:3px }
+#homeLive, #homeAddress { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0 }
+#homeLive { color:white; padding-block:9px; margin-block:-9px; text-underline-offset:4px }
+#homeDashboard #homeCopy { width:44px; padding:0; margin:-8px -5px; flex:none }
+#homeDashboard #homeCopy svg { width:17px; height:17px }
+.hd-actions { flex:none; padding-bottom:3px }
+#homeDashboard .hd-actions button { min-height:48px; padding:12px 21px; white-space:nowrap }
+#homeDashboard #homeEdit { background:white; color:var(--hd-ink) }
+#homeDashboard .hd-page :is(button,a):focus-visible { outline-color:white }
+#homeFeedback:empty { display:none }
+#homeFeedback:not(:empty) {
+  position:absolute; left:50%; top:50%; translate:-50% -50%; width:max-content; max-width:90%;
+  background:#161616; color:white; border-radius:16px; padding:12px 16px; pointer-events:none;
+  font:700 .9rem/1.3 HomeDM,Arial,sans-serif; box-shadow:0 8px 28px #0002;
+}
+
+.hd-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--hd-gap); margin:var(--hd-gap) 0 }
+#homeDashboard .hd-shortcuts button,.ps-boot-home .hd-shortcuts .ps-skeleton {
+  min-height:102px; border-radius:22px; padding:18px 22px; background:var(--hd-soft); gap:15px;
+  font-size:1.125rem; letter-spacing:-.035em; text-align:left; justify-content:flex-start;
+}
+.hd-shortcuts button>span:first-child {
+  width:48px; height:48px; background:white; border-radius:16px; display:grid; place-content:center;
+}
+#homeDashboard .hd-shortcuts button>span:first-child svg { width:24px; height:24px; stroke-width:1.7 }
+.hd-shortcuts button>span:nth-child(2) { min-width:0 }
+.hd-shortcuts small { display:block; color:#63635f; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; margin-top:4px; font:400 .92rem/1.3 HomeDM,Arial,sans-serif; letter-spacing:-.015em }
+.hd-shortcuts button>span:last-child { margin-left:auto; color:#72726e }
+#homeDashboard .hd-shortcuts button>span:last-child svg { width:16px; height:16px }
+.hd-analytics { border-radius:23px; padding:20px 26px 27px; min-height:165px; border:1px solid #e6e6e2 }
+.hd-analytics header { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:17px }
+#homeDashboard #homeRange { font:700 1.4rem/1.15 HomeDM,Arial,sans-serif; letter-spacing:-.05em }
+#homeDashboard .hd-analytics button { gap:5px; font-size:.92rem; padding:6px 0; color:var(--hd-accent) }
+#homeDashboard .hd-analytics button svg { width:14px; height:14px; stroke-width:2.3 }
+.hd-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.hd-totals div { min-width:0; padding:0 2.9cqw; border-left:1px solid #e6e6e2 }
+.hd-totals div:first-child { padding-left:0; border-left:0 }
+.hd-totals div:last-child { padding-right:0 }
+.hd-totals span { color:#61615f; font-size:.94rem }
+.hd-totals strong {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px; overflow-wrap:anywhere;
+  font:700 clamp(1.6rem,4cqw,2.15rem)/1.1 HomeDM,Arial,sans-serif; letter-spacing:-.055em;
+}
+#homeDashboard .hd-totals svg { width:30%; height:auto; stroke:var(--hd-accent); stroke-width:2.4; fill:none; stroke-linejoin:round; stroke-linecap:round }
+#homeDashboard #homeStatsNote:not(:empty) { margin-top:20px; color:#666662; font-size:.9rem; letter-spacing:-.01em }
+.ps-boot-home .hd-page,.ps-boot-home .hd-analytics,.ps-boot-home .hd-shortcuts .ps-skeleton { background:#f0f0ee; border:0 }
+@media (hover:hover) {
+  #homeDashboard :is(.hd-profiles,.hd-shortcuts button,#homeEdit):hover { background:#eeeeeb }
+  #homeDashboard .hd-glass:hover { background:#171717b3 }
+  #homeLive:hover,#homeDashboard .hd-analytics button:hover { text-decoration:underline }
+  #homeDashboard #homeCopy:hover { background:#ffffff26 }
+}
+@media(min-width:761px){
+  body:has(#homeDashboard:not(.hidden)) .side .brand { font:700 1.55rem/1 HomeDM,Arial,sans-serif; letter-spacing:-.07em; gap:6px; padding-inline:5px }
+  body:has(#homeDashboard:not(.hidden)) .side .logo { width:30px; height:30px; mask-image:url(../landing/media/feather.svg) }
+  body:has(#homeDashboard:not(.hidden)) #desktopNav button { font:700 .96rem/1.2 HomeDM,Arial,sans-serif; letter-spacing:-.025em; gap:12px }
+  body:has(#homeDashboard:not(.hidden)) #desktopNav [aria-current=page] svg { color:#d93024 }
+  #ps-boot[data-view=home] .ps-boot-content { max-width:none; margin:0 }
+}
+@media(min-width:761px) and (max-width:1100px){
+  #ps-boot[data-view=home] { grid-template-columns:170px minmax(0,1fr)!important }
+  #ps-boot[data-view=home] .ps-boot-content { padding:22px }
+  body:has(#homeDashboard:not(.hidden)) .side .brand { font-size:1.24rem; padding:0 }
+}
+@media(max-width:760px){
+  :is(#homeDashboard,.ps-boot-home) .hd-top { min-height:44px; margin-bottom:20px }
+  .hd-top .hd-title { display:none }
+  .hd-top .hd-brand { display:flex; align-items:center; gap:5px; font-size:1.55rem; letter-spacing:-.067em }
+  #homeDashboard .hd-profiles { padding-inline:13px; gap:6px; font-size:.84rem }
+  #homeDashboard .hd-profiles svg { width:17px; height:17px }
+  body:has(#homeDashboard:not(.hidden)) #mobileNav [aria-current=page] svg { color:#d93024 }
+  body:has(#homeDashboard:not(.hidden)) .workspace { padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important }
+}
+@container(max-width:700px) {
+  .hd-page { border-radius:24px; padding:16px; min-height:300px }
+  .hd-bottom { flex-direction:column; align-items:stretch; gap:18px; padding:0 }
+  .hd-identity { padding-inline:4px }
+  #homeDashboard #homeName { font-size:2.125rem }
+  .hd-address { font-size:.94rem }
+  .hd-actions { padding:0 }
+  #homeDashboard .hd-actions button { flex:1; padding-inline:10px; font-size:.9rem; min-height:46px }
+  #homeDashboard .hd-shortcuts button,.ps-boot-home .hd-shortcuts .ps-skeleton { padding:16px; gap:12px; min-height:94px }
+  .hd-analytics { padding:14px 19px 21px }
+  #homeDashboard .hd-totals svg { display:none }
+}
+@container(max-width:480px) {
+  .hd-tools { gap:6px }
+  #homeDashboard[data-status=unknown] .hd-preview, #homeDashboard[data-status=live] .hd-preview { font-size:0; width:44px; padding:0; gap:0; flex:none }
+  .hd-badge { padding:8px 11px; font-size:.76rem }
+  #homeDashboard .hd-preview { font-size:.8rem; gap:5px; padding-inline:11px }
+  .hd-analytics { border-radius:19px; padding:11px 16px 19px; min-height:140px }
+  .hd-analytics header { margin-bottom:9px }
+  #homeDashboard #homeRange { font-size:1.22rem }
+  #homeDashboard .hd-analytics button { font-size:.85rem }
+  .hd-totals span { font-size:.79rem }
+  #homeDashboard .hd-shortcuts button,.ps-boot-home .hd-shortcuts .ps-skeleton {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px;
+    padding:15px 17px; min-height:117px; border-radius:19px; font-size:1.04rem;
+  }
+  .hd-shortcuts button>span:first-child { width:36px; height:36px; border-radius:12px }
+  #homeDashboard .hd-shortcuts button>span:first-child svg { width:20px; height:20px }
+  .hd-shortcuts button>span:nth-child(2) { grid-column:1/-1; grid-row:2 }
+  .hd-shortcuts small { font-size:.84rem }
+}
+@container(max-width:335px) {
+  .hd-page { min-height:268px; padding:11px; gap:28px }
+  .hd-top .hd-brand { gap:3px; font-size:1.31rem }
+  .hd-top .hd-brand img { width:25px; height:25px }
+  #homeDashboard .hd-profiles { padding-inline:10px; font-size:.8rem }
+  #homeDashboard .hd-actions button { font-size:.8rem; gap:5px; padding-inline:6px }
+  #homeDashboard .hd-preview { font-size:0; width:44px; padding:0; gap:0; flex:none }
+  .hd-totals span { font-size:.72rem }
+  .hd-analytics { padding-inline:12px }
+  #homeDashboard .hd-shortcuts button { padding:13px 14px }
+}
+
+@media(max-height:740px) and (max-width:455px){
+  body:has(#homeDashboard:not(.hidden)) .workspace, #ps-boot[data-view=home] .ps-boot-content { padding-top:14px!important }
+  :is(#homeDashboard,.ps-boot-home) .hd-top { margin-bottom:14px }
+  .hd-page { min-height:238px; gap:18px }
+  #homeDashboard .hd-shortcuts button,.ps-boot-home .hd-shortcuts .ps-skeleton { min-height:100px; padding-block:11px; gap:6px }
+  #homeDashboard #homeStatsNote:not(:empty) { margin-top:12px; font-size:.81rem }
+}

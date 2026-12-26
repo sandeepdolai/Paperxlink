@@ -106,7 +106,12 @@
       if (config.cleanRoutes) { const path = incoming.pathname.replace(/\/$/, ''); const next = page === 'profile-editor.html' ? '/home/editor' : routes.has(path) ? path : '/home'; try { sessionStorage.setItem(returnKey, next); } catch {} }
       return location.replace(loginUrl);
     }
-    if (config.cleanRoutes && page === 'profile-editor.html' && location.pathname !== '/home/editor') history.replaceState(null, '', '/home/editor');
+    if (config.cleanRoutes && page === 'profile-editor.html' && location.pathname !== '/home/editor') {
+      // Normalizing a trailing slash must preserve the requested editor mode.
+      const mode = incoming.searchParams.get('publish') === '1' ? '?publish=1' :
+        incoming.searchParams.get('preview') === '1' ? '?preview=1' : '';
+      history.replaceState(null, '', '/home/editor' + mode);
+    }
     const owner = active?.user.id;
     window.PaperStishCloud = {auth: client.auth, authUrl, signInNotice, afterLogin, owner, providers: active?.user.app_metadata?.providers || []};
     if (!authPage) {
