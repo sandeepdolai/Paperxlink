@@ -27,7 +27,8 @@ await compileSubscription(output);
 await configureCloud(output, pages);
 if (process.env.PAPERSTISH_CLEAN_ROUTES === '1') {
   await writeFile(path.join(output, '_redirects'), [
-  '/ /home 302',
+  // Serve the public page without starting the dashboard or opening a session.
+  '/ /assets/landing/index.html 200',
   '/index.html/editor /home/editor 302',
   '/subscription /assets/subscription/index.html 200',
   '/subscription/ /assets/subscription/index.html 200',
