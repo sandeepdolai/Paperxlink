@@ -61,29 +61,7 @@ function historyValue(key,value){
 }
 const snap=()=>JSON.stringify(S,historyField);
 let hist=[snap()],hi=0,savedSnap=hist[0],ht;
-function draftControl(changed, revision, busy, failed) {
- if (busy) return ['busy','Saving…','Saving draft',true];
- if (failed) return ['failed','Retry','Could not save. Try again.',false];
- if (!changed && revision>0) return ['saved','Saved','Draft saved',true];
- return ['ready','Save',changed?'Unsaved changes':'New draft',false];
-}
-let saveFailed=false;
-function btns(){
- const now=snap(),changed=now!==savedSnap;
- $('undo').disabled=editorSaving || (hi===0 && now===hist[0]);
- $('redo').disabled=editorSaving || hi>=hist.length-1 || now!==hist[hi];
- document.body.classList.toggle('dirty',changed);
- const [status,label,note,disabled]=draftControl(changed,projectRevision,editorSaving,saveFailed && (changed||!projectRevision));
- const saveButton=$('save');
- saveButton.disabled=disabled;
- saveButton.dataset.state=status;
- saveButton.setAttribute('aria-label',status==='ready'?'Save draft':status==='failed'?'Retry saving draft':note);
- saveButton.title=disabled?note:'Save draft';
- if($('saveText').textContent!==label)$('saveText').textContent=label;
- if($('studioStatus').textContent!==note)$('studioStatus').textContent=note;
- const discard=$('sb').querySelector('[data-act="discard"]');
- if(discard)discard.disabled=!changed||editorSaving;
-}
+function btns(){$('undo').disabled=hi===0&&snap()===hist[0];$('redo').disabled=hi>=hist.length-1;document.body.classList.toggle('dirty',snap()!==savedSnap||hi<hist.length-1)}
 function pushHist(){const j=snap();if(j===hist[hi]){btns();return}hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>100)hist.shift();hi=hist.length-1;btns()}
 function queue(){clearTimeout(ht);ht=setTimeout(pushHist,450);btns()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -213,7 +191,7 @@ const ctl=(e,c)=>{const [k,t,l,a,b,u]=c;
  const cur=EV(e,k);return `<div class="lbl">${l}</div><select data-ef="${e}:${k}"><option value="">Page font</option>${FONTS.map((f,i)=>i===5&&!S.cfont?'':`<option value="${i}" ${cur===i?'selected':''}>${esc(f[0])}</option>`).join('')}</select>`};
 const BK=[['text','Text'],['image','Image'],['divider','Divider'],['spacer','Spacer'],['countdown','Countdown'],['duo','2 buttons'],['video','Video'],['music','Music'],['productLink','Product link'],['webLink','Web link'],['html','HTML / Embed']];
 const BKI={text:'T',image:'▣',divider:'—',spacer:'↕',countdown:'⏱',duo:'▭▭',video:'▶',music:'♪',productLink:'↗',webLink:'↗',html:'‹›'};
-const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'',to:''}),duo:()=>({a:{label:'',url:''},b:{label:'',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:'',musicStyle:'vinyl'}),productLink:()=>({title:'',url:''}),webLink:()=>({title:'',url:''}),html:()=>({code:''})};
+const BDEF={text:()=>({title:'',body:'',align:'center'}),image:()=>({r:20,img:'',link:'',cap:''}),divider:()=>({style:'line'}),spacer:()=>({h:32}),countdown:()=>({title:'Launching soon',to:''}),duo:()=>({a:{label:'Button one',url:''},b:{label:'Button two',url:''}}),video:()=>({title:'',sub:'',url:'',thumb:''}),music:()=>({title:'',sub:'',url:'',thumb:'',musicStyle:'vinyl'}),productLink:()=>({title:'',url:''}),webLink:()=>({title:'',url:''}),html:()=>({code:''})};
 const blk=b=>{const tag=u=>u?`href="${esc(hrefS({url:u}))}" target="_blank" rel="noopener"`:'';
  if(b.kind==='music'&&b.musicStyle==='vinyl')return PaperStishProject.vinyl(b);
  if(b.kind==='text')return `<div class="blk btxt" style="text-align:${b.align||'center'}">${b.title?`<h3>${esc(b.title)}</h3>`:''}<p>${esc(b.body||'').replace(/\n/g,'<br>')}</p></div>`;
@@ -671,7 +649,7 @@ function editCanvas({el,id}){
  if(id.startsWith('link:'))return showLink(+id.slice(5));
  if(id.startsWith('blk:'))return selectItem('blocks',+id.slice(4));
  if(axItem(id)){axSelected=id;return openSheet('layout')}
- if(['av','hero','nm','bio'].includes(id))return selectItem('header',null,['nm','bio'].includes(id)?'Details':'Photo');
+ if(['av','hero','nm','bio'].includes(id))return selectItem('header',null,['nm','bio'].includes(id)?'Text':'Photo');
  if(id==='socs')return openSheet('socials');
  if(id==='banner')return openSheet('banner');
  if(id==='shop-card'){
@@ -931,7 +909,7 @@ function axBind(){
 const liSty=l=>{if((S.listLayout||'list')!=='list')return '';const w=l.w||100,ja=l.ja||'center';if(w>=100)return '';return ` style="width:${w}%;${ja==='left'?'margin-right:auto':ja==='right'?'margin-left:auto':'margin:0 auto'}"`};
 const cname=id=>({av:'Avatar',hero:'Cover image',nm:'Name',bio:'Bio',socs:'Social icons',banner:'Banner'})[id]||(id.indexOf('link:')===0?'Link: '+(((S.links.find(l=>l.id==id.slice(5)))||{}).label||''):(id.indexOf('blk:')===0?'Block':id));
 function tagCanvas(){const sc=$('scroll'),T=S.tr||{};
- const tag=(el,id)=>{if(!el)return;el.dataset.cid=id;const t=T[id];if(t){el.style.translate=(t.x||0)+'px '+(t.y||0)+'px';el.style.rotate=(t.r||0)+'deg';el.style.scale=String((t.s||100)/100)}else{el.style.translate='';el.style.rotate='';el.style.scale=''}if(!preview&&id===selC)el.classList.add('sel')};
+ const tag=(el,id)=>{if(!el)return;el.dataset.cid=id;const t=T[id];if(t){el.style.translate=(t.x||0)+'px '+(t.y||0)+'px';el.style.rotate=(t.r||0)+'deg';el.style.scale=String((t.s||100)/100)}else{el.style.translate='';el.style.rotate='';el.style.scale=''}if(id===selC)el.classList.add('sel')};
  tag(sc.querySelector('.hero'),'hero');tag(sc.querySelector('.av'),'av');tag(sc.querySelector('.nm'),'nm');tag(sc.querySelector('.bio'),'bio');tag(sc.querySelector('.socs'),'socs');tag(sc.querySelector('.banner'),'banner');
  sc.querySelectorAll('li[data-bid]').forEach(li=>tag(li,'blk:'+li.dataset.bid));
  sc.querySelectorAll('a[data-lid]').forEach(a=>tag(a.closest('li'),'link:'+a.dataset.lid))}
@@ -944,30 +922,13 @@ const hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#000000';
 const cprow=(n,k,v)=>{v=hex(v);return `<div class="fr"><span>${n}</span><button class="cp" data-pick="${k}" data-title="${n}" aria-label="${n}: ${v}"><b style="background:${v}"></b><span>${v.toUpperCase()}</span></button></div>`};
 const tog=(on,act,l)=>`<button class="tg2" aria-pressed="${on}" data-act="${act}" aria-label="${l}"></button>`;
 let tab=null,tt='c';const DICE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/></svg>',BRUSH='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#9a9a9f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-5 2-9 6-10 10l2 2c4-1 8-5 10-10zM9.5 14.5C7 14.5 6 16 6 18c0 1-1 2-2 2 3 1 7 0 7-3"/></svg>';
-const NAV=[['header','Profile'],['links','Links'],['add','Add'],['design','Design'],['stickers','Stickers'],['more','More']];
-const studioPaths={
- header:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
- links:'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.5 6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.7-1.6',
- design:'M12 3a9 9 0 1 0 0 18c3 0 0-4 3-4h2a4 4 0 0 0 4-4c0-6-4.5-10-9-10ZM7.5 11v.4M10 7.5v.4M15 8v.4M17.5 12v.4',
- add:'M12 4v16M4 12h16',stickers:'M14 21H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7zM14 21v-5a2 2 0 0 1 2-2h5',
- more:'M4 12h.3M12 12h.3M20 12h.3', find:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
- theme:'M3 4h18v16H3zM3 10h18M10 10v10',style:'M4 6h5m4 0h7M4 18h9m4 0h3M13 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
- wallpaper:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h.2',colors:'M12 3C8 8 5 11 5 14a7 7 0 1 0 14 0c0-3-3-6-7-11ZM9 14q0 2 2 3',
- text:'M4 7V4h16v3M12 4v16M8 20h8',buttons:'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6ZM10 12h4',
- layout:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',motion:'M7 4l13 8-13 8Z',
- blocks:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',socials:'M9 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M3 20v-3a4 4 0 0 1 8 0v3M15 5a3 3 0 0 1 0 6M15 14a5 5 0 0 1 5 5',
- banner:'M4 20V3m0 2c5-4 10 4 16 0v10c-6 4-11-4-16 0',canvas:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
- code:'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',footer:'M3 4h18v16H3zM3 14h18',stats:'M4 20V9m8 11V3m8 17v-6',
- history:'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',settings:'M12 2l9 5v10l-9 5-9-5V7zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
- countdown:'M12 7v5l4 2M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',music:'M9 17V6l11-2v11M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
- arrow:'M9 5l7 7-7 7',shuffle:'M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 4-3m6-6c1-2 2-3 4-3h2m-3-3 3 3-3 3',
- discard:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'
-};
-const studioIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${k==='more'?3.4:1.75}" stroke-linecap="round" stroke-linejoin="round"><path d="${studioPaths[k]}"/></svg>`;
+const PRIM=['links','theme','header','wallpaper','colors'];
+const ICON={text:'Aa',buttons:'◯',layout:'▦',motion:'▶',footer:'✱',stats:'▂▅▇',history:'↺'};
+const NAV=[['links','Links'],['design','Design'],['add','Add'],['stickers','Stickers'],['find','Find'],['more','More']];
 const GROUPS={add:{label:'Add',keys:['links','blocks','socials','banner']},design:{label:'Design',keys:['theme','header','style','wallpaper','colors','text','buttons','layout','motion']},more:{label:'More',keys:['canvas','code','footer','stats','history','settings']}};
 const groupOf=k=>{for(const h in GROUPS)if(GROUPS[h].keys.includes(k))return {hub:h,label:GROUPS[h].label,keys:GROUPS[h].keys};return null};
-const navOn=k=>{if(!tab)return false;if(tab==='links'||tab==='header')return tab===k;if(tab==='find')return k==='more';if(tab===k)return true;const g=groupOf(tab);return !!(g&&g.hub===k)};
-const TABS=[['stickers','Stickers'],['links','Links'],['blocks','Blocks'],['theme','Theme'],['header','Profile'],['style','Style'],['wallpaper','Wallpaper'],['colors','Colors'],['text','Text'],['buttons','Buttons'],['layout','Layout'],['canvas','Canvas'],['motion','Motion'],['code','Code'],['socials','Socials'],['banner','Banner'],['footer','Footer'],['stats','Test clicks'],['history','History'],['settings','Settings']];
+const navOn=k=>{if(!tab)return false;if(tab==='links')return k==='links';if(tab===k)return true;const g=groupOf(tab);return !!(g&&g.hub===k)};
+const TABS=[['stickers','Stickers'],['links','Links'],['blocks','Blocks'],['theme','Theme'],['header','Header'],['style','Style'],['wallpaper','Wallpaper'],['colors','Colors'],['text','Text'],['buttons','Buttons'],['layout','Layout'],['canvas','Canvas'],['motion','Motion'],['code','Code'],['socials','Socials'],['banner','Banner'],['footer','Footer'],['stats','Stats'],['history','History'],['settings','Settings']];
 let tm;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),1800)}
 
 // Original, scalable sticker artwork. Only IDs (not copies of built-in images) are saved.
@@ -1052,7 +1013,7 @@ function renderPage(){
  sv('--bio-c',EV('bio','c'));sv('--bio-fs',px('bio','fs'));sv('--bio-ff',EV('bio','ff')!=null?fontCss(EV('bio','ff')):null);sv('--bio-lh',EV('bio','lh')!=null?EV('bio','lh')/100:null);sv('--bio-op',EV('bio','op')!=null?EV('bio','op')/100:null);sv('--bio-pt',px('bio','pt'));sv('--bio-pb',px('bio','pb'));
  sv('--av-r',EV('avatar','r')!=null?EV('avatar','r')+'%':null);sv('--av-bw',px('avatar','bw'));sv('--av-bc',EV('avatar','bc'));sv('--av-sh',EV('avatar','sh')?`0 ${Math.round(EV('avatar','sh')/3)}px ${EV('avatar','sh')}px rgba(0,0,0,.4)`:null);
  sv('--soc-c',EV('socials','c'));sv('--soc-sz',px('socials','sz'));sv('--soc-gp',px('socials','gp'));sv('--bn-fs',px('banner','fs'));sv('--bn-r',px('banner','r'));sv('--bn-mt',px('banner','mt'));pg.style.setProperty('--font',fontCss(S.font));sv('--button-ff',S.buttonFont!=null?fontCss(S.buttonFont):null);pg.style.setProperty('--tc',S.tc||S.pt);pg.style.setProperty('--tf',S.altFont?fontCss(S.tfont):'inherit');
- pg.className='card '+S.btnStyle+' lay-'+S.layout+' an-'+S.anim+' fx-'+S.fx+(S.fine&&S.fine.bw>0?' bd':'')+(cvOn&&!preview?' canvas-on':'')+(S.hideLogo?' no-logo':'')+(S.hideShare?' no-share':'')+(playIn?' play':'');
+ pg.className='card '+S.btnStyle+' lay-'+S.layout+' an-'+S.anim+' fx-'+S.fx+(S.fine&&S.fine.bw>0?' bd':'')+(cvOn?' canvas-on':'')+(S.hideLogo?' no-logo':'')+(S.hideShare?' no-share':'')+(playIn?' play':'');
  const wide=S.layout==='hero'&&PaperStishProject.heroPortrait(S.image);
  const avatar=wide||PaperStishProject.avatar(S.image,S.name);
  // Render one photo so the editor, visitor preview and published snapshot share its crop.
@@ -1080,11 +1041,32 @@ function renderTb(){
   gem.title=axActive()?'Open Alexandrite tools':'Open Alexandrite';
   gem.setAttribute('aria-label',gem.title);
  }
- // Keep the same buttons and keyboard focus across canvas repaints.
- const tools=$('tb');
- if(!tools.childElementCount)tools.innerHTML=NAV.map(([k,n])=>
-  `<button type="button" data-tab="${k}" aria-controls="sheet"><span class="tile">${studioIcon(k)}</span>${n}</button>`).join('');
- for(const b of tools.children)b.setAttribute('aria-pressed',String(navOn(b.dataset.tab)));
+ const w=wallCss(S.wall),tile={
+  theme:`background:${w};color:${S.pt};font-family:${fontCss(S.font)}">Aa`,
+  header:`background:#000;color:#fff">GZ`,
+  wallpaper:`background:${w}">`,
+  text:`background:var(--s2);color:#fff;font-family:${fontCss(S.font)}">Aa`,
+  buttons:`background:var(--s2)"><i style="width:34px;height:34px;border-radius:${S.shape==='999px'?'50%':S.shape==='8px'?'6px':'12px'};background:${S.btn};display:block"></i>`,
+  motion:`background:var(--s2);color:var(--acc)">▶`,
+  links:`background:var(--s2);color:#fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>`,
+  more:`background:var(--s2);color:#fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>`,
+  design:`background:var(--s2);color:#fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.8 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>`,
+  add:`background:var(--s2);color:#fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  find:`background:var(--s2);color:#fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`,
+  socials:`background:var(--s2);color:#fff">@`,
+  banner:`background:var(--s2);color:#fff">✦`,
+  settings:`background:var(--s2);color:#fff">⚙`,
+  stickers:`background:var(--s2);color:#fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 21H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7z"/><path d="M14 21v-5a2 2 0 0 1 2-2h5"/></svg>`,
+  blocks:`background:var(--s2);color:#fff">▤`,
+  canvas:`background:var(--s2);color:#fff">✥`,
+  code:`background:var(--s2);color:#fff">{ }`,
+  style:`background:var(--s2);color:#fff">✎`,
+  layout:`background:var(--s2);color:#fff">▦`,
+  stats:`background:var(--s2);color:#fff">▂▅▇`,
+  history:`background:var(--s2);color:#fff">↺`,
+  footer:`background:var(--s2);color:#fff">✱`,
+  colors:`background:linear-gradient(90deg,${S.btn} 33%,${S.bt} 33% 66%,${S.pt} 66%)">`};
+ $('tb').innerHTML=NAV.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${navOn(k)}"><span class="tile" style="${tile[k]}</span>${n}</button>`).join('');
 }
 const pr=(on)=>`aria-pressed="${on}"`;
 const swatches=(list,cur,act,k)=>list.map(c=>`<button class="sw" style="background:${c}" ${pr(cur.toLowerCase()===c)} data-act="${act}" data-k="${k||''}" data-v="${c}" aria-label="${c}"></button>`).join('');
@@ -1172,7 +1154,7 @@ $('sheet').addEventListener('click',e=>{
 });
 function addLink(){
  const id=Date.now();
- S.links.push({id,type:'custom',ik:'link',label:'',url:''});
+ S.links.push({id,type:'custom',ik:'link',label:'New link',url:''});
  save();renderPage();showLink(id);
  $('sb').querySelector('[data-f=label]').select();
 }
@@ -1245,7 +1227,7 @@ function mountInspector(){
   row.scrollLeft=current.offsetLeft-(row.clientWidth-current.offsetWidth)/2;
  }
  $('sheet').classList.add('link-focused');st.textContent=title;
- if(panel.key!=='header')st.insertAdjacentHTML('beforebegin',`<button type="button" class="link-back" data-panel-nav="back" aria-label="Back to ${back}" ${back==='objects'?'data-ax-op="library"':''}>${linkArrow(false)}</button>`);
+ st.insertAdjacentHTML('beforebegin',`<button type="button" class="link-back" data-panel-nav="back" aria-label="Back to ${back}" ${back==='objects'?'data-ax-op="library"':''}>${linkArrow(false)}</button>`);
  if(pager){
   const {index,total,noun}=pager;
   st.insertAdjacentHTML('afterend',`<div class="link-pages">
@@ -1338,18 +1320,8 @@ const SHEETS={
   return ['Theme',`<div class="tabs" role="tablist"><button role="tab" aria-selected="${tt==='c'}" data-act="ttab" data-v="c">Customizable</button><button role="tab" aria-selected="${tt==='u'}" data-act="ttab" data-v="u">Curated</button></div><button class="shuf" data-act="shuffle">${DICE}Shuffle</button><div class="qs2" style="margin:0 0 14px">${[['all','All'],['light','Light'],['dark','Dark'],['bold','Bold']].map(([v,n])=>`<button ${pr(tmood===v)} data-act="tmood" data-v="${v}">${n}</button>`).join('')}</div><div class="tg">${tt==='c'?custom:''}${list.map(tile).join('')}</div>${list.length?'':'<p class="sub">No themes in this mood here. Try All.</p>'}`]},
  header:()=>{const wide=PaperStishProject.heroPortrait(S.image);const bg=`background-image:url('${esc(PaperStishProject.avatar(S.image,S.name))}')`;const tabs=[['avatar','Classic'],['large','Large'],['hero','Hero']];
   const IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>';
-  const fields=`<div class="studio-details">
-   <button type="button" class="studio-photo" data-panel-section="Photo">
-    <img alt="" src="${esc(PaperStishProject.avatar(S.image))}" referrerpolicy="no-referrer">
-    <span><b>Profile photo</b><small>Change image</small></span>${studioIcon('arrow')}</button>
-   <label for="inm">Display name</label>
-   <input class="field" type="text" id="inm" maxlength="40" value="${esc(S.name)}" placeholder="Your name" autocomplete="off">
-   <label for="ibio">Bio <span id="bioMeter">${(S.bio||'').length} / 160</span></label>
-   <textarea class="field" id="ibio" maxlength="160" placeholder="Tell visitors about yourself">${esc(S.bio)}</textarea>
-   <label for="profileSlug">Page address</label>
-   <div class="studio-address"><span>paperstish.online/</span><input id="profileSlug" data-set="slug" value="${esc(S.set?.slug||'')}" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="username"></div>
-   <button type="button" class="studio-social" data-go="socials">${studioIcon('socials')}Social icons${studioIcon('arrow')}</button>
-  </div>`;
+  const fields=`<div class="lbl">Title</div><input class="field" type="text" id="inm" maxlength="40" value="${esc(S.name)}" autocomplete="off">
+  <div class="lbl">Bio</div><textarea class="field" id="ibio" maxlength="160">${esc(S.bio)}</textarea>`;
   const photo=`
   <div class="fr"><span>Profile image</span><button class="pimg" data-act="upimg" aria-label="Change profile image" style="${bg}"><em>✎</em></button></div>
   ${S.image?'<button class="btng" data-act="rmimg">Remove image</button>':''}
@@ -1362,7 +1334,7 @@ const SHEETS={
   <div class="fr"><div>Alternative title font<small>Matches page font by default</small></div>${tog(S.altFont,'altfont','Alternative title font')}</div>
   ${S.altFont?`<select class="field" data-font-title aria-label="Title font">${FONTS.map((f,k)=>k===5&&!S.cfont?'':`<option value="${k}" ${S.tfont===k?'selected':''}>${esc(f[0])}</option>`).join('')}</select>`:''}
   ${cprow('Title color','tc',S.tc||S.pt)}`;
-  return ['Profile',inspect('header','Profile',{Details:fields,Photo:photo,Layout:layout,Style:style},'design')]},
+  return ['Profile',inspect('header','Profile',{Photo:photo,Text:fields,Layout:layout,Style:style},'design')]},
  wallpaper:()=>{const w=S.wall,t=w.type,gm=w.gm||'custom',b=w.b||w.a;
   const types=[['solid','Fill'],['gradient','Gradient'],['blur','Blur'],['pattern','Pattern'],['image','Image']];
   const prev=k=>k==='image'&&!w.img?'#1b1b1d':wallCss(Object.assign({},w,{type:k,b:b}));
@@ -1458,18 +1430,9 @@ const SHEETS={
   return ['Canvas',`<div class="fr"><div>Free move<small>Drag any element anywhere</small></div>${tog(on,'cvon','Free move')}</div>`+(on?`<div class="fr"><div>Snap to grid<small>Moves in steps of 8px</small></div>${tog(!!(S.canvas&&S.canvas.snap),'cvsnap','Snap to grid')}</div>`:'')+(on?(id?`<div class="lbl">Selected: ${esc(cname(id))}</div>${sld('Left / right','data-tr="x"',t.x||0,-300,300,'px')}${sld('Up / down','data-tr="y"',t.y||0,-400,400,'px')}${sld('Size','data-tr="s"',t.s||100,20,300,'%')}${sld('Rotate','data-tr="r"',t.r||0,-180,180,'°')}<div class="lbl">Nudge</div><div class="nudge">${[['◀','x:-4'],['▲','y:-4'],['▼','y:4'],['▶','x:4']].map(([ic,v])=>`<button class="btng" data-act="trn" data-v="${v}">${ic}</button>`).join('')}</div><div class="chips" style="margin-top:14px"><button class="chip2" data-act="trx">Center horizontally</button><button class="chip2" data-act="try">Reset up/down</button><button class="chip2" data-act="trs">Reset size</button><button class="chip2" data-act="trr">Reset rotation</button></div><div class="row" style="margin-top:14px"><button class="btng" data-act="trreset">Reset this element</button></div>`:`<p class="sub">Tap an element on your profile to select it. Then drag it, or use the sliders for exact control.</p>`)+`<div class="row" style="margin-top:14px"><button class="btng" data-act="trall">Reset all positions</button></div>`:`<p class="sub">Turn on Free move to place elements anywhere. Scrolling still works on empty space.</p>`)]},
  code:()=>['Code',`<div class="fr"><div>Custom CSS<small>Style anything on your page</small></div>${tog(S.cssOn!==false,'csson','Custom CSS')}</div><textarea class="field mono cssbox" id="cssta" spellcheck="false" autocapitalize="none" placeholder=".pl{letter-spacing:.5px}">${esc(S.css||'')}</textarea><p class="sub" id="csstat">${cssStat()}</p><div class="lbl">Handy selectors</div><div class="chips">${['.nm','.bio','.av','.pl','.pls li','.socs','.soc','.banner','.hero','.blk','.ft'].map(c=>`<button class="chip2" data-act="cssins" data-v="${c}">${c}</button>`).join('')}</div><div class="lbl">Examples</div><div class="chips">${CSSX.map((x,i)=>`<button class="chip2" data-act="cssex" data-v="${i}">${x[0]}</button>`).join('')}</div><p class="sub" style="margin-top:12px">Your CSS only affects your page, never the editor. Remote images and @import are removed.</p>`],
  design:()=>['Design',hubCards(GROUPS.design.keys)],
- add:()=>['Add',`<div class="studio-add">${[
-   ['link','Link','links'],['text','Text','text'],['image','Image','wallpaper'],['video','Video','motion'],
-   ['social','Social icon','socials'],['banner','Banner','banner'],['countdown','Countdown','countdown'],['music','Music','music']
-  ].map(([k,n,ic])=>`<button type="button" data-act="qadd" data-v="${k}">${studioIcon(ic)}${n}</button>`).join('')}</div><div class="lbl">Manage content</div>${hubCards(GROUPS.add.keys)}`],
- more:()=>['More',`<button type="button" class="studio-search" data-go="find">${studioIcon('find')}Find a setting</button>
-  ${hubCards(GROUPS.more.keys)}
-  <div class="lbl">Quick actions</div>
-  <div class="studio-tools">
-   <button type="button" data-act="shuffle">${studioIcon('shuffle')}Shuffle theme</button>
-   <button type="button" data-act="discard" ${snap()===savedSnap?'disabled':''}>${studioIcon('discard')}Discard changes</button>
-  </div>`],
- find:()=>['Find a setting',`<input class="field" aria-label="Search editor settings" id="fq" type="search" placeholder="Search colors, fonts, layout…" autocomplete="off" autocapitalize="none"><div class="fres" id="fres">${findHtml('')}</div>`],
+ add:()=>['Add',`<div class="lbl" style="margin-top:6px">Quick add</div><div class="mg">${[['link','Link','☰'],['text','Text','T'],['image','Image','▣'],['video','Video','▶'],['social','Social icon','@'],['banner','Banner','✦'],['countdown','Countdown','⏱'],['music','Music','♪']].map(([k,n,ic])=>`<button class="mgb" data-act="qadd" data-v="${k}"><span>${ic}</span>${n}</button>`).join('')}</div><div class="lbl">Manage what you added</div>${hubCards(GROUPS.add.keys)}`],
+ more:()=>['More',hubCards(GROUPS.more.keys)+`<div class="lbl">Quick actions</div><div class="hgrid"><button class="hc" data-act="fpreview"><span class="hi">◉</span><span><b>Preview</b><small>See it as a visitor</small></span></button><button class="hc" data-act="fshare"><span class="hi">↗</span><span><b>Share</b><small>Check sharing status</small></span></button></div>`],
+ find:()=>['Find a setting',`<input class="field" id="fq" type="text" placeholder="Try: button color, font, reset, background" autocomplete="off" autocapitalize="none"><div class="fres" id="fres">${findHtml('')}</div>`],
  links:()=>{
   const SEG=(arr,cur,act)=>`<div class="seg">${arr.map(([v,n])=>`<button ${pr((cur||'')===v)} data-act="${act}" data-v="${v}">${n}</button>`).join('')}</div>`;
   const l=S.links.find(link=>link.id===openL);
@@ -1513,7 +1476,7 @@ const SHEETS={
    <div class="lks">${S.links.map(linkListItem).join('')}</div>${shopControls}`]},
  layout:()=>{const main=axModeControls();return ['Layout',main+(panel?.names?'':`<details class="panel-more"><summary>Shared layout settings</summary><div class="lbl">Link layout</div><div class="two">${[['list','List'],['grid','Grid'],['cards','Cards']].map(([v,n])=>`<button class="bx big" ${pr((S.listLayout||'list')===v)} data-act="llay" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Link text alignment</div><div class="seg">${[['left','Left'],['center','Center'],['right','Right']].map(([v,n])=>`<button ${pr((S.btnAlign||'left')===v)} data-act="galign" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Icon position</div><div class="seg">${[['left','Left'],['right','Right'],['none','Hidden']].map(([v,n])=>`<button ${pr((S.iconPos||'left')===v)} data-act="gicon" data-v="${v}">${n}</button>`).join('')}</div><div class="lbl">Fine controls</div>${Object.keys(SL).map(slider).join('')}${cprow('Border color','fbc',(S.fine&&S.fine.bc)||S.btn)}${cprow('Shadow color','fsc',(S.fine&&S.fine.shc)||'#000000')}<div class="row" style="margin-top:18px"><button class="btng" data-act="fineReset">Reset all controls</button></div></details>`)]},
  stats:()=>{const tot=S.links.reduce((a,l)=>a+(clicks[l.id]||0),0),mx=Math.max(1,...S.links.map(l=>clicks[l.id]||0));
-  return ['Test clicks',`<div class="fr"><div>Count taps in preview<small>Tap links on your profile to simulate visits</small></div>${tog(countMode,'ccount','Count taps')}</div><div class="big">${tot}<small>total clicks</small></div>${S.links.map(l=>`<div class="bar"><div class="bt"><span>${esc(l.label||PL(l.type)[0])}</span><b>${clicks[l.id]||0}</b></div><i style="width:${(clicks[l.id]||0)/mx*100}%"></i></div>`).join('')}<div class="row" style="margin-top:16px"><button class="btng" data-act="creset">Reset counts</button></div><p class="sub" style="margin-top:12px">Counts here are a preview. Real visitor counts come when pages are published.</p>`]},
+  return ['Stats',`<div class="fr"><div>Count taps in preview<small>Tap links on your profile to simulate visits</small></div>${tog(countMode,'ccount','Count taps')}</div><div class="big">${tot}<small>total clicks</small></div>${S.links.map(l=>`<div class="bar"><div class="bt"><span>${esc(l.label||PL(l.type)[0])}</span><b>${clicks[l.id]||0}</b></div><i style="width:${(clicks[l.id]||0)/mx*100}%"></i></div>`).join('')}<div class="row" style="margin-top:16px"><button class="btng" data-act="creset">Reset counts</button></div><p class="sub" style="margin-top:12px">Counts here are a preview. Real visitor counts come when pages are published.</p>`]},
  history:()=>['History',`<div class="row"><input class="field" type="text" id="vname" placeholder="Version name" maxlength="30" style="flex:1"><button class="btnp" data-act="vsave">Save version</button></div><p class="sub" style="margin-top:12px">Undo steps back through your last 100 changes. Saved versions stay on this device.</p>${versions.length?versions.map((v,k)=>`<div class="vr"><div><b>${esc(v.name)}</b><small>${new Date(v.t).toLocaleString()}</small></div><button class="btng" data-act="vrestore" data-v="${k}">Restore</button><button class="sm" data-act="vdel" data-v="${k}" aria-label="Delete version">✕</button></div>`).join(''):'<p class="sub">No saved versions yet. Every Save adds one.</p>'}`]
 };
 function openSheet(k,keep){
@@ -1535,13 +1498,10 @@ function openSheet(k,keep){
  else if(openL!==null){openL=null;selectedRow=null}
  if(k!=='layout')axSelected=null;
  if(k!=='stickers'&&tab==='stickers'){skSelected=null;skMode='all'}
- tab=k;$('sheet').dataset.tool=k;$('sheet').classList.toggle('ps-sticker-sheet',k==='stickers');$('stage').classList.toggle('ps-sticker-open',k==='stickers');skRender();if(k==='theme'&&!keep)themeOrder=null;if(k!=='canvas'&&cvOn){cvOn=false;selC=null;renderPage()}$('sb').scrollTop=0;if(k!=='socials')socPick=false;if(panel)panel={key:panel.key,active:panel.active};const [t,h]=SHEETS[k]();$('st').textContent=t;$('sb').innerHTML=h;if(k==='text')checkFontPreviews();$('sheet').classList.add('show');$('stage').classList.add('open');
+ tab=k;$('sheet').classList.toggle('ps-sticker-sheet',k==='stickers');$('stage').classList.toggle('ps-sticker-open',k==='stickers');skRender();if(k==='theme'&&!keep)themeOrder=null;if(k!=='canvas'&&cvOn){cvOn=false;selC=null;renderPage()}$('sb').scrollTop=0;if(k!=='socials')socPick=false;if(panel)panel={key:panel.key,active:panel.active};const [t,h]=SHEETS[k]();$('st').textContent=t;$('sb').innerHTML=h;if(k==='text')checkFontPreviews();$('sheet').classList.add('show');$('stage').classList.add('open');
  const g=groupOf(k),nm={};TABS.forEach(t=>{nm[t[0]]=t[1]});$('qs').style.display=g?'':'none';$('coach').hidden=true;
  if(g){$('qs').innerHTML=`<button class="back" data-go="${g.hub}">‹ ${g.label}</button>`+g.keys.map(q=>`<button data-go="${q}" aria-pressed="${q===k}">${nm[q]}</button>`).join('');const a=$('qs').querySelector('[aria-pressed="true"]');if(a)$('qs').scrollLeft=Math.max(0,a.offsetLeft-90)}
- linkHeader(linkIndex);mountInspector();renderTb();axMark();
- $('tb').inert=!DESK();
- if(k==='find'&&!keep)$('fq').focus({preventScroll:true});
-}
+ linkHeader(linkIndex);mountInspector();renderTb();axMark()}
 $('qs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)openSheet(b.dataset.go)});
 $('sb').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openSheet(g.dataset.go)});
 axBind();
@@ -1549,11 +1509,11 @@ const DESK=()=>window.matchMedia('(min-width:820px)').matches;
 function closeSheet(keepSelection=false){
  if(iconEditor.active())iconEditor.close();
  resetTaps();
- // Dismissing the tools keeps the current handle, including a selected link or block.
+ // Save and preview clear the selection. Dismissing the tools keeps the
+ // current handle, including a selected row from Links or Blocks.
  const current=keepSelection&&axActive()?(axSelected||selectedRow):null;
  axSelected=current&&axTargets().some(el=>el.dataset.axId===current)?current:null;
- selectedRow=null;skSelected=null;if(skMode==='edit')skMode='all';if(cvOn){cvOn=false;selC=null;renderPage()}tab=null;axMark();/* Keep the outgoing sheet appearance until the next panel opens. */$('stage').classList.remove('ps-sticker-open');skRender();$('sheet').classList.remove('show');$('stage').classList.remove('open');renderTb();$('tb').inert=false;
-}
+ selectedRow=null;skSelected=null;if(skMode==='edit')skMode='all';if(cvOn){cvOn=false;selC=null;renderPage()}tab=null;axMark();/* Keep the outgoing sheet appearance until the next panel opens. */$('stage').classList.remove('ps-sticker-open');skRender();$('sheet').classList.remove('show');$('stage').classList.remove('open');renderTb();if(DESK()&&!preview)openSheet('design')}
 const refresh=()=>{save();renderPage();if(tab){
  const st=$('sb').scrollTop,old=panel;
  const details=[...$('sb').querySelectorAll('details')].map(d=>d.open);
@@ -1727,7 +1687,7 @@ $('f2').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{S.wa
 
 $('f3').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{S.logo=d;S.titleStyle='logo';refresh();e.target.value=''})};
 $('f4').onchange=e=>{const f=e.target.files[0];if(f)readOriginalImage(f,d=>{const l=S.links.find(x=>x.id===pendingThumb);if(l){l.thumb=d;refresh()}e.target.value=''})};
-$('scroll').addEventListener('pointerdown',e=>{if(preview||!cvOn)return;const el=e.target.closest('[data-cid]');if(!el)return;e.preventDefault();selC=el.dataset.cid;
+$('scroll').addEventListener('pointerdown',e=>{if(!(cvOn))return;const el=e.target.closest('[data-cid]');if(!el)return;e.preventDefault();selC=el.dataset.cid;
  document.querySelectorAll('#scroll .sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
  const id=selC,k=$('page').getBoundingClientRect().width/$('page').offsetWidth||1,sx=e.clientX,sy=e.clientY,t0={x:((S.tr&&S.tr[id])||{}).x||0,y:((S.tr&&S.tr[id])||{}).y||0};let moved=false;
  try{el.setPointerCapture(e.pointerId)}catch(er){}
@@ -1769,9 +1729,7 @@ $('sb').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]
   let idx=0;others.forEach(c=>{const r=c.getBoundingClientRect();if(ev.clientY>r.top+r.height/2)idx++});
   const from=S.links.findIndex(l=>l.id===+card.dataset.id);if(from<0)return refresh();const [m]=S.links.splice(from,1);S.links.splice(idx,0,m);refresh()};
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
-$('tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.tab;
- if(tab===k)closeSheet(true);
- else {openSheet(k);if(!DESK()||e.detail===0)$('st').focus({preventScroll:true})}};
+$('tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.tab;(tab===k&&!DESK())?closeSheet(true):openSheet(k)};
 
 let leavingEditor=false,editorSaving=false;
 function leaveEditor(){leavingEditor=true;location.href=window.paperStishConfig?.cleanRoutes?'/home':'./'}
@@ -1800,10 +1758,7 @@ function showLeaveNotice(){
  $('psLeaveError').hidden=true;
  if(!dialog.open)dialog.showModal();
 }
-$('sx').onclick=()=>{
- const opener=$('tb').querySelector('[aria-pressed=true]');
- closeSheet(true);opener?.focus({preventScroll:true});
-};$('back').onclick=showLeaveNotice;
+$('sx').onclick=()=>closeSheet(true);$('back').onclick=showLeaveNotice;
 $('scroll').addEventListener('change',e=>{if(e.target.matches('.ps-tabs input,.ps-catalog-radio'))shopView=e.target.id.split('-').pop()});
 $('scroll').onclick=e=>{if(e.target.closest('.ps-showcase,.ps-tabs,.ps-catalog,.ps-about'))return;if(preview){const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'#';if(h==='#'){e.preventDefault();return}if(a.dataset.lid){clicks[a.dataset.lid]=(clicks[a.dataset.lid]||0)+1;saveClicks()}return}e.preventDefault();if(cvOn)return;if(!$('cpk').hidden||!$('icpk').hidden)return;const la=e.target.closest('[data-lid]');
  if(la&&countMode){clicks[la.dataset.lid]=(clicks[la.dataset.lid]||0)+1;saveClicks();toast('+1 click');if(tab==='stats')openSheet('stats');return}
@@ -1812,7 +1767,6 @@ function applyTheme(id){const t=THEMES.find(x=>x.id===id);S=Object.assign(S,JSON
 function shuffle(){const o=THEMES.filter(t=>t.id!==S.theme),t=o[Math.floor(Math.random()*o.length)];applyTheme(t.id);playIn=true;refresh();toast('Applied '+t.n)}
 const fi=el=>{const c=el.closest('.lk');if(!c)return -1;const id=+c.dataset.id;return S.links.findIndex(l=>l.id===id)};
 $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
- if(a==='discard')return discardEdits();
  if(a==='upimg')return $('f1').click();if(a==='upwall')return $('f2').click();
  if(a==='theme'){applyTheme(v);playIn=true}else if(a==='layout'){
   if(!['avatar','large','hero'].includes(v))return;
@@ -1870,10 +1824,10 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!
  else if(a==='qadd'){const id=Date.now();
   if(v==='link')return addLink();
   else if(v==='social'){S.socials=S.socials||[];S.socials.push({id:id,key:'custom',name:'',url:'',icon:'',ik:'link'});tab='socials';openSocial=id;panel=null}
-  else if(v==='banner'){S.banner.on=true;tab='banner'}
+  else if(v==='banner'){S.banner.on=true;if(!S.banner.text)S.banner.text='New announcement';tab='banner'}
   else{S.blocks=S.blocks||[];S.blocks.push(Object.assign({id:id,kind:v,at:S.links.length},BDEF[v]()));openB=id;panel=null;tab='blocks'}}
  else if(a==='fpreview'){setTimeout(()=>setPreview(true),0);return}
- else if(a==='fshare'){setTimeout(()=>{setPreview(true);openV()},0);return}
+ else if(a==='fshare'){setTimeout(()=>{closeSheet();preview=true;document.body.classList.add('preview');renderPage();openV()},0);return}
  else if(a==='socst')S.socStyle=v;else if(a==='hidebar')S.hideBar=!S.hideBar;else if(a==='hidelogo')S.hideLogo=!S.hideLogo;else if(a==='hideshare')S.hideShare=!S.hideShare;
  else if(a==='col')S[b.dataset.k]=v;
  else if(a==='add')S.links.push({id:Date.now(),type:v,label:P[v][0],url:''});
@@ -1892,7 +1846,7 @@ $('sb').addEventListener('input',e=>{const t=e.target;
  if(t.id==='psFontSearch'){fontQuery=t.value;fontLimit=12;redrawFonts();return}
  if(t.hasAttribute('data-sc-title')){shopView='Shop';shopCardState().title=t.value.slice(0,100);return light()}
  if(t.dataset.scRange){shopView='Shop';shopCardState()[t.dataset.scRange]=+t.value;rngUpd(t);return light()}
- if(t.id==='inm'){S.name=t.value;return light()}if(t.id==='ibio'){S.bio=t.value;$('bioMeter').textContent=S.bio.length+' / 160';return light()}
+ if(t.id==='inm'){S.name=t.value;return light()}if(t.id==='ibio'){S.bio=t.value;return light()}
  if(t.id==='cssta'){S.css=t.value.slice(0,8000);light();const cs=$('csstat');if(cs)cs.textContent=cssStat();return}
  if(t.dataset.tr){const k=t.dataset.tr;if(!selC)return;S.tr=S.tr||{};const o=S.tr[selC]=S.tr[selC]||{x:0,y:0,s:100,r:0};o[k]=+t.value;rngUpd(t);return light()}
  if(t.dataset.bf){const m=t.dataset.bf.match(/^(\d+):(.+)$/),b=m&&(S.blocks||[]).find(x=>x.id==m[1]);if(b){setP(b,m[2],t.value);if(['cap','title'].includes(m[2]))$('st').textContent=t.value||BK.find(x=>x[0]===b.kind)?.[1]||'Block';light()}return}
@@ -1915,13 +1869,9 @@ const ordThemes=()=>{if(!themeOrder||themeOrder.length!==THEMES.length)themeOrde
 const lumOf=h=>{const n=parseInt(h.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const satOf=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx?(mx-mn)/mx:0};
 const themeMood=t=>{const a=t.wall.a||'#000000',b=t.wall.b||a,l=(lumOf(a)+lumOf(b))/2,sa=Math.max(satOf(a),satOf(b));return sa>.6&&l>.08&&l<.7?'bold':l<.2?'dark':'light'};
-const HD={theme:'Choose a preset',header:'Photo, name and bio',style:'Fine-tune each element',wallpaper:'Background and gradients',colors:'All page colors',text:'Fonts and sizes',buttons:'Button style and colors',layout:'List, grid and spacing',motion:'Animations',links:'Add and edit links',blocks:'Text, images, video, more',socials:'Icons under your bio',banner:'Announcement message',canvas:'Drag things anywhere',code:'Custom CSS',footer:'Show or hide footer',stats:'Test clicks in preview',history:'Undo and saved versions',settings:'Address, title, domain'};
-const hubCards=keys=>{
- const labels=Object.fromEntries(TABS);
- return `<div class="studio-list">${keys.map(k=>`<button type="button" data-go="${k}">
-  <span>${studioIcon(k)}</span><span><b>${labels[k]}</b><small>${HD[k]||''}</small></span>${studioIcon('arrow')}
- </button>`).join('')}</div>`;
-};
+const HD={theme:'Ready-made looks',header:'Photo, name and bio',style:'Fine-tune each element',wallpaper:'Background and gradients',colors:'All page colors',text:'Fonts and sizes',buttons:'Button style and colors',layout:'List, grid and spacing',motion:'Animations',links:'Add and edit links',blocks:'Text, images, video, more',socials:'Icons under your bio',banner:'Announcement message',canvas:'Drag things anywhere',code:'Custom CSS',footer:'Show or hide footer',stats:'Clicks on each link',history:'Undo and saved versions',settings:'Address, title, domain'};
+const HI={theme:'Aa',header:'☺',style:'✎',wallpaper:'▨',colors:'◐',text:'T',buttons:'▭',layout:'▦',motion:'▶',links:'☰',blocks:'▤',socials:'@',banner:'✦',canvas:'✥',code:'{ }',footer:'✱',stats:'▂▅▇',history:'↺',settings:'⚙'};
+const hubCards=keys=>{const nm={};TABS.forEach(t=>{nm[t[0]]=t[1]});return `<div class="hgrid">${keys.map(k=>`<button class="hc" data-go="${k}"><span class="hi">${HI[k]||'•'}</span><span><b>${nm[k]}</b><small>${HD[k]||''}</small></span></button>`).join('')}</div>`};
 const FIND=[
 ['Add stickers','stickers','sticker decoration sticker library upload layer','Stickers'],
 ['Change button color','buttons','button colour color text link all','Design › Buttons'],['Change one link’s color','links','single individual link color dot style','Links › Style'],
@@ -1934,7 +1884,7 @@ const FIND=[
 ['Change the background','wallpaper','background wallpaper color gradient image pattern blur','Design › Wallpaper'],['Make a gradient','wallpaper','gradient angle colors direction','Design › Wallpaper'],['Use a background image','wallpaper','image photo picture upload background','Design › Wallpaper'],
 ['Page colors','colors','colors text background title button','Design › Colors'],['Change the font','text','font typeface text style','Design › Text'],['Upload my own font','text','custom font upload ttf otf woff','Design › Text'],
 ['Name size and color','style','name title size color weight','Design › Style'],['Style the bio','style','bio text color size spacing','Design › Style'],['Avatar shape and border','style','avatar picture round border shadow','Design › Style'],
-['Profile photo','header','profile photo avatar picture image','Profile'],['Name and bio text','header','name bio title description edit','Profile'],['Cover or large header','header','layout hero cover large banner','Profile'],['Use a logo as title','header','logo title image','Profile'],
+['Profile photo','header','profile photo avatar picture image','Design › Header'],['Name and bio text','header','name bio title description edit','Design › Header'],['Cover or large header','header','layout hero cover large banner','Design › Header'],['Use a logo as title','header','logo title image','Design › Header'],
 ['Pick a theme','theme','theme preset look style shuffle','Design › Theme'],['Animations and effects','motion','animation entrance effect pulse shake glow','Design › Motion'],
 ['Social icons','socials','social icons instagram tiktok links bio','Add › Socials'],['Add an announcement banner','banner','banner announcement message notice','Add › Banner'],['Add text, image or video','blocks','block text image video music divider spacer countdown embed','Add › Blocks'],
 ['Countdown timer','blocks','countdown timer launch date','Add › Blocks'],['HTML or embed code','blocks','html embed code iframe youtube spotify','Add › Blocks'],
@@ -2000,48 +1950,17 @@ $('cpk').addEventListener('click',e=>{if(e.target===$('cpk'))closePick()});
 function restore(j){const art=iconEditor.resume();resetTaps();S=JSON.parse(j,historyValue);axSelected=null;selectedRow=null;selC=null;if(skSelected&&!skCurrent()){skSelected=null;skMode='all'}playIn=false;renderPage();if(tab)openSheet(tab,true);if(art&&(art.type==='soc'?S.socials:S.links)?.some(r=>r.id===art.id))iconEditor.open(art.type,art.id,art.tab);btns()}
 $('undo').onclick=()=>{clearTimeout(ht);pushHist();if(hi>0){hi--;restore(hist[hi])}};
 $('redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
-function discardEdits(){
- if(editorSaving || snap()===savedSnap)return;
- if(pendingMediaReads){toast('Finish loading your selected files first.');return}
- if(!confirm('Discard all changes since your last save?'))return;
- clearTimeout(ht);hist=[savedSnap];hi=0;saveFailed=false;restore(savedSnap);toast('Changes discarded');
-}
+$('cancel').onclick=()=>{if(pendingMediaReads){toast('Finish loading your selected files first.');return}clearTimeout(ht);hist=[savedSnap];hi=0;restore(savedSnap);toast('Changes discarded')};
 async function persistEditor(){
  if(editorSaving||pendingMediaReads){if(pendingMediaReads)toast('Finish loading your selected files before saving.');return false}
- if(projectRevision>0 && snap()===savedSnap)return true;
- editorSaving=true;saveFailed=false;clearTimeout(ht);pushHist();
- // A delayed write can replace S with a reconciled draft. Hold edits until it returns.
- const stage=$('stage'),focus=document.activeElement;
- stage.inert=true;
- for(const id of ['axShortcut','studioPreview','deleteSelected','share'])$(id).disabled=true;
- try{const p=await PaperStishProject.save('editor',S,projectRevision);
-  S=p.state;projectRevision=p.revision;
-  if(p.recovered){location.reload();return false}
-  iconHistory.clear();iconOriginals.clear();savedSnap=snap();hist=[savedSnap];hi=0;
-  renderPage();toast('Draft saved');return true
- }catch(error){saveFailed=true;toast(error.message||'Could not save profile.');return false}
- finally{
-  editorSaving=false;stage.inert=false;
-  for(const id of ['axShortcut','studioPreview','deleteSelected','share'])$(id).disabled=false;
-  btns();
-  if(stage.contains(focus)&&document.activeElement===document.body)focus.focus({preventScroll:true});
- }
+ editorSaving=true;$('save').disabled=true;clearTimeout(ht);pushHist();
+ try{const p=await PaperStishProject.save('editor',S,projectRevision);S=p.state;projectRevision=p.revision;if(p.recovered){location.reload();return false}iconHistory.clear();iconOriginals.clear();savedSnap=snap();hist=[savedSnap];hi=0;btns();closeSheet();renderPage();toast('Saved');return true}
+ catch(error){toast(error.message||'Could not save profile.');btns();return false}
+ finally{editorSaving=false;$('save').disabled=false}
 }
 $('save').onclick=()=>persistEditor();
+$('enh').onclick=shuffle;
 $('share').onclick=openV;
-$('pvPublish').onclick=openV;
-if(!window.PaperStishCloud?.publication){
- $('share').setAttribute('aria-label','Sharing options');
- $('share').title='Sharing options';
- $('share').querySelector('span').textContent=$('pvPublish').textContent='Share';
-}
-document.addEventListener('keydown',event=>{
- if(event.defaultPrevented||event.isComposing||preview||document.querySelector('dialog[open],.cpk:not([hidden]),#vsh:not([hidden])'))return;
- if((event.metaKey||event.ctrlKey)&&!event.altKey&&!event.shiftKey&&event.key.toLowerCase()==='s'){
-  event.preventDefault();
-  if(!$('save').disabled)void persistEditor();
- }
-});
 function syncBar(){
  const bar=$('sbar');
  bar.hidden=!preview||!!S.hideBar;
@@ -2094,10 +2013,8 @@ function showPublicationControls(){
  root.id='publication-controls';
  root.style.cssText='display:grid;gap:10px;margin:16px 0';
  status.after(root);
- const button=(label,action,kind)=>{
-  const b=document.createElement('button');b.type='button';b.className='btng';b.textContent=label;b.onclick=action;
-  if(kind)b.dataset.publicAction=kind;
-  return b;
+ const button=(label,action)=>{
+  const b=document.createElement('button');b.type='button';b.className='btng';b.textContent=label;b.onclick=action;return b;
  };
  const run=async action=>{
   if(publicationBusy)return;
@@ -2125,65 +2042,37 @@ function showPublicationControls(){
    const result=await api.publish(projectRevision,await publicationSnapshot());
    if(result!==slug)throw Error('Unexpected publication response. Refresh the status.');
    toast('Profile published');
-  }),'publish');
-  const needsSave=projectRevision<1||snap()!==savedSnap||pendingMediaReads>0;
-  if(needsSave)status.textContent+=' Save your draft before publishing.';
-  publish.disabled=!slug||needsSave;
+  }));
+  publish.disabled=!slug||projectRevision<1||snap()!==savedSnap;
   root.append(publish);
   if(current)root.append(button('Unpublish profile',()=>run(async()=>{
    if(confirm('Remove this profile from public access? Your saved draft will remain private.')){await api.unpublish();toast('Profile unpublished')}
-  }),'unpublish'));
+  })));
  }).catch(error=>{
   if(token!==publicationRequest)return;
   status.textContent=error.message||'Could not check publication status.';
   root.replaceChildren(button('Retry',showPublicationControls));
  });
 }
-let publishOpener;
 function openV(){
- publishOpener=document.activeElement;
- for(const node of document.querySelectorAll('.studio-top,.pvbar,#stage'))node.inert=true;
  if(window.PaperStishCloud?.publication)showPublicationControls();
  $('vmade').hidden=!!S.hideFooter;
  $('vsh').hidden=false;
  $('vx').focus();
 }
-function closeV(){
- if($('vsh').hidden||publicationBusy)return;
- ++publicationRequest;$('vsh').hidden=true;
- for(const node of document.querySelectorAll('.studio-top,.pvbar,#stage'))node.inert=false;
- publishOpener?.focus?.({preventScroll:true});
-}
+function closeV(){$('vsh').hidden=true}
 document.querySelector('.chip.r').addEventListener('click',()=>{if(preview)openV()});
 document.querySelector('.chip.r').setAttribute('role','button');document.querySelector('.chip.r').setAttribute('tabindex','0');document.querySelector('.chip.r').setAttribute('aria-label','Share this page');document.querySelector('.chip.r').removeAttribute('aria-hidden');
 $('vx').onclick=closeV;$('vsh').addEventListener('click',e=>{if(e.target===$('vsh'))closeV()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('vsh').hidden)closeV()});
-let lastEditorScroll=0;
-function setPreview(on){
- closeV();
- if(publicationBusy||editorSaving)return;
- if(on&&!preview)lastEditorScroll=$('scroll').scrollTop;
- preview=on;document.body.classList.toggle('preview',on);
- // Preserve the active tool, panel scroll and unfinished text while previewing.
- $('stage').classList.toggle('open',!on&&!!tab);
- $('coach').hidden=true;
- playIn=on;renderPage();$('scroll').scrollTop=on?0:lastEditorScroll;
- if(on)$('pvback').focus({preventScroll:true});
- else {
-  if(DESK()&&!tab)openSheet('header');
-  $('studioPreview').focus({preventScroll:true});
- }
-}
+function setPreview(on){closeV();if(on){closeSheet();preview=true;selC=null}else preview=false;document.body.classList.toggle('preview',on);playIn=true;renderPage();$('scroll').scrollTop=0}
 document.querySelectorAll('.pvb').forEach(b=>{b.onclick=()=>setPreview(true)});$('pvback').onclick=()=>setPreview(false);
 hist=[snap()];hi=0;savedSnap=hist[0];
 renderPage();btns();
 const DEVW={phone:'390px',tablet:'768px',desktop:'4000px'};
 $('devbar').addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;$('stage').style.setProperty('--dw',DEVW[b.dataset.dev]);[].forEach.call($('devbar').children,x=>x.setAttribute('aria-pressed',x===b))});
-window.matchMedia('(min-width:820px)').addEventListener('change',e=>{
- if(e.matches&&!tab&&!preview)openSheet('header');
- $('tb').inert=!!tab&&!e.matches;
-});
-if(DESK())openSheet('header');
+window.matchMedia('(min-width:820px)').addEventListener('change',e=>{if(e.matches&&!tab&&!preview)openSheet('design')});
+if(DESK())openSheet('design');
 if(window.PaperStishCloud?.publication&&new URLSearchParams(location.search).get('publish')==='1'){setPreview(true);openV();}
 else if(new URLSearchParams(location.search).get('preview')==='1')setPreview(true);
 try{if(!localStorage.getItem(accountKey('pe-coach')))setTimeout(()=>{if(!tab&&!preview)$('coach').hidden=false},700)}catch(e){}
