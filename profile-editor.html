@@ -6,7 +6,8 @@
 <link rel="icon" type="image/svg+xml" href="assets/images/paperstish-feather.svg"><title>Profile editor</title>
 <link rel="stylesheet" href="assets/css/design-system.css">
 <link rel="stylesheet" href="assets/css/profile-editor.css?v=charcoal-1">
-<link rel="stylesheet" href="assets/css/shop.css"></head>
+<link rel="stylesheet" href="assets/css/shop.css">
+<link rel="stylesheet" href="assets/css/add-link.css"></head>
 <body>
 <div class="top">
   <button class="rb" id="back" aria-label="Close panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -66,7 +67,55 @@
  <p id="share-status">This local draft has no public link. You can export an HTML copy from My Page.</p>
  <div class="vfoot"><span class="vmade" id="vmade">Made with <a href="auth.html">PaperStish</a></span></div>
 </div></div>
+<dialog id="addLinkDialog" aria-labelledby="addLinkHeading">
+ <form novalidate autocomplete="off">
+  <header>
+   <h2 id="addLinkHeading">Add link</h2>
+   <button type="button" data-cancel aria-label="Close Add link"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </header>
+  <div class="al-body">
+   <label for="alUrl">URL</label>
+   <div class="al-address">
+    <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.5 6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.7-1.6"/></svg>
+    <input id="alUrl" type="text" inputmode="url" placeholder="Paste a link" aria-describedby="alStatus" autocapitalize="none" spellcheck="false" autofocus required>
+   </div>
+   <p id="alStatus" role="status"></p>
+   <div id="alFields" hidden>
+    <label for="alTitle">Button title</label>
+    <input id="alTitle" type="text" maxlength="160" placeholder="Enter a title" required>
+    <div class="al-wrap" aria-label="Button preview" role="group">
+     <div class="al-button"><i aria-hidden="true"></i><span dir="auto"></span></div>
+    </div>
+    <details>
+     <summary>Appearance<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+     <fieldset><legend>Icon</legend>
+      <div class="al-options">
+       <label><input type="radio" name="art" value="auto" checked><span>Auto</span></label>
+       <label><input type="radio" name="art" value="link"><span>Link</span></label>
+       <label><input type="radio" name="art" value="star"><span>Star</span></label>
+       <label><input type="radio" name="art" value="none"><span>None</span></label>
+      </div>
+     </fieldset>
+     <fieldset><legend>Shape</legend>
+      <div class="al-options">
+       <label><input type="radio" name="shape" value="" checked><span>Default</span></label>
+       <label><input type="radio" name="shape" value="8px"><span>Square</span></label>
+       <label><input type="radio" name="shape" value="26px"><span>Round</span></label>
+       <label><input type="radio" name="shape" value="999px"><span>Pill</span></label>
+      </div>
+     </fieldset>
+     <div class="al-colors">
+      <label>Button<input type="color" name="bg"></label>
+      <label>Text<input type="color" name="tx"></label>
+      <button type="button" data-reset>Reset</button>
+     </div>
+    </details>
+   </div>
+  </div>
+  <footer><button type="button" data-cancel>Cancel</button><button type="submit" disabled>Add to page</button></footer>
+ </form>
+</dialog>
 <div id="toast" role="status"></div>
-<script src="assets/js/project-store.js"></script><script src="assets/js/shop.js"></script><script src="assets/js/icon-design.js"></script><script src="assets/js/icon-editor.js"></script><script src="assets/js/profile-editor.js"></script>
+<script src="assets/js/project-store.js"></script><script src="assets/js/shop.js"></script><script src="assets/js/icon-design.js"></script><script src="assets/js/icon-editor.js"></script><script src="assets/js/add-link.js"></script><script src="assets/js/profile-editor.js"></script>
 </body>
 </html>

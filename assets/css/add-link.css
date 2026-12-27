@@ -1,0 +1,94 @@
+/* Only the temporary Add link form. The existing toolbar and panels stay intact. */
+#addLinkDialog {
+ color-scheme:dark; color:var(--ink); background:var(--panel-bg);
+ padding:0; margin:auto; border:1px solid #ffffff18; border-radius:26px;
+ width:min(452px,calc(100% - 32px)); max-width:none; max-height:none;
+ box-shadow:0 24px 80px #0007; overflow:hidden;
+}
+#addLinkDialog::backdrop { background:rgba(0,0,0,.62); backdrop-filter:blur(5px) }
+#addLinkDialog [hidden] { display:none!important }
+#addLinkDialog form {
+ display:flex; flex-direction:column; max-height:calc(100vh - 42px);
+ max-height:calc(100dvh - 42px); --gutter:24px;
+}
+#addLinkDialog :is(header,footer) { flex:none; display:flex; align-items:center; gap:10px; padding:16px var(--gutter) }
+#addLinkDialog header { justify-content:space-between; padding-bottom:12px }
+#addLinkDialog h2 { margin:0; font-size:25px; letter-spacing:-.045em; line-height:1.2 }
+#addLinkDialog button { background:var(--panel-control); color:white; border:0; min-height:44px; font-weight:600; font-size:15px; touch-action:manipulation }
+#addLinkDialog header button { border-radius:50%; width:40px; min-height:40px; display:grid; place-items:center; margin-right:-4px; color:#ddd }
+#addLinkDialog .al-body { padding:4px var(--gutter); overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; min-height:0 }
+#addLinkDialog label,#addLinkDialog legend { display:block; padding:0; font-size:14px; font-weight:600; margin-bottom:8px; color:#ededf0 }
+#addLinkDialog .al-address,#addLinkDialog #alTitle {
+ width:100%; display:flex; gap:10px; align-items:center; min-height:52px;
+ border:1px solid #ffffff20; border-radius:15px; background:#2b2b2e; padding:0 14px;
+}
+#addLinkDialog .al-address svg { flex:none; color:#c1c3ca }
+#addLinkDialog #alUrl { padding:0; flex:1; width:0; background:none; border:0; outline:0 }
+#addLinkDialog input[type=text] { min-width:0; min-height:48px; font-size:16px; font-weight:400; color:#fff }
+#addLinkDialog input::placeholder { color:#acadb6 }
+#addLinkDialog :is(.al-address:focus-within,#alTitle:focus) { outline:none; border-color:#799eff; box-shadow:0 0 0 2px #2762ee30 }
+#addLinkDialog #alStatus { font-size:13px; color:#bdbdc4; margin:8px 2px 17px; overflow-wrap:anywhere; line-height:1.4 }
+#addLinkDialog #alStatus:empty { display:none }
+#addLinkDialog .al-address:has([aria-invalid=true]) + #alStatus { color:var(--panel-danger); margin-bottom:0 }
+#addLinkDialog .al-wrap {
+ padding:21px 18px; margin:18px 0 8px; border-radius:18px;
+ background-color:#131415; background-image:radial-gradient(#ffffff19 .9px,transparent .9px); background-size:11px 11px;
+}
+#addLinkDialog .al-button {
+ min-height:56px; display:flex; align-items:center; gap:12px; padding:12px 18px; font-size:16px;
+ line-height:1.24; font-weight:600; box-shadow:0 3px 12px #0002;
+}
+#addLinkDialog .al-button i { display:grid; place-items:center; flex:none; width:25px; height:25px }
+#addLinkDialog .al-button :is(svg,img) { width:25px; height:25px; object-fit:contain }
+#addLinkDialog .al-button span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 }
+#addLinkDialog .al-button[data-align=center] { text-align:center }
+#addLinkDialog .al-button[data-align=right] { text-align:right }
+#addLinkDialog .al-button[data-position=right] i { order:2 }
+#addLinkDialog .al-button[data-position=top] { flex-direction:column }
+#addLinkDialog .al-button[data-position=top] span { max-width:100% }
+#addLinkDialog summary {
+ list-style:none; display:flex; justify-content:space-between; align-items:center; min-height:48px;
+ font-size:16px; font-weight:600; cursor:pointer;
+}
+#addLinkDialog summary::-webkit-details-marker { display:none }
+#addLinkDialog details[open] summary svg { transform:rotate(180deg) }
+#addLinkDialog fieldset { margin:10px 0 17px; padding:0; border:0; min-width:0 }
+#addLinkDialog .al-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:#2b2b2e; border-radius:14px; padding:4px }
+#addLinkDialog .al-options label { position:relative; margin:0; text-align:center; font-size:14px; color:#c4c4cc; cursor:pointer }
+#addLinkDialog input[type=radio] { position:absolute; width:100%; height:100%; opacity:0; cursor:pointer; margin:0; inset:0 }
+#addLinkDialog .al-options span { min-height:40px; border-radius:11px; display:grid; place-items:center }
+#addLinkDialog input:checked + span { color:#151518; background:#fafafa }
+#addLinkDialog input:focus-visible + span { outline:2px solid #789dff; outline-offset:1px }
+#addLinkDialog .al-colors { display:flex; align-items:center; gap:18px }
+#addLinkDialog .al-colors label { display:flex; align-items:center; gap:7px; margin:0; cursor:pointer }
+#addLinkDialog .al-colors button { color:#acc6ff; margin-left:auto; font-size:14px; background:none; padding:0 }
+#addLinkDialog input[type=color] { width:36px; height:36px; padding:2px; background:none; border:1px solid #666; border-radius:50%; cursor:pointer }
+#addLinkDialog input[type=color]::-webkit-color-swatch-wrapper { padding:0 }
+#addLinkDialog input[type=color]::-webkit-color-swatch { border:0; border-radius:50% }
+#addLinkDialog input[type=color]::-moz-color-swatch { border:0; border-radius:50% }
+#addLinkDialog footer { padding-block:16px 22px }
+#addLinkDialog footer button { border-radius:16px; min-height:50px; flex:1; font-size:16px }
+#addLinkDialog footer [type=submit] { flex:1.55; background:var(--panel-blue); color:white }
+#addLinkDialog footer button:disabled { background:#35363a; color:#a6a7ae; cursor:default }
+#addLinkDialog button:active:not(:disabled) { opacity:.8 }
+@media(max-width:600px){
+ #addLinkDialog { margin:auto auto 0; width:100%; border:0; border-radius:26px 26px 0 0 }
+ #addLinkDialog form { --gutter:19px; max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px)) }
+ #addLinkDialog footer { padding-bottom:calc(16px + env(safe-area-inset-bottom,0px)) }
+}
+@media(max-width:360px){
+ #addLinkDialog form { --gutter:14px }
+ #addLinkDialog .al-options label { font-size:12px }
+}
+@media(max-height:560px){
+ #addLinkDialog :is(header,footer) { padding-block:8px }
+ #addLinkDialog .al-wrap { padding:12px }
+ #addLinkDialog h2 { font-size:21px }
+}
+/* Keep focus on the visible canvas when the mobile sheet returns focus to
+   the toolbar. Long automatic titles use the editor's existing ellipsis. */
+@media(max-width:819px){
+ #stage { overflow:clip }
+}
+#stage .pls > li:has(> a.pl) { min-width:0 }
+#stage .pls > li > a.pl > span { min-width:0; max-width:100% }
