@@ -1,0 +1,18 @@
+{
+  "name": "paperxlink",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "keep_vars": true,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "none",
+    "binding": "ASSETS"
+  },
+  "main": "workers/public-profile.js",
+  "triggers": {
+    "crons": [
+      "17 3 * * *"
+    ]
+  },
+  "previews": {}
+}

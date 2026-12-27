@@ -1,7 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(13);
+select is((select count(*) from public.draft_asset_refs('{"dashboard":{"shop":{"products":[{"photos":[{"src":"ps-asset:one"},{"src":"ps-asset:two"}]}]}}}'::jsonb)),2::bigint,'shop photo references survive draft cleanup');
 
 insert into auth.users(id) values ('00000000-0000-4000-8000-000000000011'), ('00000000-0000-4000-8000-000000000012');
 create function pg_temp.file(k text) returns text language sql as $$select repeat(k, 64) || '.png'$$;

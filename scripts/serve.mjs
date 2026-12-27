@@ -14,6 +14,7 @@ const server=http.createServer(async(req,res)=>{
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{Allow:'GET, HEAD'}).end();return}
   let route=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   if(route.includes('\\')||route.includes('\0')){res.writeHead(400).end();return}
+  if(route==='/subscription'||route==='/subscription/')route='/assets/subscription/index.html';
   if(route.endsWith('/'))route+='index.html';
   const file=path.resolve(root,'.'+route);
   const relative=path.relative(root,file);

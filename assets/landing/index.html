@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><link rel="canonical" href="https://paperstish.online/"><meta name="referrer" content="no-referrer">
+<title>PaperStish — One link. All of you.</title>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://paperstish.online/">
+<meta property="og:title" content="PaperStish — One link. All of you.">
+<meta property="og:description" content="Give your music, photos, and writing a home. Choose what people see first when they tap your bio link.">
+<meta name="description" content="Build a personal page around the work you want people to see first. Try a musician, photographer, or writer layout with your own name.">
+<link rel="icon" href="/assets/landing/media/feather.svg"><link rel="preload" as="image" href="/assets/landing/media/creators.webp">
+<link rel="preload" as="font" href="/assets/landing/media/DMSans_700Bold.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/landing/style.css">
+</head><body>
+<div id="site"><div id="top"></div>
+<header class="bar bound">
+<a class="brand" href="#top"><img src="/assets/landing/media/feather.svg" alt="">PaperStish</a>
+<nav><button data-do="examples">Examples</button><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+<div class="side"><a class="login" href="/login">Log in</a><a class="pill" id="startBtn" href="/signup">Get started</a><button aria-haspopup="dialog" data-do="menu" class="icon burger" aria-label="Menu" data-icon="menu"></button></div>
+</header>
+<main>
+<section class="hero bound" aria-label="Create a personal page">
+ <div class="pitch">
+  <h1>One link.<br>All of <em>you.<svg viewBox="0 0 210 22" aria-hidden="true"><path d="M4 18Q83 -1 205 7Q129 6 46 20" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/></svg></em></h1>
+  <p>Give your music, photos, and writing a home. Choose what people see first when they tap your bio link.</p>
+  <form id="create" class="create" action="/signup" method="get">
+    <input type="text" maxlength="42" aria-label="Your name" placeholder="Enter your name" id="nameInput" aria-describedby="preview-note" autocomplete="off"><button class="pill" type="submit">Create my page</button>
+  </form>
+  <div class="tiny" id="preview-note">Preview your name here. Sign up to create your page.</div>
+ </div>
+ <div class="showcase" id="showcase">
+   <div class="display" id="display"></div>
+   <div class="choices" role="group" aria-label="Try another example" id="examples"></div>
+ </div>
+</section>
+<section class="walk" id="how"><div class="bound grid">
+ <div class="story">
+ <div class="kicker">How it works</div>
+ <h2>Give your best work <em>the spotlight.</em></h2>
+ <div id="steps"></div>
+ </div>
+ <div class="illustration" id="artboard"></div>
+</div></section>
+<section class="questions bound" id="faq">
+ <h2>Good to <em>know.</em></h2>
+ <div class="qs">
+ <details><summary>What can I make with PaperStish?</summary><p>Make a mobile page that brings your work together. Choose a photo, add your name and bio, and give one link the most space. Add more links for everything else.</p></details>
+ <details><summary>Can I try it without signing up?</summary><p>Yes. Type a name and switch between Music, Photography and Writing. The name stays in this preview. Select Create my page to sign up for PaperStish.</p></details>
+ <details><summary>Can I switch layouts later?</summary><p>Yes. You can change how your page looks and reorder your links in PaperStish. Preview your changes before publishing.</p></details>
+ <details><summary>How can I share my page?</summary><p>After you publish, copy your PaperStish link and add it to your social bios or send it directly to a friend.</p></details>
+ </div>
+</section>
+</main>
+<footer class="bound"><a class="brand" href="#top"><img src="/assets/landing/media/feather.svg" alt="">PaperStish</a><a class="pill" href="/signup">Create a page</a></footer>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" role="status"></div>
+<audio id="creatorAudio" preload="none" src="/assets/landing/media/daylight.mp3"></audio>
+<script src="/assets/landing/landing.js"></script></body></html>

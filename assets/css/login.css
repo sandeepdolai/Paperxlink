@@ -1,0 +1,94 @@
+/* Match the signup typography and grid. Keep the returning-user form compact. */
+#app.ps-signin .joinLayout {
+  grid-template-rows:auto 1fr 52px;
+  grid-template-areas:"head art" "main art" ". art";
+}
+#app.ps-signin .joinBody { padding-block:28px }
+#app.ps-signin #loginForm { width:100%; margin:0 }
+#app.ps-signin #loginChoices h1 {
+  font-size:clamp(2.45rem,4.67vw,3.93rem);
+  margin-bottom:clamp(28px,4.3vh,44px);
+}
+#app.ps-signin #loginChoices h1 em svg { bottom:-.04em }
+#app.ps-signin .emailOr {
+  display:flex; align-items:center; gap:16px;
+  color:#696965; font-size:.92rem; margin:20px 0; line-height:1.35;
+}
+#app.ps-signin .emailOr::before, #app.ps-signin .emailOr::after {
+  content:""; flex:1; height:1px; background:#e4e4e2;
+}
+#app.ps-signin input { border-color:#c7c7c4; letter-spacing:-.01em }
+#app.ps-signin input::placeholder { color:#757572 }
+#app.ps-signin .textAction {
+  display:block; margin:10px auto 0; padding:8px 4px;
+  color:var(--ink); font-size:.94rem; line-height:1.4; letter-spacing:-.01em;
+  font-weight:700; text-decoration:underline; text-underline-offset:3px; min-height:44px;
+}
+#app.ps-signin .textAction:hover { color:var(--red) }
+#app.ps-signin .labelRow { display:flex; align-items:center; justify-content:space-between; margin:8px 0 0; gap:8px }
+#app.ps-signin .labelRow label { margin:0 }
+#app.ps-signin #forgotPassword { margin:0; font-size:.875rem; padding-inline:0; font-weight:400; color:#555 }
+#app.ps-signin #forgotPassword:hover { color:var(--red) }
+#app.ps-signin .passwordWrap { position:relative }
+#app.ps-signin #loginPassword { padding-right:56px }
+#app.ps-signin #seePassword {
+  position:absolute; top:50%; right:5px; translate:0 -50%; display:grid;
+  place-items:center; width:44px; height:44px; border-radius:50%; color:#535353;
+}
+#app.ps-signin #seePassword:hover { background:#f3f3f1 }
+#app.ps-signin #loginPassword[type=password] + button .slash { display:none }
+#app.ps-signin #loginCode { font-size:1.375rem; font-weight:700; letter-spacing:.18em; font-variant-numeric:tabular-nums }
+#app.ps-signin #loginForm[inert] button { cursor:progress; opacity:.7 }
+#app.ps-signin #loginForm[inert] [data-pending] { opacity:1 }
+#app.ps-signin #message { text-align:center }
+#app.ps-signin #message .error { text-align:left }
+#app.ps-signin .accountLink { margin-top:24px }
+#app.ps-signin #loginStepTitle { font-size:clamp(2.38rem,4vw,3.45rem) }
+
+/* A photographic print and a contact sheet use the landing page's image set. */
+#app.ps-signin .showcase { background:#467aa8 }
+#app.ps-signin .landscape { background-position:99.5% 99.5% }
+#app.ps-signin .portrait { background-position:.5% 99.5% }
+#app.ps-signin .assembly { width:clamp(224px,min(55cqw,47cqh),394px); margin:0; translate:-7% 0 }
+#app.ps-signin .profile { border-radius:1.2%; transform:rotate(-6deg); padding:4.2% }
+#app.ps-signin .profile .portrait { border-radius:.4% }
+#app.ps-signin .profile::before { height:9%; width:45%; left:28%; top:-4.4%; transform:rotate(4deg) }
+#app.ps-signin .signature {
+  display:flex; align-items:center; justify-content:center; gap:.17em;
+  font-size:clamp(1.7rem,min(6.55cqw,5.58cqh),3.05rem); padding:6% 0 3%; white-space:nowrap;
+}
+#app.ps-signin .signature svg { width:.87em; height:.86em; margin-top:.17em; transform:rotate(12deg); fill:none; stroke:#d93024; stroke-width:4; stroke-linecap:round; stroke-linejoin:round }
+#app.ps-signin .negatives {
+  position:absolute; width:50%; right:-21%; top:-15%; transform:rotate(14deg);
+  display:grid; gap:1.5%; padding:5.5% 6%; background:#241e19; border-radius:1px;
+  box-shadow:2px 16px 34px #18110869; aspect-ratio:1/3.02;
+  mask:linear-gradient(white 0 0),repeating-linear-gradient(transparent 0 1.8%,white 1.8% 3.9%,transparent 3.9% 5.55%) left 4% top/6% 100% no-repeat,repeating-linear-gradient(transparent 0 1.8%,white 1.8% 3.9%,transparent 3.9% 5.55%) right 4% top/6% 100% no-repeat;
+  mask-composite:exclude;
+}
+#app.ps-signin .frame {
+  background:no-repeat url(../landing/media/creators.webp);
+  background-size:238% 202%; filter:sepia(.27) saturate(.95); border-radius:2px;
+}
+#app.ps-signin .poppies { background-position:93% .5% }
+#app.ps-signin .singer { background-position:7% .5% }
+#app.ps-signin .sea { background-position:93% 99.5% }
+
+/* Leave space for mobile keyboards, autofill and accessibility text scaling. */
+@media (max-width:800px) {
+  #app.ps-signin .joinLayout {
+    grid-template-areas:"head" "main" "."; grid-template-rows:auto 1fr minmax(20px,5svh);
+    padding-top:clamp(16px,3.2svh,30px);
+  }
+  #app.ps-signin .joinBody { align-items:center; padding-block:42px 16px }
+  #app.ps-signin #loginChoices h1 { font-size:clamp(2.32rem,11.7vw,3.75rem); margin-bottom:34px }
+  #app.ps-signin #loginStepTitle { font-size:clamp(2.3rem,10.7vw,3.4rem) }
+  #app.ps-signin .showcase { display:none }
+}
+@media (max-height:750px) {
+  #app.ps-signin .joinLayout { grid-template-rows:auto 1fr 8px }
+  #app.ps-signin .joinBody { padding-block:20px 8px }
+  #app.ps-signin #loginChoices h1 { margin-bottom:24px }
+  #app.ps-signin .emailOr { margin:14px 0 }
+  #app.ps-signin .accountLink { margin-top:14px }
+  #app.ps-signin .textAction { margin-top:6px }
+}
